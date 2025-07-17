@@ -205,18 +205,70 @@
                             statusText = 'Available';
                     }
                     
-                    // Create schedule preview
+                    // Create schedule preview with date ranges
                     let schedulePreview = '';
                     if (pilot.schedule && pilot.schedule.length > 0) {
-                        const preview = pilot.schedule.slice(0, 7).map(status => {
-                            switch (status) {
-                                case 'P': return '<span class="schedule-day pilot">P</span>';
-                                case 'S': return '<span class="schedule-day standby">S</span>';
-                                case 'H': return '<span class="schedule-day home">H</span>';
-                                default: return '<span class="schedule-day available">•</span>';
+                        const today = new Date();
+                        const ranges = [];
+                        let currentStatus = null;
+                        let rangeStart = null;
+                        let rangeEnd = null;
+                        
+                        for (let i = 0; i < Math.min(pilot.schedule.length, 14); i++) {
+                            const status = pilot.schedule[i];
+                            const date = new Date(today);
+                            date.setDate(today.getDate() + i);
+                            
+                            if (status !== currentStatus) {
+                                // End previous range
+                                if (currentStatus && rangeStart !== null) {
+                                    ranges.push({
+                                        start: rangeStart,
+                                        end: rangeEnd,
+                                        status: currentStatus
+                                    });
+                                }
+                                
+                                // Start new range
+                                if (status && status !== '') {
+                                    currentStatus = status;
+                                    rangeStart = date;
+                                    rangeEnd = date;
+                                } else {
+                                    currentStatus = null;
+                                    rangeStart = null;
+                                    rangeEnd = null;
+                                }
+                            } else if (status && status !== '') {
+                                rangeEnd = date;
                             }
-                        }).join('');
-                        schedulePreview = `<div class="schedule-preview">${preview}</div>`;
+                        }
+                        
+                        // Add final range if exists
+                        if (currentStatus && rangeStart !== null) {
+                            ranges.push({
+                                start: rangeStart,
+                                end: rangeEnd,
+                                status: currentStatus
+                            });
+                        }
+                        
+                        // Format ranges
+                        const formattedRanges = ranges.map(range => {
+                            const startStr = `${range.start.getMonth() + 1}/${range.start.getDate()}`;
+                            const endStr = `${range.end.getMonth() + 1}/${range.end.getDate()}`;
+                            const statusText = range.status === 'P' ? 'PIC' : 
+                                             range.status === 'S' ? 'SIC' : 
+                                             range.status === 'H' ? 'Cabin Server' : range.status;
+                            
+                            if (range.start.getTime() === range.end.getTime()) {
+                                return `${startStr} ${statusText}`;
+                            } else {
+                                return `${startStr}-${endStr} ${statusText}`;
+                            }
+                        }).join(', ');
+                        
+                        schedulePreview = formattedRanges || 'No scheduled duties';
                     }
                     
                     row.innerHTML = `

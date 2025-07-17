@@ -118,43 +118,9 @@ body {
 
 /* Schedule Preview */
 .schedule-preview {
-    display: flex;
-    gap: 4px;
-    align-items: center;
-}
-
-.schedule-day {
-    width: 20px;
-    height: 20px;
-    border-radius: 4px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: white;
-}
-
-.schedule-day.pilot {
-    background-color: var(--success-color);
-}
-
-.schedule-day.standby {
-    background-color: var(--warning-color);
-}
-
-.schedule-day.home {
-    background-color: var(--accent-color);
-}
-
-.schedule-day.available {
-    background-color: var(--medium-gray);
-    color: var(--light-gray);
-}
-
-.schedule-day.off-duty {
-    background-color: var(--danger-color);
-    color: white;
+    font-size: 0.875rem;
+    color: var(--dark-gray);
+    line-height: 1.4;
 }
 
 /* Loading Spinner */
