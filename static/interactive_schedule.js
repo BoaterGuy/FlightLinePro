@@ -70,7 +70,7 @@ class FlightSchedule {
 
         // Generate header
         const headerRow = document.querySelector('#scheduleTable thead tr:nth-child(2)');
-        headerRow.innerHTML = '<th>Pilot</th>';
+        headerRow.innerHTML = '<th></th>';
         
         for (let i = 0; i < this.visibleDays; i++) {
             const d = new Date(this.startDate);
