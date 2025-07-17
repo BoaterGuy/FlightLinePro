@@ -1,5 +1,6 @@
 // FLAPS Dashboard JavaScript
 document.addEventListener('DOMContentLoaded', function() {
+    console.log('DOM loaded, starting application...');
     loadScheduleData();
 });
 
@@ -8,22 +9,26 @@ let pilotsData = [];
 
 // Load schedule data from API
 async function loadScheduleData() {
+    console.log('Starting to load schedule data...');
     showLoading(true);
     
     try {
         const response = await fetch('/api/schedule');
+        console.log('Response received:', response.status);
         
         if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
         
         const data = await response.json();
+        console.log('Data received:', data);
         
         if (data.error) {
             throw new Error(data.error);
         }
         
         pilotsData = data;
+        console.log('About to update dashboard with:', pilotsData);
         updateDashboard();
         
     } catch (error) {
