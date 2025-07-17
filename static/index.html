@@ -7,7 +7,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="style.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/interactjs@1.10.17/dist/interact.min.js"></script>
+
 </head>
 <body>
     <!-- Navigation -->
@@ -333,6 +333,7 @@
         </div>
     </div>
 
+    <script src="script.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         // FLAPS Commander Dashboard JavaScript
@@ -373,7 +374,11 @@
                 updatePTOTables(data);
                 
                 // Generate schedule table
-                generateScheduleTable(data);
+                if (typeof generateScheduleTable === 'function') {
+                    generateScheduleTable(data);
+                } else {
+                    console.error('generateScheduleTable function not found');
+                }
                 
             } catch (error) {
                 console.error('Error loading schedule data:', error);
@@ -491,222 +496,16 @@
             });
         }
 
-        // Interactive Schedule Implementation
-        const pxPerDay = 40;
-        const visibleDays = 31;
-        const scheduleStartDate = new Date(2025, 7, 1); // August 1, 2025
-        let pilots = [];
-        let activeBar = null;
+        // Interactive Schedule Implementation (handled by script.js)
 
-        function formatDate(d) { 
-            return `${d.toLocaleString('en-US', {month: 'short'})} ${d.getDate()}`; 
-        }
 
-        function generateHeader() {
-            const headerRow = document.querySelector('#scheduleTable thead tr:nth-child(2)');
-            for (let i = 0; i < visibleDays; i++) {
-                const d = new Date(scheduleStartDate);
-                d.setDate(d.getDate() + i);
-                const th = document.createElement('th');
-                th.innerHTML = `${d.getDate()}<br>${d.toLocaleDateString('en-US', {weekday: 'short'})}`;
-                headerRow.appendChild(th);
-            }
-        }
 
-        function convertScheduleToBlocks(schedule) {
-            const blocks = [];
-            let currentBlock = null;
-            
-            for (let day = 0; day < Math.min(schedule.length, visibleDays); day++) {
-                const status = schedule[day] || '';
-                
-                if (status && status !== 'X' && status !== '') {
-                    if (!currentBlock || currentBlock.role !== status) {
-                        if (currentBlock) {
-                            blocks.push(currentBlock);
-                        }
-                        currentBlock = {
-                            start: day,
-                            length: 1,
-                            role: status
-                        };
-                    } else {
-                        currentBlock.length++;
-                    }
-                } else {
-                    if (currentBlock) {
-                        blocks.push(currentBlock);
-                        currentBlock = null;
-                    }
-                }
-            }
-            
-            if (currentBlock) {
-                blocks.push(currentBlock);
-            }
-            
-            return blocks;
-        }
+        // Functions moved to script.js for better organization
 
-        function renderSchedule() {
-            const tbody = document.getElementById('scheduleTableBody');
-            tbody.innerHTML = '';
-            
-            pilots.forEach(pilot => {
-                const tr = document.createElement('tr');
-                const tdLabel = document.createElement('td');
-                tdLabel.textContent = pilot.id;
-                tr.appendChild(tdLabel);
 
-                const tdRow = document.createElement('td');
-                tdRow.colSpan = visibleDays;
-                tdRow.style.position = 'relative';
 
-                pilot.blocks.forEach((block, idx) => {
-                    const bar = document.createElement('div');
-                    bar.className = 'bar';
-                    bar.dataset.role = block.role;
-                    bar.dataset.pilot = pilot.id;
-                    bar.dataset.blockIndex = idx;
-                    bar.style.left = `${block.start * pxPerDay}px`;
-                    bar.style.width = `${block.length * pxPerDay}px`;
-                    bar.addEventListener('contextmenu', (e) => showContextMenu(e, bar));
-                    tdRow.appendChild(bar);
-                });
-
-                tr.appendChild(tdRow);
-                tbody.appendChild(tr);
-            });
-            
-            attachInteract();
-        }
-
-        function updateTooltip(bar) {
-            const leftPx = parseInt(bar.style.left, 10);
-            const widthPx = parseInt(bar.style.width, 10);
-            const startIndex = Math.round(leftPx / pxPerDay);
-            const dayCount = Math.round(widthPx / pxPerDay);
-            const endIndex = startIndex + dayCount - 1;
-            const sd = new Date(scheduleStartDate);
-            sd.setDate(sd.getDate() + startIndex);
-            const ed = new Date(scheduleStartDate);
-            ed.setDate(ed.getDate() + endIndex);
-            bar.title = `${bar.dataset.pilot}: ${formatDate(sd)}–${formatDate(ed)}`;
-        }
-
-        function attachInteract() {
-            document.querySelectorAll('.bar').forEach(updateTooltip);
-
-            interact('.bar')
-                .draggable({
-                    modifiers: [
-                        interact.modifiers.snap({ 
-                            targets: [interact.snappers.grid({ x: pxPerDay })], 
-                            range: pxPerDay / 2 
-                        }),
-                        interact.modifiers.restrictRect({ restriction: 'parent' })
-                    ],
-                    listeners: { move: onDrag }
-                })
-                .resizable({ 
-                    edges: { left: true, right: true },
-                    modifiers: [
-                        interact.modifiers.snapSize({ 
-                            targets: [interact.snappers.grid({ width: pxPerDay })] 
-                        }),
-                        interact.modifiers.restrictEdges({ outer: 'parent' }),
-                        interact.modifiers.restrictSize({ min: { width: pxPerDay } })
-                    ], 
-                    listeners: { move: onResize }
-                });
-        }
-
-        function onDrag(event) {
-            const bar = event.target;
-            let left = parseInt(bar.style.left, 10) + event.dx;
-            left = Math.max(0, Math.min(left, visibleDays * pxPerDay));
-            left = Math.round(left / pxPerDay) * pxPerDay;
-            bar.style.left = `${left}px`;
-            
-            const pilot = pilots.find(p => p.id === bar.dataset.pilot);
-            const block = pilot.blocks[bar.dataset.blockIndex];
-            block.start = left / pxPerDay;
-            updateTooltip(bar);
-        }
-
-        function onResize(event) {
-            const bar = event.target;
-            let left = parseInt(bar.style.left, 10) + event.deltaRect.left;
-            let width = event.rect.width;
-            left = Math.max(0, Math.min(left, visibleDays * pxPerDay));
-            width = Math.max(pxPerDay, width);
-            left = Math.round(left / pxPerDay) * pxPerDay;
-            width = Math.round(width / pxPerDay) * pxPerDay;
-            bar.style.left = `${left}px`;
-            bar.style.width = `${width}px`;
-            
-            const pilot = pilots.find(p => p.id === bar.dataset.pilot);
-            const block = pilot.blocks[bar.dataset.blockIndex];
-            block.start = left / pxPerDay;
-            block.length = width / pxPerDay;
-            updateTooltip(bar);
-        }
-
-        function showContextMenu(e, bar) {
-            e.preventDefault();
-            activeBar = bar;
-            const menu = document.getElementById('roleMenu');
-            menu.style.left = `${e.pageX}px`;
-            menu.style.top = `${e.pageY}px`;
-            menu.style.display = 'block';
-        }
-
-        function setRole(role) {
-            if (activeBar) {
-                const pilot = pilots.find(p => p.id === activeBar.dataset.pilot);
-                const block = pilot.blocks[activeBar.dataset.blockIndex];
-                block.role = role;
-                activeBar.dataset.role = role;
-                updateTooltip(activeBar);
-                activeBar = null;
-            }
-            document.getElementById('roleMenu').style.display = 'none';
-        }
-
-        function generateScheduleTable(data) {
-            // Convert API data to blocks format
-            pilots = data.map(pilot => ({
-                id: pilot.id,
-                blocks: convertScheduleToBlocks(pilot.schedule || [])
-            }));
-            
-            generateHeader();
-            renderSchedule();
-        }
-
-        // Export to CSV functionality
-        document.getElementById('exportBtn').addEventListener('click', () => {
-            let csv = 'Pilot,Start,Length,Role\n';
-            pilots.forEach(p => {
-                p.blocks.forEach(b => {
-                    csv += `${p.id},${b.start},${b.length},${b.role}\n`;
-                });
-            });
-            const blob = new Blob([csv], { type: 'text/csv' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a'); 
-            a.href = url; 
-            a.download = 'schedule.csv'; 
-            a.click();
-            URL.revokeObjectURL(url);
-        });
-
-        // Hide context menu on click
-        window.addEventListener('click', () => {
-            document.getElementById('roleMenu').style.display = 'none';
-        });
+        // All interactive functionality moved to script.js
         
     </script>
-    <script src="script.js"></script>
 </body>
 </html>

@@ -236,16 +236,10 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 
-function setRole(role) {
-    if (activeBar) {
-        activeBar.dataset.role = role;
-        updateTooltip(activeBar);
-        activeBar = null;
-    }
-    document.getElementById('roleMenu').style.display = 'none';
-}
+// Function moved to global scope above
 
-function generateScheduleTable(data) {
+// Make functions globally accessible
+window.generateScheduleTable = function(data) {
     // Convert API data to blocks format
     pilots = data.map(pilot => ({
         id: pilot.id,
@@ -254,6 +248,15 @@ function generateScheduleTable(data) {
     
     generateHeader();
     renderSchedule();
+}
+
+window.setRole = function(role) {
+    if (activeBar) {
+        activeBar.dataset.role = role;
+        updateTooltip(activeBar);
+        activeBar = null;
+    }
+    document.getElementById('roleMenu').style.display = 'none';
 }
 
 // Export functionality
