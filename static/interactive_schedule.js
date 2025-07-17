@@ -280,11 +280,25 @@ class FlightSchedule {
     // Show context menu
     showContextMenu(e, bar) {
         e.preventDefault();
+        e.stopPropagation();
         this.activeBar = bar;
         const menu = document.getElementById('roleMenu');
-        menu.style.left = `${e.pageX}px`;
-        menu.style.top = `${e.pageY}px`;
+        
+        // Use clientX/clientY instead of pageX/pageY for better positioning
+        menu.style.left = `${e.clientX}px`;
+        menu.style.top = `${e.clientY}px`;
         menu.style.display = 'block';
+        menu.style.position = 'fixed';
+        menu.style.zIndex = '1000';
+        
+        // Adjust position if menu would go off screen
+        const rect = menu.getBoundingClientRect();
+        if (rect.right > window.innerWidth) {
+            menu.style.left = `${e.clientX - rect.width}px`;
+        }
+        if (rect.bottom > window.innerHeight) {
+            menu.style.top = `${e.clientY - rect.height}px`;
+        }
     }
 
     // Set role
@@ -332,6 +346,16 @@ function exportToCSV() {
 }
 
 // Hide context menu on outside click
-window.addEventListener('click', () => {
-    document.getElementById('roleMenu').style.display = 'none';
+window.addEventListener('click', (e) => {
+    const menu = document.getElementById('roleMenu');
+    if (menu && !menu.contains(e.target)) {
+        menu.style.display = 'none';
+    }
+});
+
+// Also hide context menu on escape key
+window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        document.getElementById('roleMenu').style.display = 'none';
+    }
 });
