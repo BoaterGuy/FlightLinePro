@@ -1,123 +1,492 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Interactive Flight Schedule</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      padding: 20px;
-    }
-    .scroll-container {
-      overflow-x: auto;
-      border: 1px solid #ccc;
-    }
-    table {
-      border-collapse: collapse;
-      min-width: 1800px;
-    }
-    th, td {
-      border: 1px solid #ccc;
-      text-align: center;
-      height: 40px;
-      position: relative;
-      width: 40px;
-    }
-    .bar {
-      position: absolute;
-      top: 16px;
-      height: 6px;
-      border-radius: 10px;
-      background-color: currentColor;
-      cursor: move;
-    }
-    .bar::before, .bar::after {
-      content: '';
-      position: absolute;
-      top: 0;
-      width: 6px;
-      height: 6px;
-      background: currentColor;
-    }
-    .bar::before {
-      left: -6px;
-      clip-path: polygon(100% 0, 0 50%, 100% 100%);
-    }
-    .bar::after {
-      right: -6px;
-      clip-path: polygon(0 0, 100% 50%, 0 100%);
-    }
-    .bar[data-role="P"] { color: #007bff; }
-    .bar[data-role="S"] { color: #28a745; }
-    .bar[data-role="H"] { color: #ff9900; }
-    .bar[data-role="X"] { color: #6c757d; }
-    .bar[data-role="V"] { color: #dc3545; }
-    .bar[data-role="T"] { color: #6610f2; }
-    .bar[data-role="R"] { color: #20c997; }
-    .bar[data-role="I"] { color: #fd7e14; }
-    .context-menu {
-      position: absolute;
-      display: none;
-      background: #fff;
-      border: 1px solid #ccc;
-      z-index: 100;
-    }
-    .context-menu div {
-      padding: 6px 12px;
-      cursor: pointer;
-    }
-    .context-menu div:hover {
-      background: #f0f0f0;
-    }
-  </style>
-  <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FLAPS - Interactive Flight Schedule</title>
+    <style>
+        :root {
+            --primary-color: #1e3a8a;
+            --secondary-color: #3b82f6;
+            --accent-color: #06b6d4;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --light-gray: #f8fafc;
+            --medium-gray: #64748b;
+            --dark-gray: #334155;
+            --aviation-blue: #0369a1;
+            --sky-blue: #0ea5e9;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light-gray);
+            color: var(--dark-gray);
+            line-height: 1.6;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary-color), var(--aviation-blue));
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 0.95rem;
+        }
+
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-color);
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+            transform: translateY(-2px);
+        }
+
+        .schedule-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+
+        .schedule-header {
+            background: var(--light-gray);
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .schedule-header h2 {
+            color: var(--dark-gray);
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .scroll-container {
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+
+        .schedule-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1400px;
+        }
+
+        .schedule-table th,
+        .schedule-table td {
+            border: 1px solid #e2e8f0;
+            text-align: center;
+            height: 50px;
+            position: relative;
+            min-width: 40px;
+        }
+
+        .schedule-table th {
+            background: var(--light-gray);
+            font-weight: 600;
+            color: var(--dark-gray);
+            padding: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .schedule-table td:first-child {
+            background: white;
+            font-weight: 600;
+            color: var(--dark-gray);
+            padding: 0 1rem;
+            text-align: left;
+            width: 120px;
+            min-width: 120px;
+            position: sticky;
+            left: 0;
+            z-index: 10;
+            box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .schedule-table tr:nth-child(even) td:first-child {
+            background: #f8fafc;
+        }
+
+        .bar {
+            position: absolute;
+            top: 50%;
+            height: 24px;
+            transform: translateY(-50%);
+            border-radius: 4px;
+            cursor: move;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: white;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            z-index: 5;
+            min-width: 30px;
+            user-select: none;
+        }
+
+        .bar:hover {
+            transform: translateY(-50%) scale(1.02);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .bar.dragging {
+            z-index: 20;
+            transform: translateY(-50%) scale(1.05);
+        }
+
+        /* Role Colors */
+        .bar[data-role="P"] {
+            background: linear-gradient(135deg, #4a90e2 0%, #2c5aa0 50%, #1e3a8a 100%);
+        }
+        .bar[data-role="S"] {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%);
+        }
+        .bar[data-role="H"] {
+            background: linear-gradient(135deg, #10b981 0%, #059669 50%, #047857 100%);
+        }
+        .bar[data-role="X"] {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 50%, #b91c1c 100%);
+        }
+        .bar[data-role="V"] {
+            background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 50%, #6d28d9 100%);
+        }
+        .bar[data-role="T"] {
+            background: linear-gradient(135deg, #06b6d4 0%, #0891b2 50%, #0e7490 100%);
+        }
+        .bar[data-role="R"] {
+            background: linear-gradient(135deg, #84cc16 0%, #65a30d 50%, #4d7c0f 100%);
+        }
+        .bar[data-role="I"] {
+            background: linear-gradient(135deg, #f97316 0%, #ea580c 50%, #c2410c 100%);
+        }
+
+        /* Resize Handles */
+        .resize-handle {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 8px;
+            cursor: ew-resize;
+            background: transparent;
+            z-index: 10;
+        }
+
+        .resize-handle.left {
+            left: -4px;
+        }
+
+        .resize-handle.right {
+            right: -4px;
+        }
+
+        .resize-handle:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Context Menu */
+        .context-menu {
+            position: absolute;
+            display: none;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            z-index: 1000;
+            min-width: 160px;
+            padding: 0.5rem 0;
+        }
+
+        .context-menu div {
+            padding: 0.75rem 1rem;
+            cursor: pointer;
+            font-size: 0.875rem;
+            color: var(--dark-gray);
+            transition: background-color 0.2s ease;
+            user-select: none;
+        }
+
+        .context-menu div:hover {
+            background: var(--light-gray);
+        }
+
+        /* Legend */
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            margin: 1.5rem 0;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .legend-bar {
+            width: 40px;
+            height: 16px;
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Info Panel */
+        .info-panel {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+        }
+
+        .info-panel h3 {
+            color: var(--dark-gray);
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+        }
+
+        .info-list {
+            list-style: none;
+            space-y: 0.5rem;
+        }
+
+        .info-list li {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .info-list li:last-child {
+            border-bottom: none;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .main-container {
+                padding: 1rem;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            .schedule-table th,
+            .schedule-table td {
+                min-width: 35px;
+            }
+
+            .legend {
+                gap: 1rem;
+            }
+
+            .legend-item {
+                font-size: 0.8rem;
+            }
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        /* Loading State */
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: var(--medium-gray);
+        }
+
+        .loading::after {
+            content: '...';
+            animation: dots 1.5s infinite;
+        }
+
+        @keyframes dots {
+            0%, 20% { content: ''; }
+            40% { content: '.'; }
+            60% { content: '..'; }
+            80%, 100% { content: '...'; }
+        }
+    </style>
 </head>
 <body>
-  <h2>Interactive Flight Schedule</h2>
-  <div class="scroll-container">
-    <table id="schedule">
-      <thead>
-        <tr>
-          <th>Pilot</th>
-          <script>
-            const visibleDays = 31;
-            const today = new Date(2025, 7, 1);
-            for (let i = 0; i < visibleDays; i++) {
-              const d = new Date(today);
-              d.setDate(d.getDate() + i);
-              document.write(`<th>${d.getDate()}<br>${d.toLocaleDateString('en-US',{weekday:'short'})}</th>`);
-            }
-          </script>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>MMOT</td>
-          <td colspan="31" style="position: relative;">
-            <div class="bar" id="bar-mm" data-role="P" style="left:80px; width:160px;" oncontextmenu="showContextMenu(event,this)"></div>
-          </td>
-        </tr>
-        <tr>
-          <td>BOOH</td>
-          <td colspan="31" style="position: relative;">
-            <div class="bar" id="bar-bo" data-role="H" style="left:40px; width:200px;" oncontextmenu="showContextMenu(event,this)"></div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-  <button onclick="exportToCSV()">Export to CSV</button>
-  <div class="context-menu" id="roleMenu">
-    <div onclick="setRole('P')">Pilot (P)</div>
-    <div onclick="setRole('S')">Second (S)</div>
-    <div onclick="setRole('H')">Server (H)</div>
-    <div onclick="setRole('X')">Off (X)</div>
-    <div onclick="setRole('V')">Vacation (V)</div>
-    <div onclick="setRole('T')">Travel (T)</div>
-    <div onclick="setRole('R')">Recurrent (R)</div>
-    <div onclick="setRole('I')">Incentive (I)</div>
-  </div>
+    <div class="header">
+        <h1>✈️ FLAPS - Interactive Flight Schedule</h1>
+        <p>Drag, resize, and manage crew assignments with ease</p>
+    </div>
+
+    <div class="main-container">
+        <div class="controls">
+            <button class="btn btn-primary" onclick="loadSampleData()">📊 Load Sample Data</button>
+            <button class="btn btn-success" onclick="exportToCSV()">📥 Export CSV</button>
+            <button class="btn btn-primary" onclick="addPilot()">➕ Add Pilot</button>
+            <button class="btn btn-primary" onclick="addAssignment()">📅 Add Assignment</button>
+        </div>
+
+        <div class="schedule-container fade-in">
+            <div class="schedule-header">
+                <h2>August 2025 Schedule</h2>
+                <span id="scheduleStats">Click 'Load Sample Data' to begin</span>
+            </div>
+
+            <div class="scroll-container">
+                <table class="schedule-table" id="scheduleTable">
+                    <thead>
+                        <tr id="headerRow">
+                            <th>Pilot</th>
+                            <!-- Days will be generated by JavaScript -->
+                        </tr>
+                    </thead>
+                    <tbody id="scheduleTableBody">
+                        <tr>
+                            <td colspan="32" class="loading">Click 'Load Sample Data' to see interactive schedule</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-bar" style="background: linear-gradient(135deg, #4a90e2 0%, #1e3a8a 100%);"></div>
+                <span>Pilot (P)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-bar" style="background: linear-gradient(135deg, #f59e0b 0%, #b45309 100%);"></div>
+                <span>Second (S)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-bar" style="background: linear-gradient(135deg, #10b981 0%, #047857 100%);"></div>
+                <span>Server (H)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-bar" style="background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);"></div>
+                <span>Off (X)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-bar" style="background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);"></div>
+                <span>Vacation (V)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-bar" style="background: linear-gradient(135deg, #06b6d4 0%, #0e7490 100%);"></div>
+                <span>Travel (T)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-bar" style="background: linear-gradient(135deg, #84cc16 0%, #4d7c0f 100%);"></div>
+                <span>Recurrent (R)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-bar" style="background: linear-gradient(135deg, #f97316 0%, #c2410c 100%);"></div>
+                <span>Incentive (I)</span>
+            </div>
+        </div>
+
+        <div class="info-panel">
+            <h3>Interactive Features</h3>
+            <ul class="info-list">
+                <li>
+                    <span>🖱️ Drag bars to change assignment dates</span>
+                </li>
+                <li>
+                    <span>↔️ Resize bars to adjust assignment duration</span>
+                </li>
+                <li>
+                    <span>🖱️ Right-click bars to change role assignments</span>
+                </li>
+                <li>
+                    <span>📊 Export schedule data as CSV for analysis</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Context Menu -->
+    <div class="context-menu" id="roleMenu">
+        <div onclick="setRole('P')">✈️ Pilot (P)</div>
+        <div onclick="setRole('S')">👨‍✈️ Second (S)</div>
+        <div onclick="setRole('H')">🏨 Server (H)</div>
+        <div onclick="setRole('X')">❌ Off (X)</div>
+        <div onclick="setRole('V')">🏖️ Vacation (V)</div>
+        <div onclick="setRole('T')">🧳 Travel (T)</div>
+        <div onclick="setRole('R')">📚 Recurrent (R)</div>
+        <div onclick="setRole('I')">🎯 Incentive (I)</div>
+    </div>
   <script>
     const pxPerDay = 40;
     const startDate = new Date(2025,7,1);
