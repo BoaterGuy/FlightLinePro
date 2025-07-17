@@ -8,9 +8,11 @@ let pilotsData = [];
 
 // Load schedule data from API
 async function loadScheduleData() {
+    console.log('Loading schedule data...');
     showLoading(true);
     
     try {
+        console.log('Fetching /api/schedule...');
         const response = await fetch('/api/schedule');
         
         if (!response.ok) {
@@ -18,12 +20,14 @@ async function loadScheduleData() {
         }
         
         const data = await response.json();
+        console.log('API Response:', data);
         
         if (data.error) {
             throw new Error(data.error);
         }
         
         pilotsData = data;
+        console.log('Pilots data loaded:', pilotsData);
         updateDashboard();
         
     } catch (error) {
@@ -36,11 +40,14 @@ async function loadScheduleData() {
 
 // Update dashboard with pilot data
 function updateDashboard() {
+    console.log('Updating dashboard with data:', pilotsData);
     if (!pilotsData || pilotsData.length === 0) {
+        console.log('No pilots data, showing empty state');
         showEmptyState();
         return;
     }
     
+    console.log('Updating statistics and crew table...');
     updateStatistics();
     updateCrewTable();
 }
