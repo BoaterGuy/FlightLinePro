@@ -195,36 +195,50 @@ class FlightSchedule {
                 .draggable({
                     // Only allow dragging from the center area, not the edges
                     allowFrom: '.drag-handle',
+                    inertia: false,
+                    autoScroll: true,
                     modifiers: [
-                        interact.modifiers.snap({
-                            targets: [interact.snappers.grid({x: this.pxPerDay})],
-                            range: this.pxPerDay / 2,
-                            relativePoints: [{x: 0, y: 0}]
-                        }),
-                        interact.modifiers.restrictRect({restriction: 'parent'})
+                        interact.modifiers.restrictRect({
+                            restriction: 'parent',
+                            endOnly: true
+                        })
                     ],
                     listeners: {
                         start: (event) => {
-                            event.target.classList.add('dragging');
+                            const bar = event.target;
+                            bar.classList.add('dragging');
+                            // Store initial position
+                            bar.dataset.initialLeft = bar.style.left;
                         },
                         move: (event) => {
                             const bar = event.target;
-                            let left = parseInt(bar.style.left || 0, 10) + event.dx;
-                            left = Math.max(0, Math.round(left / this.pxPerDay) * this.pxPerDay);
-                            bar.style.left = `${left}px`;
+                            // Get current position and add the delta
+                            const currentLeft = parseInt(bar.style.left || 0, 10);
+                            let newLeft = currentLeft + event.dx;
+                            
+                            // Snap to grid
+                            newLeft = Math.round(newLeft / this.pxPerDay) * this.pxPerDay;
+                            newLeft = Math.max(0, newLeft);
+                            
+                            // Apply the new position
+                            bar.style.left = `${newLeft}px`;
                             this.updateTooltip(bar);
                         },
                         end: (event) => {
-                            event.target.classList.remove('dragging');
+                            const bar = event.target;
+                            bar.classList.remove('dragging');
+                            // Final snap to grid
+                            const currentLeft = parseInt(bar.style.left || 0, 10);
+                            const snappedLeft = Math.round(currentLeft / this.pxPerDay) * this.pxPerDay;
+                            bar.style.left = `${Math.max(0, snappedLeft)}px`;
+                            this.updateTooltip(bar);
+                            delete bar.dataset.initialLeft;
                         }
                     }
                 })
                 .resizable({
                     edges: {left: '.resize-left', right: '.resize-right'},
                     modifiers: [
-                        interact.modifiers.snapSize({
-                            targets: [interact.snappers.grid({width: this.pxPerDay})]
-                        }),
                         interact.modifiers.restrictEdges({outer: 'parent'}),
                         interact.modifiers.restrictSize({min: {width: this.pxPerDay}})
                     ],
@@ -235,10 +249,18 @@ class FlightSchedule {
                         move: (event) => {
                             const bar = event.target;
                             let left = parseInt(bar.style.left || 0, 10) + event.deltaRect.left;
-                            let w = Math.round(event.rect.width / this.pxPerDay) * this.pxPerDay;
-                            left = Math.max(0, Math.round(left / this.pxPerDay) * this.pxPerDay);
+                            let width = event.rect.width;
+                            
+                            // Snap to grid
+                            left = Math.round(left / this.pxPerDay) * this.pxPerDay;
+                            width = Math.round(width / this.pxPerDay) * this.pxPerDay;
+                            
+                            // Ensure minimum width and valid position
+                            left = Math.max(0, left);
+                            width = Math.max(this.pxPerDay, width);
+                            
                             bar.style.left = `${left}px`;
-                            bar.style.width = `${w}px`;
+                            bar.style.width = `${width}px`;
                             this.updateTooltip(bar);
                         },
                         end: (event) => {
