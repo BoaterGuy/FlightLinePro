@@ -155,6 +155,9 @@ class FlightSchedule {
                 // Add context menu to drag handle
                 dragHandle.addEventListener('contextmenu', (e) => this.showContextMenu(e, bar));
                 
+                // Also add context menu to the bar itself as backup
+                bar.addEventListener('contextmenu', (e) => this.showContextMenu(e, bar));
+                
                 bar.appendChild(resizeLeft);
                 bar.appendChild(resizeRight);
                 bar.appendChild(dragHandle);
