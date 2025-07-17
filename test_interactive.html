@@ -21,19 +21,66 @@
     }
     .bar {
       position: absolute;
-      top: 4px;
-      height: 30px;
-      background-color: #007bff;
+      top: 14px;
+      height: 12px;
+      font-family: monospace;
+      font-size: 12px;
+      font-weight: bold;
       color: white;
       display: flex;
       align-items: center;
       justify-content: center;
-      border-radius: 4px;
+      border-radius: 8px;
       cursor: move;
+      background-color: transparent;
     }
-    .bar[data-role="P"] { background-color: #007bff; } /* Pilot */
-    .bar[data-role="S"] { background-color: #28a745; } /* Second */
-    .bar[data-role="H"] { background-color: #ff9900; } /* Server */
+    .bar[data-role="P"]::before {
+      content: "\\";
+      color: #007bff;
+    }
+    .bar[data-role="P"]::after {
+      content: "/";
+      color: #007bff;
+    }
+    .bar[data-role="P"] span {
+      background-color: #007bff;
+      color: transparent;
+      padding: 0 4px;
+      border-radius: 0;
+      display: inline-block;
+    }
+
+    .bar[data-role="S"]::before {
+      content: "\\";
+      color: #28a745;
+    }
+    .bar[data-role="S"]::after {
+      content: "/";
+      color: #28a745;
+    }
+    .bar[data-role="S"] span {
+      background-color: #28a745;
+      color: transparent;
+      padding: 0 4px;
+      border-radius: 0;
+      display: inline-block;
+    }
+
+    .bar[data-role="H"]::before {
+      content: "\\";
+      color: #ff9900;
+    }
+    .bar[data-role="H"]::after {
+      content: "/";
+      color: #ff9900;
+    }
+    .bar[data-role="H"] span {
+      background-color: #ff9900;
+      color: transparent;
+      padding: 0 4px;
+      border-radius: 0;
+      display: inline-block;
+    }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
 </head>
@@ -43,7 +90,6 @@
     <thead>
       <tr>
         <th>Pilot</th>
-        <!-- Create 15 date columns -->
         <script>
           document.write(Array.from({ length: 15 }, (_, i) => `<th>${i + 1}</th>`).join(''));
         </script>
@@ -53,17 +99,18 @@
       <tr>
         <td>MMOT</td>
         <td colspan="15" style="position: relative;">
-          <div class="bar" id="bar-mm" data-role="P" style="left: 40px; width: 200px;">P</div>
+          <div class="bar" id="bar-mm" data-role="P" style="left: 40px; width: 200px;" title="MMOT: Aug 2–Aug 11" onclick="editRole(this)"><span>P</span></div>
         </td>
       </tr>
       <tr>
         <td>BOOH</td>
         <td colspan="15" style="position: relative;">
-          <div class="bar" id="bar-bo" data-role="S" style="left: 80px; width: 160px;">S</div>
+          <div class="bar" id="bar-bo" data-role="S" style="left: 80px; width: 160px;" title="BOOH: Aug 3–Aug 10" onclick="editRole(this)"><span>S</span></div>
         </td>
       </tr>
     </tbody>
   </table>
+  <button onclick="exportToCSV()">Export to CSV</button>
 
   <script>
     interact('.bar')
@@ -102,6 +149,33 @@
           interact.modifiers.restrictSize({ min: { width: 40, height: 30 } })
         ]
       });
+
+    function editRole(el) {
+      const current = el.getAttribute('data-role');
+      const next = current === 'P' ? 'S' : current === 'S' ? 'H' : 'P';
+      el.setAttribute('data-role', next);
+      el.querySelector('span').textContent = next;
+      console.log(`Changed role to ${next}`);
+    }
+
+    function exportToCSV() {
+      let csv = 'Pilot,StartOffset(px),Width(px),Role\n';
+      document.querySelectorAll('.bar').forEach(bar => {
+        const id = bar.id;
+        const pilot = id.replace('bar-', '');
+        const x = bar.getAttribute('data-x') || 0;
+        const width = parseFloat(getComputedStyle(bar).width);
+        const role = bar.getAttribute('data-role');
+        csv += `${pilot},${x},${width},${role}\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'flight_schedule.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
   </script>
 </body>
 </html>
