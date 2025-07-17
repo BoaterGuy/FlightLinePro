@@ -203,24 +203,20 @@
             <div class="card-body">
                 <div class="gantt-legend">
                     <div class="gantt-legend-item">
-                        <div class="gantt-legend-line pilot" style="background-color: #28a745;"></div>
-                        <span>PIC</span>
+                        <div class="gantt-legend-bar pilot"></div>
+                        <span>P - PIC</span>
                     </div>
                     <div class="gantt-legend-item">
-                        <div class="gantt-legend-line sic" style="background-color: #ffc107;"></div>
-                        <span>SIC</span>
+                        <div class="gantt-legend-bar sic"></div>
+                        <span>S - SIC</span>
                     </div>
                     <div class="gantt-legend-item">
-                        <div class="gantt-legend-line cabin" style="background-color: #17a2b8;"></div>
-                        <span>Cabin Server</span>
+                        <div class="gantt-legend-bar cabin"></div>
+                        <span>H - Cabin Server</span>
                     </div>
                     <div class="gantt-legend-item">
-                        <div class="gantt-legend-line off" style="background-color: #dc3545;"></div>
-                        <span>Off Duty</span>
-                    </div>
-                    <div class="gantt-legend-item">
-                        <div class="gantt-legend-line available" style="background-color: #6c757d; height: 2px;"></div>
-                        <span>Available</span>
+                        <div class="gantt-legend-bar off"></div>
+                        <span>X - Off Duty</span>
                     </div>
                 </div>
                 <div class="gantt-container">
@@ -401,7 +397,7 @@
             const table = document.getElementById('ganttTable');
             const today = new Date();
             
-            // Generate dates for the next 31 days (full month view)
+            // Generate dates for the next 31 days
             const dates = [];
             for (let i = 0; i < 31; i++) {
                 const date = new Date(today);
@@ -464,7 +460,7 @@
             
             tableHTML += '</tr></thead><tbody>';
             
-            // Create pilot rows
+            // Create pilot rows with timeline bars
             data.forEach((pilot, pilotIndex) => {
                 tableHTML += `<tr class="gantt-data-row">`;
                 
@@ -473,33 +469,46 @@
                     <div><strong>${pilot.id}</strong> ${pilot.name}</div>
                 </td>`;
                 
-                // Schedule cells
+                // Create timeline bars by finding continuous periods
+                const schedule = pilot.schedule || [];
+                const periods = [];
+                let currentPeriod = null;
+                
+                for (let i = 0; i < 31; i++) {
+                    const status = schedule[i] || '';
+                    
+                    if (status && status !== '' && status !== 'X') {
+                        if (!currentPeriod || currentPeriod.type !== status) {
+                            if (currentPeriod) {
+                                periods.push(currentPeriod);
+                            }
+                            currentPeriod = {
+                                type: status,
+                                start: i,
+                                end: i
+                            };
+                        } else {
+                            currentPeriod.end = i;
+                        }
+                    } else {
+                        if (currentPeriod) {
+                            periods.push(currentPeriod);
+                            currentPeriod = null;
+                        }
+                    }
+                }
+                
+                if (currentPeriod) {
+                    periods.push(currentPeriod);
+                }
+                
+                // Generate cells
                 for (let i = 0; i < 31; i++) {
                     const date = dates[i];
                     const isToday = date.toDateString() === today.toDateString();
                     const isMonthChange = i > 0 && date.getDate() === 1;
-                    const status = pilot.schedule && pilot.schedule[i] ? pilot.schedule[i] : '';
                     
                     let cellClass = 'gantt-schedule-cell';
-                    let lineClass = 'gantt-schedule-line';
-                    
-                    switch (status) {
-                        case 'P':
-                            lineClass += ' pilot';
-                            break;
-                        case 'S':
-                            lineClass += ' sic';
-                            break;
-                        case 'H':
-                            lineClass += ' cabin';
-                            break;
-                        case 'X':
-                            lineClass += ' off';
-                            break;
-                        default:
-                            lineClass += ' available';
-                    }
-                    
                     if (isToday) {
                         cellClass += ' gantt-today';
                     }
@@ -507,8 +516,41 @@
                         cellClass += ' gantt-month-separator';
                     }
                     
-                    const lineHTML = status ? `<div class="${lineClass}"></div>` : '';
-                    tableHTML += `<td class="${cellClass}">${lineHTML}</td>`;
+                    // Check if this cell should contain a timeline bar
+                    const period = periods.find(p => p.start <= i && p.end >= i);
+                    let cellContent = '';
+                    
+                    if (period && period.start === i) {
+                        const width = (period.end - period.start + 1) * 30 - 2;
+                        let barClass = 'gantt-timeline-bar';
+                        let statusText = '';
+                        
+                        switch (period.type) {
+                            case 'P':
+                                barClass += ' pilot';
+                                statusText = 'P';
+                                break;
+                            case 'S':
+                                barClass += ' sic';
+                                statusText = 'S';
+                                break;
+                            case 'H':
+                                barClass += ' cabin';
+                                statusText = 'H';
+                                break;
+                        }
+                        
+                        cellContent = `<div class="gantt-timeline-container">
+                            <div class="${barClass}" style="width: ${width}px; left: 1px;">${statusText}</div>
+                        </div>`;
+                    } else if (period && period.start < i && period.end >= i) {
+                        // This cell is part of a timeline bar but not the start
+                        cellContent = '<div class="gantt-timeline-container"></div>';
+                    } else {
+                        cellContent = '<div class="gantt-timeline-container"></div>';
+                    }
+                    
+                    tableHTML += `<td class="${cellClass}">${cellContent}</td>`;
                 }
                 
                 tableHTML += '</tr>';

@@ -143,6 +143,7 @@ body {
     width: 100%;
     border-collapse: collapse;
     font-size: 0.875rem;
+    table-layout: fixed;
 }
 
 .gantt-header-row {
@@ -153,7 +154,6 @@ body {
 }
 
 .gantt-pilot-header {
-    min-width: 200px;
     width: 200px;
     padding: 8px 12px;
     border-right: 2px solid #dee2e6;
@@ -164,8 +164,7 @@ body {
 }
 
 .gantt-date-header {
-    min-width: 25px;
-    width: 25px;
+    width: 30px;
     padding: 4px 2px;
     border-right: 1px solid #dee2e6;
     text-align: center;
@@ -174,14 +173,21 @@ body {
     vertical-align: middle;
 }
 
-.gantt-month-change {
-    background-color: #e9ecef;
+.gantt-month-header {
+    background-color: #6c757d;
+    color: white;
     font-weight: 600;
+    font-size: 0.8rem;
+    padding: 4px;
+    text-align: center;
+}
+
+.gantt-month-separator {
     border-left: 2px solid #6c757d;
 }
 
 .gantt-data-row {
-    height: 30px;
+    height: 35px;
     border-bottom: 1px solid #dee2e6;
 }
 
@@ -190,7 +196,6 @@ body {
 }
 
 .gantt-pilot-cell {
-    min-width: 200px;
     width: 200px;
     padding: 4px 12px;
     border-right: 2px solid #dee2e6;
@@ -205,49 +210,99 @@ body {
 }
 
 .gantt-schedule-cell {
-    min-width: 25px;
-    width: 25px;
-    height: 30px;
+    width: 30px;
+    height: 35px;
     padding: 0;
     border-right: 1px solid #dee2e6;
     position: relative;
     vertical-align: middle;
 }
 
-.gantt-schedule-line {
+.gantt-timeline-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.gantt-timeline-bar {
     position: absolute;
-    left: 2px;
-    right: 2px;
     top: 50%;
-    height: 6px;
+    height: 12px;
     transform: translateY(-50%);
-    border-radius: 3px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: white;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
 }
 
-.gantt-schedule-line.pilot {
-    background-color: #28a745;
+.gantt-timeline-bar.pilot {
+    background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
 }
 
-.gantt-schedule-line.sic {
-    background-color: #ffc107;
+.gantt-timeline-bar.sic {
+    background: linear-gradient(135deg, #f5a623 0%, #d4861a 100%);
 }
 
-.gantt-schedule-line.cabin {
-    background-color: #17a2b8;
+.gantt-timeline-bar.cabin {
+    background: linear-gradient(135deg, #50c878 0%, #3e9c5f 100%);
 }
 
-.gantt-schedule-line.off {
-    background-color: #dc3545;
+.gantt-timeline-bar.off {
+    background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
 }
 
-.gantt-schedule-line.available {
-    background-color: #6c757d;
-    height: 2px;
+/* Aeronautical winglets */
+.gantt-timeline-bar::before,
+.gantt-timeline-bar::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 0;
+    height: 0;
+    transform: translateY(-50%);
 }
 
-.gantt-schedule-cell:hover .gantt-schedule-line {
-    opacity: 0.8;
-    cursor: pointer;
+.gantt-timeline-bar::before {
+    left: -4px;
+    border-right: 4px solid;
+    border-top: 6px solid transparent;
+    border-bottom: 6px solid transparent;
+}
+
+.gantt-timeline-bar::after {
+    right: -4px;
+    border-left: 4px solid;
+    border-top: 6px solid transparent;
+    border-bottom: 6px solid transparent;
+}
+
+.gantt-timeline-bar.pilot::before,
+.gantt-timeline-bar.pilot::after {
+    border-right-color: #357abd;
+    border-left-color: #357abd;
+}
+
+.gantt-timeline-bar.sic::before,
+.gantt-timeline-bar.sic::after {
+    border-right-color: #d4861a;
+    border-left-color: #d4861a;
+}
+
+.gantt-timeline-bar.cabin::before,
+.gantt-timeline-bar.cabin::after {
+    border-right-color: #3e9c5f;
+    border-left-color: #3e9c5f;
+}
+
+.gantt-timeline-bar.off::before,
+.gantt-timeline-bar.off::after {
+    border-right-color: #c0392b;
+    border-left-color: #c0392b;
 }
 
 .gantt-today {
@@ -269,28 +324,76 @@ body {
     gap: 8px;
 }
 
-.gantt-legend-line {
-    width: 30px;
-    height: 6px;
-    border-radius: 3px;
+.gantt-legend-bar {
+    width: 40px;
+    height: 12px;
+    border-radius: 6px;
+    position: relative;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
 }
 
-.gantt-legend-line.available {
-    height: 2px;
+.gantt-legend-bar.pilot {
+    background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
 }
 
-/* Month header styling */
-.gantt-month-header {
-    background-color: #6c757d;
-    color: white;
-    font-weight: 600;
-    font-size: 0.8rem;
-    padding: 4px;
-    text-align: center;
+.gantt-legend-bar.sic {
+    background: linear-gradient(135deg, #f5a623 0%, #d4861a 100%);
 }
 
-.gantt-month-separator {
-    border-left: 2px solid #6c757d;
+.gantt-legend-bar.cabin {
+    background: linear-gradient(135deg, #50c878 0%, #3e9c5f 100%);
+}
+
+.gantt-legend-bar.off {
+    background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+}
+
+.gantt-legend-bar::before,
+.gantt-legend-bar::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 0;
+    height: 0;
+    transform: translateY(-50%);
+}
+
+.gantt-legend-bar::before {
+    left: -3px;
+    border-right: 3px solid;
+    border-top: 6px solid transparent;
+    border-bottom: 6px solid transparent;
+}
+
+.gantt-legend-bar::after {
+    right: -3px;
+    border-left: 3px solid;
+    border-top: 6px solid transparent;
+    border-bottom: 6px solid transparent;
+}
+
+.gantt-legend-bar.pilot::before,
+.gantt-legend-bar.pilot::after {
+    border-right-color: #357abd;
+    border-left-color: #357abd;
+}
+
+.gantt-legend-bar.sic::before,
+.gantt-legend-bar.sic::after {
+    border-right-color: #d4861a;
+    border-left-color: #d4861a;
+}
+
+.gantt-legend-bar.cabin::before,
+.gantt-legend-bar.cabin::after {
+    border-right-color: #3e9c5f;
+    border-left-color: #3e9c5f;
+}
+
+.gantt-legend-bar.off::before,
+.gantt-legend-bar.off::after {
+    border-right-color: #c0392b;
+    border-left-color: #c0392b;
 }
 
 /* PTO Table Styles */
