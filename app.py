@@ -31,10 +31,7 @@ def get_schedule():
     except json.JSONDecodeError:
         return jsonify({'error': 'Invalid schedule data format'}), 500
 
-@app.route('/static/<path:filename>')
-def serve_static(filename):
-    """Serve static files"""
-    return send_from_directory('static', filename)
+# Flask automatically serves static files from the 'static' folder
 
 @app.route('/static/calendar/<path:filename>')
 def serve_calendar_static(filename):
