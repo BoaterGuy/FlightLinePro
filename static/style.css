@@ -482,6 +482,7 @@ body {
     margin: 0;
     background-color: #ffffff;
     box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    border: 1px solid #dee2e6;
 }
 
 #scheduleTable th,
@@ -500,6 +501,11 @@ body {
     top: 0;
     z-index: 10;
     border-bottom: 2px solid #adb5bd;
+    text-align: center;
+}
+
+#scheduleTable thead th:first-child {
+    text-align: left;
 }
 
 #scheduleTable tbody tr:nth-child(odd) {
@@ -525,6 +531,7 @@ body {
     font-weight: 700;
     border-top: 2px solid #adb5bd;
     transition: background-color 0.3s ease;
+    text-align: center;
 }
 
 #scheduleTable tfoot td:first-child {
