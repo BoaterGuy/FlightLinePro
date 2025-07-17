@@ -553,15 +553,16 @@
             // Create SVG container
             const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
             svg.setAttribute('width', '100%');
-            svg.setAttribute('height', '20');
+            svg.setAttribute('height', '18');
             svg.setAttribute('viewBox', '0 0 100 20');
             svg.style.display = 'block';
-            svg.style.margin = '2px 0';
+            svg.style.margin = '1px 0';
+            svg.style.overflow = 'visible';
             
             // Define role-specific colors
             const roleColors = {
                 'P': '#3b82f6',  // Blue for Pilot
-                'S': '#14b8a6',  // Teal for Second-in-Command
+                'S': '#22c55e',  // Green for Second-in-Command
                 'H': '#f97316'   // Orange for Flight Attendant
             };
             
@@ -593,21 +594,39 @@
             defs.appendChild(gradient);
             svg.appendChild(defs);
             
-            // Create winglet path with curved airplane wing ends
+            // Create drop shadow filter
+            const filter = document.createElementNS('http://www.w3.org/2000/svg', 'filter');
+            filter.setAttribute('id', `dropShadow_${Math.random().toString(36).substr(2, 9)}`);
+            filter.setAttribute('x', '-20%');
+            filter.setAttribute('y', '-20%');
+            filter.setAttribute('width', '140%');
+            filter.setAttribute('height', '140%');
+            
+            const feDropShadow = document.createElementNS('http://www.w3.org/2000/svg', 'feDropShadow');
+            feDropShadow.setAttribute('dx', '0');
+            feDropShadow.setAttribute('dy', '1');
+            feDropShadow.setAttribute('stdDeviation', '1');
+            feDropShadow.setAttribute('flood-color', 'rgba(0,0,0,0.2)');
+            
+            filter.appendChild(feDropShadow);
+            defs.appendChild(filter);
+            
+            // Create winglet path with enhanced curved airplane wing ends
             const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-            const pathData = `M 8 10 
-                            Q 5 8, 8 6 
-                            L 92 6 
-                            Q 95 8, 92 10 
-                            Q 95 12, 92 14 
-                            L 8 14 
-                            Q 5 12, 8 10 Z`;
+            const pathData = `M 10 10 
+                            Q 4 6, 10 4 
+                            L 90 4 
+                            Q 96 6, 90 10 
+                            Q 96 14, 90 16 
+                            L 10 16 
+                            Q 4 14, 10 10 Z`;
             
             path.setAttribute('d', pathData);
             path.setAttribute('fill', `url(#${gradientId})`);
             path.setAttribute('stroke', color);
-            path.setAttribute('stroke-width', '0.5');
-            path.setAttribute('opacity', '0.9');
+            path.setAttribute('stroke-width', '0.8');
+            path.setAttribute('opacity', '0.95');
+            path.setAttribute('filter', `url(#${filter.id})`);
             svg.appendChild(path);
             
             // Add role text label
@@ -616,9 +635,10 @@
             text.setAttribute('y', '12');
             text.setAttribute('text-anchor', 'middle');
             text.setAttribute('font-family', 'JetBrains Mono, monospace');
-            text.setAttribute('font-size', '8');
+            text.setAttribute('font-size', '9');
             text.setAttribute('font-weight', 'bold');
             text.setAttribute('fill', 'white');
+            text.setAttribute('text-shadow', '0 0 2px rgba(0,0,0,0.5)');
             text.textContent = role;
             svg.appendChild(text);
             
