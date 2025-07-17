@@ -192,38 +192,78 @@
             </div>
         </div>
 
-        <!-- Gantt Chart -->
+        <!-- Flight Schedule Table -->
         <div class="card">
             <div class="card-header">
                 <h5 class="mb-0">
                     <i class="fas fa-calendar-week me-2"></i>
-                    Flight Schedule Gantt Chart
+                    Flight Schedule - August 1-15, 2025
                 </h5>
             </div>
             <div class="card-body">
-                <div class="gantt-legend">
-                    <div class="gantt-legend-item">
-                        <div class="gantt-legend-bar pilot"></div>
-                        <span>P - PIC</span>
-                    </div>
-                    <div class="gantt-legend-item">
-                        <div class="gantt-legend-bar sic"></div>
-                        <span>S - SIC</span>
-                    </div>
-                    <div class="gantt-legend-item">
-                        <div class="gantt-legend-bar cabin"></div>
-                        <span>H - Cabin Server</span>
-                    </div>
-                    <div class="gantt-legend-item">
-                        <div class="gantt-legend-bar off"></div>
-                        <span>X - Off Duty</span>
-                    </div>
-                </div>
-                <div class="gantt-container">
-                    <table class="gantt-table" id="ganttTable">
-                        <!-- Gantt chart will be populated here -->
-                    </table>
-                </div>
+                <table border="1" id="scheduleTable">
+                    <thead>
+                        <tr>
+                            <th>Pilot</th>
+                            <th>1<br>Thu</th>
+                            <th>2<br>Fri</th>
+                            <th>3<br>Sat</th>
+                            <th>4<br>Sun</th>
+                            <th>5<br>Mon</th>
+                            <th>6<br>Tue</th>
+                            <th>7<br>Wed</th>
+                            <th>8<br>Thu</th>
+                            <th>9<br>Fri</th>
+                            <th>10<br>Sat</th>
+                            <th>11<br>Sun</th>
+                            <th>12<br>Mon</th>
+                            <th>13<br>Tue</th>
+                            <th>14<br>Wed</th>
+                            <th>15<br>Thu</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scheduleTableBody">
+                        <!-- Populated by JavaScript -->
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td><strong>Pilots</strong></td>
+                            <td id="pilotCount-0">0</td>
+                            <td id="pilotCount-1">0</td>
+                            <td id="pilotCount-2">0</td>
+                            <td id="pilotCount-3">0</td>
+                            <td id="pilotCount-4">0</td>
+                            <td id="pilotCount-5">0</td>
+                            <td id="pilotCount-6">0</td>
+                            <td id="pilotCount-7">0</td>
+                            <td id="pilotCount-8">0</td>
+                            <td id="pilotCount-9">0</td>
+                            <td id="pilotCount-10">0</td>
+                            <td id="pilotCount-11">0</td>
+                            <td id="pilotCount-12">0</td>
+                            <td id="pilotCount-13">0</td>
+                            <td id="pilotCount-14">0</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Servers</strong></td>
+                            <td id="serverCount-0">0</td>
+                            <td id="serverCount-1">0</td>
+                            <td id="serverCount-2">0</td>
+                            <td id="serverCount-3">0</td>
+                            <td id="serverCount-4">0</td>
+                            <td id="serverCount-5">0</td>
+                            <td id="serverCount-6">0</td>
+                            <td id="serverCount-7">0</td>
+                            <td id="serverCount-8">0</td>
+                            <td id="serverCount-9">0</td>
+                            <td id="serverCount-10">0</td>
+                            <td id="serverCount-11">0</td>
+                            <td id="serverCount-12">0</td>
+                            <td id="serverCount-13">0</td>
+                            <td id="serverCount-14">0</td>
+                        </tr>
+                    </tfoot>
+                </table>
             </div>
         </div>
     </div>
@@ -274,8 +314,8 @@
                 // Populate PTO tables with placeholder data
                 updatePTOTables(data);
                 
-                // Generate Gantt chart
-                generateGanttChart(data);
+                // Generate schedule table
+                generateScheduleTable(data);
                 
             } catch (error) {
                 console.error('Error loading schedule data:', error);
@@ -393,184 +433,55 @@
             });
         }
 
-        function generateGanttChart(data) {
-            const table = document.getElementById('ganttTable');
-            const today = new Date();
+        function generateScheduleTable(data) {
+            const tableBody = document.getElementById('scheduleTableBody');
+            tableBody.innerHTML = '';
             
-            // Generate dates for the next 31 days
-            const dates = [];
-            for (let i = 0; i < 31; i++) {
-                const date = new Date(today);
-                date.setDate(today.getDate() + i);
-                dates.push(date);
+            // Initialize counters for footer
+            const pilotCounts = new Array(15).fill(0);
+            const serverCounts = new Array(15).fill(0);
+            
+            // Create rows for each pilot
+            data.forEach(pilot => {
+                const row = document.createElement('tr');
+                
+                // Pilot name column
+                const nameCell = document.createElement('td');
+                nameCell.innerHTML = `<strong>${pilot.id}</strong> ${pilot.name}`;
+                row.appendChild(nameCell);
+                
+                // Add 15 day columns (Aug 1-15)
+                for (let day = 0; day < 15; day++) {
+                    const dayCell = document.createElement('td');
+                    const status = pilot.schedule && pilot.schedule[day] ? pilot.schedule[day] : '';
+                    
+                    // Add status letter to cell
+                    if (status === 'P') {
+                        dayCell.textContent = 'P';
+                        pilotCounts[day]++;
+                    } else if (status === 'S') {
+                        dayCell.textContent = 'S';
+                        pilotCounts[day]++;
+                    } else if (status === 'H') {
+                        dayCell.textContent = 'H';
+                        serverCounts[day]++;
+                    } else if (status === 'X') {
+                        dayCell.textContent = '';
+                    } else {
+                        dayCell.textContent = '';
+                    }
+                    
+                    row.appendChild(dayCell);
+                }
+                
+                tableBody.appendChild(row);
+            });
+            
+            // Update footer counts
+            for (let day = 0; day < 15; day++) {
+                document.getElementById(`pilotCount-${day}`).textContent = pilotCounts[day];
+                document.getElementById(`serverCount-${day}`).textContent = serverCounts[day];
             }
-            
-            // Create table HTML
-            let tableHTML = '<thead>';
-            
-            // Month header row
-            tableHTML += '<tr>';
-            tableHTML += '<td class="gantt-pilot-header"></td>';
-            
-            let currentMonth = '';
-            let monthSpan = 0;
-            const monthHeaders = [];
-            
-            dates.forEach((date, index) => {
-                const monthName = date.toLocaleString('default', { month: 'long' }) + ' ' + date.getFullYear();
-                if (monthName !== currentMonth) {
-                    if (currentMonth !== '') {
-                        monthHeaders.push({month: currentMonth, span: monthSpan});
-                    }
-                    currentMonth = monthName;
-                    monthSpan = 1;
-                } else {
-                    monthSpan++;
-                }
-                
-                if (index === dates.length - 1) {
-                    monthHeaders.push({month: currentMonth, span: monthSpan});
-                }
-            });
-            
-            monthHeaders.forEach(header => {
-                tableHTML += `<th class="gantt-month-header" colspan="${header.span}">${header.month}</th>`;
-            });
-            tableHTML += '</tr>';
-            
-            // Date header row
-            tableHTML += '<tr class="gantt-header-row">';
-            tableHTML += '<th class="gantt-pilot-header">Crew Members</th>';
-            
-            dates.forEach((date, index) => {
-                const dayNum = date.getDate();
-                const isToday = date.toDateString() === today.toDateString();
-                const isMonthChange = index > 0 && date.getDate() === 1;
-                
-                let headerClass = 'gantt-date-header';
-                if (isMonthChange) {
-                    headerClass += ' gantt-month-separator';
-                }
-                if (isToday) {
-                    headerClass += ' gantt-today';
-                }
-                
-                tableHTML += `<th class="${headerClass}">${dayNum}</th>`;
-            });
-            
-            tableHTML += '</tr></thead><tbody>';
-            
-            // Create pilot rows with timeline bars
-            data.forEach((pilot, pilotIndex) => {
-                tableHTML += `<tr class="gantt-data-row">`;
-                
-                // Pilot name cell
-                tableHTML += `<td class="gantt-pilot-cell">
-                    <div><strong>${pilot.id}</strong> ${pilot.name}</div>
-                </td>`;
-                
-                // Create timeline bars by finding continuous periods
-                const schedule = pilot.schedule || [];
-                console.log(`Processing ${pilot.id} with schedule:`, schedule);
-                const periods = [];
-                let currentPeriod = null;
-                
-                // Process only the available schedule data (not forcing 31 days)
-                for (let i = 0; i < Math.min(31, schedule.length); i++) {
-                    const status = schedule[i] || '';
-                    
-                    if (status && status !== '' && status !== 'X') {
-                        if (!currentPeriod || currentPeriod.type !== status) {
-                            if (currentPeriod) {
-                                periods.push(currentPeriod);
-                            }
-                            currentPeriod = {
-                                type: status,
-                                start: i,
-                                end: i
-                            };
-                        } else {
-                            currentPeriod.end = i;
-                        }
-                    } else {
-                        if (currentPeriod) {
-                            periods.push(currentPeriod);
-                            currentPeriod = null;
-                        }
-                    }
-                }
-                
-                if (currentPeriod) {
-                    periods.push(currentPeriod);
-                }
-                
-                console.log(`Found periods for ${pilot.id}:`, periods);
-                
-                // Generate cells
-                for (let i = 0; i < 31; i++) {
-                    const date = dates[i];
-                    const isToday = date.toDateString() === today.toDateString();
-                    const isMonthChange = i > 0 && date.getDate() === 1;
-                    
-                    let cellClass = 'gantt-schedule-cell';
-                    if (isToday) {
-                        cellClass += ' gantt-today';
-                    }
-                    if (isMonthChange) {
-                        cellClass += ' gantt-month-separator';
-                    }
-                    
-                    // Check if this cell should contain a timeline bar
-                    const period = periods.find(p => p.start <= i && p.end >= i);
-                    let cellContent = '';
-                    
-                    if (period && period.start === i) {
-                        const width = (period.end - period.start + 1) * 30 - 4;
-                        let barClass = 'gantt-timeline-bar';
-                        let statusText = '';
-                        
-                        switch (period.type) {
-                            case 'P':
-                                statusText = 'P';
-                                break;
-                            case 'S':
-                                statusText = 'S';
-                                break;
-                            case 'H':
-                                statusText = 'H';
-                                break;
-                        }
-                        
-                        console.log(`Creating bar for ${pilot.id} at ${i} with width ${width}px`);
-                        let barStyle = `width: ${width}px; left: 2px; height: 14px; border-radius: 2px; position: absolute; top: 50%; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; color: white; z-index: 2; box-shadow: 0 3px 6px rgba(0,0,0,0.15);`;
-                        
-                        switch (period.type) {
-                            case 'P':
-                                barStyle += ` background: linear-gradient(135deg, #4a90e2 0%, #2c5aa0 50%, #1e3a8a 100%); border-bottom: 2px solid #1e3a8a;`;
-                                break;
-                            case 'S':
-                                barStyle += ` background: linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%); border-bottom: 2px solid #b45309;`;
-                                break;
-                            case 'H':
-                                barStyle += ` background: linear-gradient(135deg, #10b981 0%, #059669 50%, #047857 100%); border-bottom: 2px solid #047857;`;
-                                break;
-                        }
-                        
-                        cellContent = `<div class="gantt-timeline-container">
-                            <div style="${barStyle}">${statusText}</div>
-                        </div>`;
-                    } else {
-                        cellContent = '<div class="gantt-timeline-container"></div>';
-                    }
-                    
-                    tableHTML += `<td class="${cellClass}">${cellContent}</td>`;
-                }
-                
-                tableHTML += '</tr>';
-            });
-            
-            tableHTML += '</tbody>';
-            table.innerHTML = tableHTML;
         }
 
         // Event listeners for year/quarter selectors
