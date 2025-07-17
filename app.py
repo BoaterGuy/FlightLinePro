@@ -46,7 +46,7 @@ def serve_calendar_static(filename):
 @app.route('/debug')
 def debug():
     """Debug page"""
-    return send_from_directory('.', 'test_debug.html')
+    return send_from_directory('.', 'debug_bars.html')
 
 @app.route('/test')
 def test():

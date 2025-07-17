@@ -508,6 +508,21 @@
 
 
 
+        // Helper function to get bar colors
+        function getBarColor(role) {
+            const colors = {
+                'P': '#007bff',  // Blue for Pilot
+                'S': '#28a745',  // Green for Second
+                'H': '#ff9900',  // Orange for Server
+                'X': '#6c757d',  // Gray for Off
+                'V': '#dc3545',  // Red for Vacation
+                'T': '#6610f2',  // Purple for Travel
+                'R': '#20c997',  // Teal for Recurrent
+                'I': '#fd7e14'   // Orange for Incentive
+            };
+            return colors[role] || '#6c757d';
+        }
+
         // Fallback inline implementation for generateScheduleTable
         function generateScheduleTableInline(data) {
             const pxPerDay = 40;
@@ -569,10 +584,24 @@
                     bar.style.width = `${width}px`;
                     bar.style.top = '16px'; // Center vertically in 40px row
                     bar.style.height = '8px'; // Visible height
+                    bar.style.backgroundColor = getBarColor(block.role); // Explicit color
+                    bar.style.borderRadius = '4px'; // Rounded corners
                     
-                    console.log(`Bar positioned at left: ${left}px, width: ${width}px`);
+                    console.log(`Bar positioned at left: ${left}px, width: ${width}px, color: ${getBarColor(block.role)}`);
+                    
+                    // Add a test bar for debugging
+                    const testBar = document.createElement('div');
+                    testBar.style.position = 'absolute';
+                    testBar.style.left = `${left + 5}px`;
+                    testBar.style.top = '25px';
+                    testBar.style.width = `${width - 10}px`;
+                    testBar.style.height = '4px';
+                    testBar.style.backgroundColor = 'red';
+                    testBar.style.zIndex = '1000';
+                    testBar.title = `Test: ${block.role}`;
                     
                     tdRow.appendChild(bar);
+                    tdRow.appendChild(testBar);
                 });
 
                 tr.appendChild(tdRow);
