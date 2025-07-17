@@ -118,9 +118,46 @@ class FlightSchedule {
                 bar.style.borderRadius = '4px';
                 bar.style.position = 'absolute';
                 bar.style.cursor = 'move';
+                bar.style.border = '1px solid rgba(0,0,0,0.2)';
                 
-                // Add context menu
-                bar.addEventListener('contextmenu', (e) => this.showContextMenu(e, bar));
+                // Create resize handles
+                const resizeLeft = document.createElement('div');
+                resizeLeft.className = 'resize-left';
+                resizeLeft.style.position = 'absolute';
+                resizeLeft.style.left = '0px';
+                resizeLeft.style.top = '0px';
+                resizeLeft.style.width = '4px';
+                resizeLeft.style.height = '100%';
+                resizeLeft.style.cursor = 'ew-resize';
+                resizeLeft.style.backgroundColor = 'transparent';
+                
+                const resizeRight = document.createElement('div');
+                resizeRight.className = 'resize-right';
+                resizeRight.style.position = 'absolute';
+                resizeRight.style.right = '0px';
+                resizeRight.style.top = '0px';
+                resizeRight.style.width = '4px';
+                resizeRight.style.height = '100%';
+                resizeRight.style.cursor = 'ew-resize';
+                resizeRight.style.backgroundColor = 'transparent';
+                
+                // Create drag handle (center area)
+                const dragHandle = document.createElement('div');
+                dragHandle.className = 'drag-handle';
+                dragHandle.style.position = 'absolute';
+                dragHandle.style.left = '4px';
+                dragHandle.style.right = '4px';
+                dragHandle.style.top = '0px';
+                dragHandle.style.height = '100%';
+                dragHandle.style.cursor = 'move';
+                dragHandle.style.backgroundColor = 'transparent';
+                
+                // Add context menu to drag handle
+                dragHandle.addEventListener('contextmenu', (e) => this.showContextMenu(e, bar));
+                
+                bar.appendChild(resizeLeft);
+                bar.appendChild(resizeRight);
+                bar.appendChild(dragHandle);
                 
                 tdRow.appendChild(bar);
             });
@@ -156,6 +193,8 @@ class FlightSchedule {
         if (typeof interact !== 'undefined') {
             interact('.bar')
                 .draggable({
+                    // Only allow dragging from the center area, not the edges
+                    allowFrom: '.drag-handle',
                     modifiers: [
                         interact.modifiers.snap({
                             targets: [interact.snappers.grid({x: this.pxPerDay})],
@@ -165,17 +204,23 @@ class FlightSchedule {
                         interact.modifiers.restrictRect({restriction: 'parent'})
                     ],
                     listeners: {
+                        start: (event) => {
+                            event.target.classList.add('dragging');
+                        },
                         move: (event) => {
                             const bar = event.target;
                             let left = parseInt(bar.style.left || 0, 10) + event.dx;
-                            left = Math.round(left / this.pxPerDay) * this.pxPerDay;
+                            left = Math.max(0, Math.round(left / this.pxPerDay) * this.pxPerDay);
                             bar.style.left = `${left}px`;
                             this.updateTooltip(bar);
+                        },
+                        end: (event) => {
+                            event.target.classList.remove('dragging');
                         }
                     }
                 })
                 .resizable({
-                    edges: {left: true, right: true},
+                    edges: {left: '.resize-left', right: '.resize-right'},
                     modifiers: [
                         interact.modifiers.snapSize({
                             targets: [interact.snappers.grid({width: this.pxPerDay})]
@@ -184,14 +229,20 @@ class FlightSchedule {
                         interact.modifiers.restrictSize({min: {width: this.pxPerDay}})
                     ],
                     listeners: {
+                        start: (event) => {
+                            event.target.classList.add('resizing');
+                        },
                         move: (event) => {
                             const bar = event.target;
                             let left = parseInt(bar.style.left || 0, 10) + event.deltaRect.left;
                             let w = Math.round(event.rect.width / this.pxPerDay) * this.pxPerDay;
-                            left = Math.round(left / this.pxPerDay) * this.pxPerDay;
+                            left = Math.max(0, Math.round(left / this.pxPerDay) * this.pxPerDay);
                             bar.style.left = `${left}px`;
                             bar.style.width = `${w}px`;
                             this.updateTooltip(bar);
+                        },
+                        end: (event) => {
+                            event.target.classList.remove('resizing');
                         }
                     }
                 });
