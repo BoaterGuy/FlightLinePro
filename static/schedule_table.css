@@ -263,3 +263,34 @@
         height: 16px;
     }
 }
+
+/* Override any legacy styles */
+#scheduleTable.schedule-table {
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    border: none !important;
+    background: #ffffff !important;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+}
+
+#scheduleTable.schedule-table th,
+#scheduleTable.schedule-table td {
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+/* Force the new container styles */
+.schedule-container {
+    background: #ffffff !important;
+    border-radius: 8px !important;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1) !important;
+    overflow: hidden !important;
+    border: 2px solid #2c3e50 !important;
+}
+
+.schedule-scroll {
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    background: #ffffff !important;
+}
