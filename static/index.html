@@ -664,9 +664,16 @@
             // Create Unicode bar pattern
             let barText = '';
             if (length === 1) {
-                barText = '◆'; // Single day diamond
+                barText = '_'; // Single day underscore
+                // Add role letter above
+                const roleDiv = document.createElement('div');
+                roleDiv.style.fontSize = '0.8rem';
+                roleDiv.style.lineHeight = '1';
+                roleDiv.style.marginBottom = '-2px';
+                roleDiv.textContent = role;
+                cell.appendChild(roleDiv);
             } else if (length === 2) {
-                barText = '\\/'
+                barText = '\\' + role + '/';
             } else {
                 barText = '\\' + '_'.repeat(length - 2) + '/';
             }
