@@ -376,8 +376,12 @@
                 // Generate schedule table
                 if (typeof generateScheduleTable === 'function') {
                     generateScheduleTable(data);
+                } else if (typeof window.generateScheduleTable === 'function') {
+                    window.generateScheduleTable(data);
                 } else {
                     console.error('generateScheduleTable function not found');
+                    // Fallback inline implementation
+                    generateScheduleTableInline(data);
                 }
                 
             } catch (error) {
@@ -504,7 +508,98 @@
 
 
 
-        // All interactive functionality moved to script.js
+        // Fallback inline implementation for generateScheduleTable
+        function generateScheduleTableInline(data) {
+            const pxPerDay = 40;
+            const visibleDays = 31;
+            const scheduleStartDate = new Date(2025, 7, 1);
+            
+            // Convert API data to blocks format
+            const pilots = data.map(pilot => ({
+                id: pilot.id,
+                blocks: convertScheduleToBlocks(pilot.schedule || [])
+            }));
+            
+            // Generate header
+            const headerRow = document.querySelector('#scheduleTable thead tr:nth-child(2)');
+            headerRow.innerHTML = '<th>Pilot</th>';
+            for (let i = 0; i < visibleDays; i++) {
+                const d = new Date(scheduleStartDate);
+                d.setDate(d.getDate() + i);
+                const th = document.createElement('th');
+                th.innerHTML = `${d.getDate()}<br>${d.toLocaleDateString('en-US', {weekday: 'short'})}`;
+                headerRow.appendChild(th);
+            }
+            
+            // Render schedule
+            const tbody = document.getElementById('scheduleTableBody');
+            tbody.innerHTML = '';
+            
+            pilots.forEach(pilot => {
+                const tr = document.createElement('tr');
+                const tdLabel = document.createElement('td');
+                tdLabel.textContent = pilot.id;
+                tr.appendChild(tdLabel);
+
+                const tdRow = document.createElement('td');
+                tdRow.colSpan = visibleDays;
+                tdRow.style.position = 'relative';
+
+                pilot.blocks.forEach((block, idx) => {
+                    const bar = document.createElement('div');
+                    bar.className = 'bar';
+                    bar.dataset.role = block.role;
+                    bar.dataset.pilot = pilot.id;
+                    bar.dataset.blockIndex = idx;
+                    bar.id = `bar-${pilot.id}-${idx}`;
+                    
+                    const left = (block.start * pxPerDay) + (pxPerDay / 2);
+                    const width = block.length * pxPerDay;
+                    bar.style.left = `${left}px`;
+                    bar.style.width = `${width}px`;
+                    
+                    tdRow.appendChild(bar);
+                });
+
+                tr.appendChild(tdRow);
+                tbody.appendChild(tr);
+            });
+        }
+
+        function convertScheduleToBlocks(schedule) {
+            const blocks = [];
+            let currentBlock = null;
+            
+            for (let day = 0; day < Math.min(schedule.length, 31); day++) {
+                const status = schedule[day] || '';
+                
+                if (status && status !== 'X' && status !== '') {
+                    if (!currentBlock || currentBlock.role !== status) {
+                        if (currentBlock) {
+                            blocks.push(currentBlock);
+                        }
+                        currentBlock = {
+                            start: day,
+                            length: 1,
+                            role: status
+                        };
+                    } else {
+                        currentBlock.length++;
+                    }
+                } else {
+                    if (currentBlock) {
+                        blocks.push(currentBlock);
+                        currentBlock = null;
+                    }
+                }
+            }
+            
+            if (currentBlock) {
+                blocks.push(currentBlock);
+            }
+            
+            return blocks;
+        }
         
     </script>
 </body>

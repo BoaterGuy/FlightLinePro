@@ -33,6 +33,11 @@ def get_schedule():
 
 # Flask automatically serves static files from the 'static' folder
 
+@app.route('/script.js')
+def serve_script():
+    """Serve the main script.js file"""
+    return send_from_directory('static', 'script.js')
+
 @app.route('/static/calendar/<path:filename>')
 def serve_calendar_static(filename):
     """Serve calendar static files"""
