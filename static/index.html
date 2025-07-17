@@ -546,7 +546,7 @@
                         
                         console.log(`Creating bar for ${pilot.id} at ${i} with width ${width}px`);
                         cellContent = `<div class="gantt-timeline-container">
-                            <div class="${barClass}" style="width: ${width}px; left: 2px;">${statusText}</div>
+                            <div class="${barClass}" style="width: ${width}px; left: 2px; background: red !important;">${statusText}</div>
                         </div>`;
                     } else {
                         cellContent = '<div class="gantt-timeline-container"></div>';
