@@ -1,0 +1,265 @@
+/* Modern Professional Schedule Table Styling */
+.schedule-container {
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    border: 2px solid #2c3e50;
+}
+
+.schedule-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    background: #ffffff;
+}
+
+.schedule-table {
+    width: 100%;
+    min-width: 1200px;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #ffffff;
+}
+
+/* Month Header */
+.schedule-table thead tr:first-child th {
+    background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 1.1rem;
+    height: 50px;
+    text-align: center;
+    border: none;
+    border-bottom: 2px solid #1a252f;
+}
+
+.schedule-table thead tr:first-child th:first-child {
+    background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+    border-right: 2px solid #1a252f;
+}
+
+/* Day Headers */
+.schedule-table thead tr:nth-child(2) th {
+    background: linear-gradient(135deg, #34495e 0%, #4a6741 100%);
+    color: #ffffff;
+    font-weight: 500;
+    font-size: 0.85rem;
+    height: 45px;
+    text-align: center;
+    padding: 8px 4px;
+    border: none;
+    border-bottom: 1px solid #2c3e50;
+    border-right: 1px solid #2c3e50;
+    min-width: 36px;
+}
+
+.schedule-table thead tr:nth-child(2) th:first-child {
+    background: linear-gradient(135deg, #34495e 0%, #4a6741 100%);
+    text-align: center;
+    font-weight: 600;
+    width: 120px;
+    min-width: 120px;
+    border-right: 2px solid #1a252f;
+}
+
+/* Body Rows */
+.schedule-table tbody tr {
+    background: #ffffff;
+    transition: background-color 0.2s ease;
+}
+
+.schedule-table tbody tr:nth-child(even) {
+    background: #f8f9fa;
+}
+
+.schedule-table tbody tr:hover {
+    background: #e3f2fd;
+}
+
+/* Pilot Name Column */
+.schedule-table tbody td:first-child {
+    background: linear-gradient(135deg, #ecf0f1 0%, #d5dbdb 100%);
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: #2c3e50;
+    text-align: center;
+    padding: 12px 8px;
+    border-right: 2px solid #2c3e50;
+    border-bottom: 1px solid #bdc3c7;
+    width: 120px;
+    min-width: 120px;
+    position: sticky;
+    left: 0;
+    z-index: 10;
+}
+
+/* Schedule Data Cells */
+.schedule-table tbody td:not(:first-child) {
+    height: 45px;
+    padding: 0;
+    position: relative;
+    border-right: 1px solid #e1e8ed;
+    border-bottom: 1px solid #e1e8ed;
+    background: #ffffff;
+    min-width: 36px;
+    width: 36px;
+}
+
+.schedule-table tbody tr:nth-child(even) td:not(:first-child) {
+    background: #f8f9fa;
+}
+
+/* Modern Bar Styling */
+.bar {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 20px;
+    border-radius: 10px;
+    cursor: move;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: linear-gradient(135deg, currentColor 0%, currentColor 100%);
+}
+
+.bar:hover {
+    transform: translateY(-50%) translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    filter: brightness(1.1);
+}
+
+.bar.dragging {
+    transform: translateY(-50%) translateY(-3px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    z-index: 1000;
+}
+
+/* Role Colors with Modern Gradients */
+.bar[data-role="P"] { 
+    color: #3498db;
+    background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+}
+
+.bar[data-role="S"] { 
+    color: #2ecc71;
+    background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+}
+
+.bar[data-role="H"] { 
+    color: #f39c12;
+    background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+}
+
+.bar[data-role="X"] { 
+    color: #95a5a6;
+    background: linear-gradient(135deg, #95a5a6 0%, #7f8c8d 100%);
+}
+
+.bar[data-role="V"] { 
+    color: #e74c3c;
+    background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+}
+
+.bar[data-role="T"] { 
+    color: #9b59b6;
+    background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%);
+}
+
+.bar[data-role="R"] { 
+    color: #1abc9c;
+    background: linear-gradient(135deg, #1abc9c 0%, #16a085 100%);
+}
+
+.bar[data-role="I"] { 
+    color: #e67e22;
+    background: linear-gradient(135deg, #e67e22 0%, #d35400 100%);
+}
+
+/* Interactive Elements */
+.drag-handle {
+    cursor: move;
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 0;
+    height: 100%;
+    background: transparent;
+    border-radius: 8px;
+}
+
+.drag-handle:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.resize-left, .resize-right {
+    cursor: ew-resize;
+    position: absolute;
+    top: 0;
+    width: 8px;
+    height: 100%;
+    background: transparent;
+    border-radius: 8px;
+}
+
+.resize-left {
+    left: 0;
+}
+
+.resize-right {
+    right: 0;
+}
+
+.resize-left:hover, .resize-right:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+/* Context Menu */
+.context-menu {
+    position: fixed;
+    background: #ffffff;
+    border: none;
+    border-radius: 8px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+    z-index: 9999;
+    min-width: 160px;
+    padding: 8px 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.context-menu div {
+    padding: 12px 16px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    color: #2c3e50;
+    transition: all 0.2s ease;
+    border-bottom: 1px solid #f8f9fa;
+}
+
+.context-menu div:last-child {
+    border-bottom: none;
+}
+
+.context-menu div:hover {
+    background: #3498db;
+    color: #ffffff;
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+    .schedule-table thead tr:nth-child(2) th,
+    .schedule-table tbody td:not(:first-child) {
+        min-width: 32px;
+        width: 32px;
+    }
+    
+    .schedule-table thead tr:nth-child(2) th {
+        font-size: 0.8rem;
+        padding: 6px 2px;
+    }
+    
+    .bar {
+        height: 16px;
+    }
+}
