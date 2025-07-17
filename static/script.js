@@ -8,11 +8,9 @@ let pilotsData = [];
 
 // Load schedule data from API
 async function loadScheduleData() {
-    console.log('Loading schedule data...');
     showLoading(true);
     
     try {
-        console.log('Fetching /api/schedule...');
         const response = await fetch('/api/schedule');
         
         if (!response.ok) {
@@ -20,14 +18,12 @@ async function loadScheduleData() {
         }
         
         const data = await response.json();
-        console.log('API Response:', data);
         
         if (data.error) {
             throw new Error(data.error);
         }
         
         pilotsData = data;
-        console.log('Pilots data loaded:', pilotsData);
         updateDashboard();
         
     } catch (error) {
@@ -40,14 +36,11 @@ async function loadScheduleData() {
 
 // Update dashboard with pilot data
 function updateDashboard() {
-    console.log('Updating dashboard with data:', pilotsData);
     if (!pilotsData || pilotsData.length === 0) {
-        console.log('No pilots data, showing empty state');
         showEmptyState();
         return;
     }
     
-    console.log('Updating statistics and crew table...');
     updateStatistics();
     updateCrewTable();
 }
@@ -55,9 +48,9 @@ function updateDashboard() {
 // Update statistics cards
 function updateStatistics() {
     const totalCrew = pilotsData.length;
-    let onDuty = 0;
-    let standby = 0;
-    let offDuty = 0;
+    let picCount = 0;
+    let sicCount = 0;
+    let cabinCount = 0;
     
     // Calculate current status (using first day of schedule as today's status)
     pilotsData.forEach(pilot => {
@@ -65,27 +58,22 @@ function updateStatistics() {
             const todayStatus = pilot.schedule[0]; // First day as current status
             switch (todayStatus) {
                 case 'P':
-                case 'S':
-                    onDuty++;
+                    picCount++;
                     break;
-                case 'I':
-                    standby++;
+                case 'S':
+                    sicCount++;
                     break;
                 case 'H':
-                case 'X':
-                    offDuty++;
+                    cabinCount++;
                     break;
-                default:
-                    // Available - count as off duty
-                    offDuty++;
             }
         }
     });
     
     document.getElementById('totalCrew').textContent = totalCrew;
-    document.getElementById('onDuty').textContent = onDuty;
-    document.getElementById('standby').textContent = standby;
-    document.getElementById('offDuty').textContent = offDuty;
+    document.getElementById('picCount').textContent = picCount;
+    document.getElementById('sicCount').textContent = sicCount;
+    document.getElementById('cabinCount').textContent = cabinCount;
 }
 
 // Update crew table
@@ -130,15 +118,11 @@ function createCrewRow(pilot) {
 function getStatusText(status) {
     switch (status) {
         case 'P':
-            return 'On Duty';
+            return 'PIC';
         case 'S':
-            return 'On Duty';
-        case 'I':
-            return 'Standby';
+            return 'SIC';
         case 'H':
-            return 'Off Duty';
-        case 'X':
-            return 'Off Duty';
+            return 'Cabin Server';
         default:
             return 'Available';
     }
@@ -150,12 +134,8 @@ function getStatusClass(status) {
         case 'P':
             return 'status-pilot';
         case 'S':
-            return 'status-pilot';
-        case 'I':
             return 'status-standby';
         case 'H':
-            return 'status-home';
-        case 'X':
             return 'status-home';
         default:
             return 'status-available';
@@ -171,8 +151,8 @@ function createSchedulePreview(schedule) {
     const preview = document.createElement('div');
     preview.className = 'schedule-preview';
     
-    // Show first 5 days
-    const daysToShow = Math.min(5, schedule.length);
+    // Show first 7 days
+    const daysToShow = Math.min(7, schedule.length);
     
     for (let i = 0; i < daysToShow; i++) {
         const day = document.createElement('div');
@@ -183,27 +163,17 @@ function createSchedulePreview(schedule) {
             case 'P':
                 day.className += ' pilot';
                 day.textContent = 'P';
-                day.title = 'Pilot duty';
+                day.title = 'PIC duty';
                 break;
             case 'S':
-                day.className += ' pilot';
-                day.textContent = 'S';
-                day.title = 'On duty';
-                break;
-            case 'I':
                 day.className += ' standby';
-                day.textContent = 'I';
-                day.title = 'Standby';
+                day.textContent = 'S';
+                day.title = 'SIC duty';
                 break;
             case 'H':
                 day.className += ' home';
                 day.textContent = 'H';
-                day.title = 'Home/Off duty';
-                break;
-            case 'X':
-                day.className += ' home';
-                day.textContent = 'X';
-                day.title = 'Off duty';
+                day.title = 'Cabin Server';
                 break;
             default:
                 day.className += ' available';
@@ -214,10 +184,10 @@ function createSchedulePreview(schedule) {
         preview.appendChild(day);
     }
     
-    if (schedule.length > 5) {
+    if (schedule.length > 7) {
         const more = document.createElement('span');
         more.className = 'text-muted ms-2';
-        more.textContent = `+${schedule.length - 5} more`;
+        more.textContent = `+${schedule.length - 7} more`;
         preview.appendChild(more);
     }
     
@@ -270,9 +240,9 @@ function showEmptyState() {
     
     // Reset statistics
     document.getElementById('totalCrew').textContent = '0';
-    document.getElementById('onDuty').textContent = '0';
-    document.getElementById('standby').textContent = '0';
-    document.getElementById('offDuty').textContent = '0';
+    document.getElementById('picCount').textContent = '0';
+    document.getElementById('sicCount').textContent = '0';
+    document.getElementById('cabinCount').textContent = '0';
 }
 
 // Utility function to format date
