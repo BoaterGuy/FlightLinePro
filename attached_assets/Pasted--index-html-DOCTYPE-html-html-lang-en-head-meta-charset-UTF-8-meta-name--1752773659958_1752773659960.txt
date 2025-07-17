@@ -1,0 +1,221 @@
+<!-- index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive Flight Schedule</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <h2>Interactive Flight Schedule</h2>
+  <button id="exportBtn">Export to CSV</button>
+  <div class="scroll-container">
+    <table id="schedule">
+      <thead>
+        <!-- Month Label -->
+        <tr><th></th><th colspan="31">August 2025</th></tr>
+        <!-- Day Headers -->
+        <tr>
+          <th>Pilot</th>
+          <!-- days injected by script -->
+        </tr>
+      </thead>
+      <tbody id="schedule-body">
+        <!-- Rows injected by script -->
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Context Menu -->
+  <div class="context-menu" id="roleMenu">
+    <div onclick="setRole('P')">Pilot (P)</div>
+    <div onclick="setRole('S')">Second (S)</div>
+    <div onclick="setRole('H')">Server (H)</div>
+    <div onclick="setRole('X')">Off (X)</div>
+    <div onclick="setRole('V')">Vacation (V)</div>
+    <div onclick="setRole('T')">Travel (T)</div>
+    <div onclick="setRole('R')">Recurrent (R)</div>
+    <div onclick="setRole('I')">Incentive (I)</div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
+
+<!-- style.css -->
+.scroll-container { overflow-x: auto; border: 1px solid #ccc; }
+table { border-collapse: collapse; min-width: 1800px; }
+th, td { border: 1px solid #ccc; text-align: center; height: 40px; position: relative; width: 40px; }
+.bar { position: absolute; top: 16px; height: 6px; border-radius: 10px; background-color: currentColor; cursor: move; }
+.bar::before, .bar::after { content: ''; position: absolute; top: 0; width: 6px; height: 6px; background: currentColor; }
+.bar::before { left: -6px; clip-path: polygon(100% 0, 0 50%, 100% 100%); }
+.bar::after  { right: -6px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.bar[data-role="P"] { color: #007bff; }
+.bar[data-role="S"] { color: #28a745; }
+.bar[data-role="H"] { color: #ff9900; }
+.bar[data-role="X"] { color: #6c757d; }
+.bar[data-role="V"] { color: #dc3545; }
+.bar[data-role="T"] { color: #6610f2; }
+.bar[data-role="R"] { color: #20c997; }
+.bar[data-role="I"] { color: #fd7e14; }
+.context-menu { position: absolute; display: none; background: #fff; border: 1px solid #ccc; z-index: 100; }
+.context-menu div { padding: 6px 12px; cursor: pointer; }
+.context-menu div:hover { background: #f0f0f0; }
+
+<!-- script.js -->
+const pxPerDay = 40;
+const visibleDays = 31;
+const scheduleStartDate = new Date(2025,7,1);
+// Data Model: pilots and their blocks
+const pilots = [
+  { id: 'MMOT', blocks: [ { start: 2, length: 4, role: 'P' } ] },
+  { id: 'BOOH', blocks: [ { start: 4, length: 4, role: 'H' } ] }
+];
+
+function formatDate(d){ return `${d.toLocaleString('en-US',{month:'short'})} ${d.getDate()}`; }
+
+function generateHeader() {
+  const headerRow = document.querySelector('#schedule thead tr:nth-child(2)');
+  for(let i=0; i<visibleDays; i++){
+    const d = new Date(scheduleStartDate);
+    d.setDate(d.getDate()+i);
+    const th = document.createElement('th');
+    th.innerHTML = `${d.getDate()}<br>${d.toLocaleDateString('en-US',{weekday:'short'})}`;
+    headerRow.appendChild(th);
+  }
+}
+
+function renderSchedule() {
+  const tbody = document.getElementById('schedule-body');
+  tbody.innerHTML = '';
+  pilots.forEach(pilot => {
+    const tr = document.createElement('tr');
+    const tdLabel = document.createElement('td');
+    tdLabel.textContent = pilot.id;
+    tr.appendChild(tdLabel);
+
+    const tdRow = document.createElement('td');
+    tdRow.colSpan = visibleDays;
+    tdRow.style.position = 'relative';
+
+    pilot.blocks.forEach((block, idx) => {
+      const bar = document.createElement('div');
+      bar.className = 'bar';
+      bar.dataset.role = block.role;
+      bar.dataset.pilot = pilot.id;
+      bar.dataset.blockIndex = idx;
+      bar.style.left = `${block.start * pxPerDay}px`;
+      bar.style.width = `${block.length * pxPerDay}px`;
+      tdRow.appendChild(bar);
+    });
+
+    tr.appendChild(tdRow);
+    tbody.appendChild(tr);
+  });
+  attachInteract();
+}
+
+function updateTooltip(bar) {
+  const leftPx = parseInt(bar.style.left,10);
+  const widthPx = parseInt(bar.style.width,10);
+  const startIndex = Math.round(leftPx/pxPerDay);
+  const dayCount   = Math.round(widthPx/pxPerDay);
+  const endIndex   = startIndex + dayCount -1;
+  const sd = new Date(scheduleStartDate);
+  sd.setDate(sd.getDate()+startIndex);
+  const ed = new Date(scheduleStartDate);
+  ed.setDate(ed.getDate()+endIndex);
+  bar.title = `${bar.dataset.pilot}: ${formatDate(sd)}–${formatDate(ed)}`;
+}
+
+function attachInteract() {
+  document.querySelectorAll('.bar').forEach(updateTooltip);
+
+  interact('.bar')
+    .draggable({
+      modifiers: [
+        interact.modifiers.snap({ targets:[interact.snappers.grid({ x:pxPerDay })], range:pxPerDay/2 }),
+        interact.modifiers.restrictRect({ restriction:'parent' })
+      ],
+      listeners:{ move:onDrag }
+    })
+    .resizable({ edges:{ left:true, right:true },
+      modifiers: [
+        interact.modifiers.snapSize({ targets:[interact.snappers.grid({ width:pxPerDay })] }),
+        interact.modifiers.restrictEdges({ outer:'parent' }),
+        interact.modifiers.restrictSize({ min:{ width:pxPerDay } })
+      ], listeners:{ move:onResize }
+    });
+}
+
+function onDrag(event) {
+  const bar = event.target;
+  let left = parseInt(bar.style.left,10) + event.dx;
+  left = Math.max(0, Math.min(left, visibleDays*pxPerDay));
+  left = Math.round(left/pxPerDay)*pxPerDay;
+  bar.style.left = `${left}px`;
+  const pilot = pilots.find(p=>p.id===bar.dataset.pilot);
+  const block = pilot.blocks[bar.dataset.blockIndex];
+  block.start = left/pxPerDay;
+  updateTooltip(bar);
+}
+
+function onResize(event) {
+  const bar = event.target;
+  let left = parseInt(bar.style.left,10) + event.deltaRect.left;
+  let width = event.rect.width;
+  left = Math.max(0, Math.min(left, visibleDays*pxPerDay));
+  width = Math.max(pxPerDay, width);
+  left = Math.round(left/pxPerDay)*pxPerDay;
+  width = Math.round(width/pxPerDay)*pxPerDay;
+  bar.style.left = `${left}px`;
+  bar.style.width = `${width}px`;
+  const pilot = pilots.find(p=>p.id===bar.dataset.pilot);
+  const block = pilot.blocks[bar.dataset.blockIndex];
+  block.start = left/pxPerDay;
+  block.length = width/pxPerDay;
+  updateTooltip(bar);
+}
+
+function showContextMenu(e,bar) {
+  e.preventDefault();
+  activeBar = bar;
+  const menu = document.getElementById('roleMenu');
+  menu.style.left = `${e.pageX}px`;
+  menu.style.top = `${e.pageY}px`;
+  menu.style.display = 'block';
+}
+
+function setRole(role) {
+  if(activeBar) {
+    const pilot = pilots.find(p=>p.id===activeBar.dataset.pilot);
+    const block = pilot.blocks[activeBar.dataset.blockIndex];
+    block.role = role;
+    activeBar.dataset.role = role;
+    updateTooltip(activeBar);
+    activeBar = null;
+  }
+  document.getElementById('roleMenu').style.display = 'none';
+}
+
+document.getElementById('exportBtn').addEventListener('click', () => {
+  let csv = 'Pilot,Start,Length,Role\n';
+  pilots.forEach(p => {
+    p.blocks.forEach(b => {
+      csv += `${p.id},${b.start},${b.length},${b.role}\n`;
+    });
+  });
+  const blob = new Blob([csv], { type:'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='schedule.csv'; a.click();
+  URL.revokeObjectURL(url);
+});
+
+// Hide context menu on click
+window.addEventListener('click', () => document.getElementById('roleMenu').style.display = 'none');
+
+// Initialize
+generateHeader();
+renderSchedule();

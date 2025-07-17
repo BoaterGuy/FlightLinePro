@@ -193,36 +193,93 @@
             </div>
         </div>
 
-        <!-- Flight Schedule Table -->
+        <!-- Interactive Flight Schedule -->
         <div class="card">
-            <div class="card-header">
+            <div class="card-header d-flex justify-content-between align-items-center">
                 <h5 class="mb-0">
                     <i class="fas fa-calendar-week me-2"></i>
-                    Flight Schedule - August 1-15, 2025
+                    Interactive Flight Schedule - August 2025
+                </h5>
+                <button id="exportBtn" class="btn btn-outline-primary btn-sm">
+                    <i class="fas fa-download me-1"></i>Export CSV
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="scroll-container">
+                    <table id="scheduleTable">
+                        <thead>
+                            <!-- Month Label -->
+                            <tr>
+                                <th>Pilot</th>
+                                <th colspan="31">August 2025</th>
+                            </tr>
+                            <!-- Day Headers -->
+                            <tr>
+                                <th>Pilot</th>
+                                <!-- days injected by script -->
+                            </tr>
+                        </thead>
+                        <tbody id="scheduleTableBody">
+                            <!-- Rows injected by script -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Context Menu -->
+        <div class="context-menu" id="roleMenu">
+            <div onclick="setRole('P')">Pilot (P)</div>
+            <div onclick="setRole('S')">Second (S)</div>
+            <div onclick="setRole('H')">Server (H)</div>
+            <div onclick="setRole('X')">Off (X)</div>
+            <div onclick="setRole('V')">Vacation (V)</div>
+            <div onclick="setRole('T')">Travel (T)</div>
+            <div onclick="setRole('R')">Recurrent (R)</div>
+            <div onclick="setRole('I')">Incentive (I)</div>
+        </div>
+
+        <!-- Interactive Features Info -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Interactive Features
                 </h5>
             </div>
             <div class="card-body">
-                <table id="scheduleTable">
-                    <thead>
-                        <tr>
-                            <th>Pilot</th>
-                            <th>1<br>Thu</th>
-                            <th>2<br>Fri</th>
-                            <th>3<br>Sat</th>
-                            <th>4<br>Sun</th>
-                            <th>5<br>Mon</th>
-                            <th>6<br>Tue</th>
-                            <th>7<br>Wed</th>
-                            <th>8<br>Thu</th>
-                            <th>9<br>Fri</th>
-                            <th>10<br>Sat</th>
-                            <th>11<br>Sun</th>
-                            <th>12<br>Mon</th>
-                            <th>13<br>Tue</th>
-                            <th>14<br>Wed</th>
-                            <th>15<br>Thu</th>
-                        </tr>
-                    </thead>
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <i class="fas fa-arrows-alt fa-2x text-primary mb-2"></i>
+                            <h6>Drag to Move</h6>
+                            <small class="text-muted">Click and drag bars to change assignment dates</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <i class="fas fa-expand-arrows-alt fa-2x text-success mb-2"></i>
+                            <h6>Resize Duration</h6>
+                            <small class="text-muted">Drag edges to adjust assignment length</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <i class="fas fa-mouse-pointer fa-2x text-warning mb-2"></i>
+                            <h6>Right-Click Roles</h6>
+                            <small class="text-muted">Right-click bars to change role assignments</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <i class="fas fa-download fa-2x text-info mb-2"></i>
+                            <h6>Export Data</h6>
+                            <small class="text-muted">Download schedule as CSV for analysis</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
                     <tbody id="scheduleTableBody">
                         <!-- Populated by JavaScript -->
                     </tbody>
@@ -434,383 +491,221 @@
             });
         }
 
-        function generateScheduleTable(data) {
-            const tableBody = document.getElementById('scheduleTableBody');
-            tableBody.innerHTML = '';
-            
-            // Initialize counters for footer
-            const pilotCounts = new Array(15).fill(0);
-            const serverCounts = new Array(15).fill(0);
-            
-            // Create rows for each pilot with draggable bars
-            data.forEach(pilot => {
-                const row = createDraggableRow(pilot);
-                tableBody.appendChild(row);
-                
-                // Update counters based on schedule
-                const schedule = pilot.schedule || [];
-                for (let day = 0; day < 15; day++) {
-                    const status = schedule[day] || '';
-                    if (status === 'P' || status === 'S') {
-                        pilotCounts[day]++;
-                    } else if (status === 'H') {
-                        serverCounts[day]++;
-                    }
-                }
-            });
-            
-            // Update footer counts with color coding
-            for (let day = 0; day < 15; day++) {
-                const pilotCell = document.getElementById(`pilotCount-${day}`);
-                const serverCell = document.getElementById(`serverCount-${day}`);
-                
-                pilotCell.textContent = pilotCounts[day];
-                serverCell.textContent = serverCounts[day];
-                
-                // Color code based on staffing levels
-                if (pilotCounts[day] < 2) {
-                    pilotCell.style.backgroundColor = '#dc3545';
-                    pilotCell.style.color = 'white';
-                } else {
-                    pilotCell.style.backgroundColor = '#28a745';
-                    pilotCell.style.color = 'white';
-                }
-                
-                if (serverCounts[day] < 1) {
-                    serverCell.style.backgroundColor = '#dc3545';
-                    serverCell.style.color = 'white';
-                } else {
-                    serverCell.style.backgroundColor = '#28a745';
-                    serverCell.style.color = 'white';
-                }
+        // Interactive Schedule Implementation
+        const pxPerDay = 40;
+        const visibleDays = 31;
+        const scheduleStartDate = new Date(2025, 7, 1); // August 1, 2025
+        let pilots = [];
+        let activeBar = null;
+
+        function formatDate(d) { 
+            return `${d.toLocaleString('en-US', {month: 'short'})} ${d.getDate()}`; 
+        }
+
+        function generateHeader() {
+            const headerRow = document.querySelector('#scheduleTable thead tr:nth-child(2)');
+            for (let i = 0; i < visibleDays; i++) {
+                const d = new Date(scheduleStartDate);
+                d.setDate(d.getDate() + i);
+                const th = document.createElement('th');
+                th.innerHTML = `${d.getDate()}<br>${d.toLocaleDateString('en-US', {weekday: 'short'})}`;
+                headerRow.appendChild(th);
             }
-            
-            // Initialize drag and resize functionality
-            initializeDragResize();
         }
-        
-        /**
-         * Creates an SVG winglet-style bar for flight crew scheduling
-         * @param {number} length - Number of days the bar spans
-         * @param {string} role - Role type ("P" for Pilot, "S" for Second-in-Command, "H" for Flight Attendant)
-         * @returns {SVGElement} Complete SVG element with winglet-shaped bar
-         */
-        function createWingletBar(length, role) {
-            // Create SVG container
-            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-            svg.setAttribute('width', '100%');
-            svg.setAttribute('height', '18');
-            svg.setAttribute('viewBox', '0 0 100 20');
-            svg.style.display = 'block';
-            svg.style.margin = '1px 0';
-            svg.style.overflow = 'visible';
+
+        function convertScheduleToBlocks(schedule) {
+            const blocks = [];
+            let currentBlock = null;
             
-            // Define role-specific colors
-            const roleColors = {
-                'P': '#3b82f6',  // Blue for Pilot
-                'S': '#22c55e',  // Green for Second-in-Command
-                'H': '#f97316'   // Orange for Flight Attendant
-            };
-            
-            const color = roleColors[role] || '#6b7280';
-            const gradientId = `${role}Gradient_${Math.random().toString(36).substr(2, 9)}`;
-            
-            // Create gradient definition
-            const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
-            const gradient = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
-            gradient.setAttribute('id', gradientId);
-            gradient.setAttribute('x1', '0%');
-            gradient.setAttribute('y1', '0%');
-            gradient.setAttribute('x2', '0%');
-            gradient.setAttribute('y2', '100%');
-            
-            // Create gradient stops
-            const stop1 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
-            stop1.setAttribute('offset', '0%');
-            stop1.setAttribute('stop-color', color);
-            stop1.setAttribute('stop-opacity', '1');
-            
-            const stop2 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
-            stop2.setAttribute('offset', '100%');
-            stop2.setAttribute('stop-color', color);
-            stop2.setAttribute('stop-opacity', '0.7');
-            
-            gradient.appendChild(stop1);
-            gradient.appendChild(stop2);
-            defs.appendChild(gradient);
-            svg.appendChild(defs);
-            
-            // Create drop shadow filter
-            const filter = document.createElementNS('http://www.w3.org/2000/svg', 'filter');
-            filter.setAttribute('id', `dropShadow_${Math.random().toString(36).substr(2, 9)}`);
-            filter.setAttribute('x', '-20%');
-            filter.setAttribute('y', '-20%');
-            filter.setAttribute('width', '140%');
-            filter.setAttribute('height', '140%');
-            
-            const feDropShadow = document.createElementNS('http://www.w3.org/2000/svg', 'feDropShadow');
-            feDropShadow.setAttribute('dx', '0');
-            feDropShadow.setAttribute('dy', '1');
-            feDropShadow.setAttribute('stdDeviation', '1');
-            feDropShadow.setAttribute('flood-color', 'rgba(0,0,0,0.2)');
-            
-            filter.appendChild(feDropShadow);
-            defs.appendChild(filter);
-            
-            // Create winglet path with enhanced curved airplane wing ends
-            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-            const pathData = `M 10 10 
-                            Q 4 6, 10 4 
-                            L 90 4 
-                            Q 96 6, 90 10 
-                            Q 96 14, 90 16 
-                            L 10 16 
-                            Q 4 14, 10 10 Z`;
-            
-            path.setAttribute('d', pathData);
-            path.setAttribute('fill', `url(#${gradientId})`);
-            path.setAttribute('stroke', color);
-            path.setAttribute('stroke-width', '0.8');
-            path.setAttribute('opacity', '0.95');
-            path.setAttribute('filter', `url(#${filter.id})`);
-            svg.appendChild(path);
-            
-            // Add role text label
-            const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-            text.setAttribute('x', '50');
-            text.setAttribute('y', '12');
-            text.setAttribute('text-anchor', 'middle');
-            text.setAttribute('font-family', 'JetBrains Mono, monospace');
-            text.setAttribute('font-size', '9');
-            text.setAttribute('font-weight', 'bold');
-            text.setAttribute('fill', 'white');
-            text.setAttribute('text-shadow', '0 0 2px rgba(0,0,0,0.5)');
-            text.textContent = role;
-            svg.appendChild(text);
-            
-            return svg;
-        }
-        
-        /**
-         * Creates draggable and resizable bar elements for schedule assignments
-         * @param {number} start - Start day (0-14)
-         * @param {number} length - Length in days
-         * @param {string} role - Role type ("P", "S", "H")
-         * @param {string} pilotId - Pilot ID for tracking
-         * @returns {HTMLDivElement} Draggable bar element
-         */
-        function createDraggableBar(start, length, role, pilotId) {
-            const bar = document.createElement('div');
-            bar.className = `draggable-bar ${role.toLowerCase()}-role`;
-            bar.setAttribute('data-role', role);
-            bar.setAttribute('data-pilot-id', pilotId);
-            bar.setAttribute('data-start', start);
-            bar.setAttribute('data-length', length);
-            
-            // Position and size the bar
-            const cellWidth = 100 / 15; // 15 columns total
-            bar.style.left = `${start * cellWidth}%`;
-            bar.style.width = `${length * cellWidth}%`;
-            bar.style.position = 'absolute';
-            bar.style.top = '2px';
-            bar.style.height = '20px';
-            bar.style.cursor = 'move';
-            bar.style.userSelect = 'none';
-            
-            // Add role text
-            bar.textContent = role;
-            
-            return bar;
-        }
-        
-        /**
-         * Creates a container row for draggable bars
-         * @param {Object} pilot - Pilot data object
-         * @returns {HTMLTableRowElement} Table row with bar containers
-         */
-        function createDraggableRow(pilot) {
-            const row = document.createElement('tr');
-            
-            // Pilot name column
-            const nameCell = document.createElement('td');
-            nameCell.innerHTML = `<strong>${pilot.id}</strong> ${pilot.name}`;
-            row.appendChild(nameCell);
-            
-            // Create container cell for bars
-            const containerCell = document.createElement('td');
-            containerCell.colSpan = 15;
-            containerCell.style.position = 'relative';
-            containerCell.style.height = '30px';
-            containerCell.style.padding = '0';
-            containerCell.className = 'bar-container';
-            
-            // Process schedule to find periods
-            const schedule = pilot.schedule || [];
-            const periods = [];
-            let currentPeriod = null;
-            
-            for (let day = 0; day < 15; day++) {
+            for (let day = 0; day < Math.min(schedule.length, visibleDays); day++) {
                 const status = schedule[day] || '';
                 
                 if (status && status !== 'X' && status !== '') {
-                    if (!currentPeriod || currentPeriod.type !== status) {
-                        if (currentPeriod) {
-                            periods.push(currentPeriod);
+                    if (!currentBlock || currentBlock.role !== status) {
+                        if (currentBlock) {
+                            blocks.push(currentBlock);
                         }
-                        currentPeriod = {
-                            type: status,
+                        currentBlock = {
                             start: day,
-                            end: day
+                            length: 1,
+                            role: status
                         };
                     } else {
-                        currentPeriod.end = day;
+                        currentBlock.length++;
                     }
                 } else {
-                    if (currentPeriod) {
-                        periods.push(currentPeriod);
-                        currentPeriod = null;
+                    if (currentBlock) {
+                        blocks.push(currentBlock);
+                        currentBlock = null;
                     }
                 }
             }
             
-            if (currentPeriod) {
-                periods.push(currentPeriod);
+            if (currentBlock) {
+                blocks.push(currentBlock);
             }
             
-            // Create draggable bars for each period
-            periods.forEach(period => {
-                const length = period.end - period.start + 1;
-                const bar = createDraggableBar(period.start, length, period.type, pilot.id);
-                containerCell.appendChild(bar);
+            return blocks;
+        }
+
+        function renderSchedule() {
+            const tbody = document.getElementById('scheduleTableBody');
+            tbody.innerHTML = '';
+            
+            pilots.forEach(pilot => {
+                const tr = document.createElement('tr');
+                const tdLabel = document.createElement('td');
+                tdLabel.textContent = pilot.id;
+                tr.appendChild(tdLabel);
+
+                const tdRow = document.createElement('td');
+                tdRow.colSpan = visibleDays;
+                tdRow.style.position = 'relative';
+
+                pilot.blocks.forEach((block, idx) => {
+                    const bar = document.createElement('div');
+                    bar.className = 'bar';
+                    bar.dataset.role = block.role;
+                    bar.dataset.pilot = pilot.id;
+                    bar.dataset.blockIndex = idx;
+                    bar.style.left = `${block.start * pxPerDay}px`;
+                    bar.style.width = `${block.length * pxPerDay}px`;
+                    bar.addEventListener('contextmenu', (e) => showContextMenu(e, bar));
+                    tdRow.appendChild(bar);
+                });
+
+                tr.appendChild(tdRow);
+                tbody.appendChild(tr);
             });
             
-            row.appendChild(containerCell);
-            return row;
+            attachInteract();
         }
-        
-        /* Usage Examples:
-         * 
-         * // Create a 3-day Pilot bar
-         * const pilotBar = createWingletBar(3, "P");
-         * document.getElementById('myContainer').appendChild(pilotBar);
-         * 
-         * // Create a table cell with 5-day Flight Attendant bar
-         * const cell = createWingletCell(5, "H");
-         * tableRow.appendChild(cell);
-         * 
-         * // Direct SVG creation for custom use
-         * const svg = createWingletBar(2, "S"); // 2-day Second-in-Command bar
-         */
-        
-        /**
-         * Initialize drag and resize functionality for schedule bars
-         */
-        function initializeDragResize() {
-            interact('.draggable-bar')
+
+        function updateTooltip(bar) {
+            const leftPx = parseInt(bar.style.left, 10);
+            const widthPx = parseInt(bar.style.width, 10);
+            const startIndex = Math.round(leftPx / pxPerDay);
+            const dayCount = Math.round(widthPx / pxPerDay);
+            const endIndex = startIndex + dayCount - 1;
+            const sd = new Date(scheduleStartDate);
+            sd.setDate(sd.getDate() + startIndex);
+            const ed = new Date(scheduleStartDate);
+            ed.setDate(ed.getDate() + endIndex);
+            bar.title = `${bar.dataset.pilot}: ${formatDate(sd)}–${formatDate(ed)}`;
+        }
+
+        function attachInteract() {
+            document.querySelectorAll('.bar').forEach(updateTooltip);
+
+            interact('.bar')
                 .draggable({
-                    restrict: {
-                        restriction: '.bar-container',
-                        elementRect: { top: 0, left: 0, bottom: 1, right: 1 }
-                    },
-                    autoScroll: true,
-                    listeners: {
-                        start(event) {
-                            event.target.classList.add('dragging');
-                        },
-                        move(event) {
-                            const target = event.target;
-                            const container = target.parentElement;
-                            const containerWidth = container.offsetWidth;
-                            const cellWidth = containerWidth / 15;
-                            
-                            // Calculate new position
-                            const rect = target.getBoundingClientRect();
-                            const containerRect = container.getBoundingClientRect();
-                            const newLeft = rect.left - containerRect.left + event.dx;
-                            
-                            // Snap to grid
-                            const snappedLeft = Math.round(newLeft / cellWidth) * cellWidth;
-                            const newStart = Math.round(snappedLeft / cellWidth);
-                            
-                            // Constrain to valid range
-                            const maxStart = 15 - parseInt(target.getAttribute('data-length'));
-                            const constrainedStart = Math.max(0, Math.min(newStart, maxStart));
-                            
-                            target.style.left = `${constrainedStart * cellWidth}px`;
-                            target.setAttribute('data-start', constrainedStart);
-                        },
-                        end(event) {
-                            event.target.classList.remove('dragging');
-                            const start = parseInt(event.target.getAttribute('data-start'));
-                            const length = parseInt(event.target.getAttribute('data-length'));
-                            const role = event.target.getAttribute('data-role');
-                            const pilotId = event.target.getAttribute('data-pilot-id');
-                            
-                            console.log(`Bar moved - Pilot: ${pilotId}, Role: ${role}, Start: ${start}, Length: ${length}`);
-                        }
-                    }
+                    modifiers: [
+                        interact.modifiers.snap({ 
+                            targets: [interact.snappers.grid({ x: pxPerDay })], 
+                            range: pxPerDay / 2 
+                        }),
+                        interact.modifiers.restrictRect({ restriction: 'parent' })
+                    ],
+                    listeners: { move: onDrag }
                 })
-                .resizable({
-                    edges: { left: true, right: true, bottom: false, top: false },
-                    listeners: {
-                        start(event) {
-                            event.target.classList.add('resizing');
-                        },
-                        move(event) {
-                            const target = event.target;
-                            const container = target.parentElement;
-                            const containerWidth = container.offsetWidth;
-                            const cellWidth = containerWidth / 15;
-                            
-                            let { x, y } = target.dataset;
-                            x = (parseFloat(x) || 0) + event.deltaRect.left;
-                            y = (parseFloat(y) || 0) + event.deltaRect.top;
-                            
-                            // Snap to grid
-                            const snappedX = Math.round(x / cellWidth) * cellWidth;
-                            const snappedWidth = Math.round(event.rect.width / cellWidth) * cellWidth;
-                            
-                            // Calculate new start and length
-                            const newStart = Math.max(0, Math.round(snappedX / cellWidth));
-                            const newLength = Math.max(1, Math.round(snappedWidth / cellWidth));
-                            
-                            // Constrain to valid range
-                            const maxEnd = 15;
-                            const constrainedLength = Math.min(newLength, maxEnd - newStart);
-                            
-                            target.style.width = `${constrainedLength * cellWidth}px`;
-                            target.style.left = `${newStart * cellWidth}px`;
-                            
-                            target.setAttribute('data-start', newStart);
-                            target.setAttribute('data-length', constrainedLength);
-                            
-                            target.dataset.x = snappedX;
-                            target.dataset.y = y;
-                        },
-                        end(event) {
-                            event.target.classList.remove('resizing');
-                            const start = parseInt(event.target.getAttribute('data-start'));
-                            const length = parseInt(event.target.getAttribute('data-length'));
-                            const role = event.target.getAttribute('data-role');
-                            const pilotId = event.target.getAttribute('data-pilot-id');
-                            
-                            console.log(`Bar resized - Pilot: ${pilotId}, Role: ${role}, Start: ${start}, Length: ${length}`);
-                        }
-                    }
+                .resizable({ 
+                    edges: { left: true, right: true },
+                    modifiers: [
+                        interact.modifiers.snapSize({ 
+                            targets: [interact.snappers.grid({ width: pxPerDay })] 
+                        }),
+                        interact.modifiers.restrictEdges({ outer: 'parent' }),
+                        interact.modifiers.restrictSize({ min: { width: pxPerDay } })
+                    ], 
+                    listeners: { move: onResize }
                 });
         }
 
-        // Event listeners for year/quarter selectors
-        document.getElementById('yearSelector').addEventListener('change', function() {
-            // Reload data for selected year
-            location.reload();
+        function onDrag(event) {
+            const bar = event.target;
+            let left = parseInt(bar.style.left, 10) + event.dx;
+            left = Math.max(0, Math.min(left, visibleDays * pxPerDay));
+            left = Math.round(left / pxPerDay) * pxPerDay;
+            bar.style.left = `${left}px`;
+            
+            const pilot = pilots.find(p => p.id === bar.dataset.pilot);
+            const block = pilot.blocks[bar.dataset.blockIndex];
+            block.start = left / pxPerDay;
+            updateTooltip(bar);
+        }
+
+        function onResize(event) {
+            const bar = event.target;
+            let left = parseInt(bar.style.left, 10) + event.deltaRect.left;
+            let width = event.rect.width;
+            left = Math.max(0, Math.min(left, visibleDays * pxPerDay));
+            width = Math.max(pxPerDay, width);
+            left = Math.round(left / pxPerDay) * pxPerDay;
+            width = Math.round(width / pxPerDay) * pxPerDay;
+            bar.style.left = `${left}px`;
+            bar.style.width = `${width}px`;
+            
+            const pilot = pilots.find(p => p.id === bar.dataset.pilot);
+            const block = pilot.blocks[bar.dataset.blockIndex];
+            block.start = left / pxPerDay;
+            block.length = width / pxPerDay;
+            updateTooltip(bar);
+        }
+
+        function showContextMenu(e, bar) {
+            e.preventDefault();
+            activeBar = bar;
+            const menu = document.getElementById('roleMenu');
+            menu.style.left = `${e.pageX}px`;
+            menu.style.top = `${e.pageY}px`;
+            menu.style.display = 'block';
+        }
+
+        function setRole(role) {
+            if (activeBar) {
+                const pilot = pilots.find(p => p.id === activeBar.dataset.pilot);
+                const block = pilot.blocks[activeBar.dataset.blockIndex];
+                block.role = role;
+                activeBar.dataset.role = role;
+                updateTooltip(activeBar);
+                activeBar = null;
+            }
+            document.getElementById('roleMenu').style.display = 'none';
+        }
+
+        function generateScheduleTable(data) {
+            // Convert API data to blocks format
+            pilots = data.map(pilot => ({
+                id: pilot.id,
+                blocks: convertScheduleToBlocks(pilot.schedule || [])
+            }));
+            
+            generateHeader();
+            renderSchedule();
+        }
+
+        // Export to CSV functionality
+        document.getElementById('exportBtn').addEventListener('click', () => {
+            let csv = 'Pilot,Start,Length,Role\n';
+            pilots.forEach(p => {
+                p.blocks.forEach(b => {
+                    csv += `${p.id},${b.start},${b.length},${b.role}\n`;
+                });
+            });
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); 
+            a.href = url; 
+            a.download = 'schedule.csv'; 
+            a.click();
+            URL.revokeObjectURL(url);
         });
 
-        document.getElementById('quarterSelector').addEventListener('change', function() {
-            // Reload data for selected quarter
-            location.reload();
+        // Hide context menu on click
+        window.addEventListener('click', () => {
+            document.getElementById('roleMenu').style.display = 'none';
         });
+        
     </script>
-    <script src="script.js?v=3"></script>
 </body>
 </html>

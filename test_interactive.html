@@ -9,172 +9,193 @@
       font-family: Arial, sans-serif;
       padding: 20px;
     }
+    .scroll-container {
+      overflow-x: auto;
+      border: 1px solid #ccc;
+    }
     table {
       border-collapse: collapse;
-      width: 100%;
+      min-width: 1800px;
     }
     th, td {
       border: 1px solid #ccc;
       text-align: center;
       height: 40px;
       position: relative;
+      width: 40px;
     }
     .bar {
       position: absolute;
-      top: 14px;
-      height: 12px;
-      font-family: monospace;
-      font-size: 12px;
-      font-weight: bold;
-      color: white;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 8px;
+      top: 16px;
+      height: 6px;
+      border-radius: 10px;
+      background-color: currentColor;
       cursor: move;
-      background-color: transparent;
     }
-    .bar[data-role="P"]::before {
-      content: "\\";
-      color: #007bff;
+    .bar::before, .bar::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      width: 6px;
+      height: 6px;
+      background: currentColor;
     }
-    .bar[data-role="P"]::after {
-      content: "/";
-      color: #007bff;
+    .bar::before {
+      left: -6px;
+      clip-path: polygon(100% 0, 0 50%, 100% 100%);
     }
-    .bar[data-role="P"] span {
-      background-color: #007bff;
-      color: transparent;
-      padding: 0 4px;
-      border-radius: 0;
-      display: inline-block;
+    .bar::after {
+      right: -6px;
+      clip-path: polygon(0 0, 100% 50%, 0 100%);
     }
-
-    .bar[data-role="S"]::before {
-      content: "\\";
-      color: #28a745;
+    .bar[data-role="P"] { color: #007bff; }
+    .bar[data-role="S"] { color: #28a745; }
+    .bar[data-role="H"] { color: #ff9900; }
+    .bar[data-role="X"] { color: #6c757d; }
+    .bar[data-role="V"] { color: #dc3545; }
+    .bar[data-role="T"] { color: #6610f2; }
+    .bar[data-role="R"] { color: #20c997; }
+    .bar[data-role="I"] { color: #fd7e14; }
+    .context-menu {
+      position: absolute;
+      display: none;
+      background: #fff;
+      border: 1px solid #ccc;
+      z-index: 100;
     }
-    .bar[data-role="S"]::after {
-      content: "/";
-      color: #28a745;
+    .context-menu div {
+      padding: 6px 12px;
+      cursor: pointer;
     }
-    .bar[data-role="S"] span {
-      background-color: #28a745;
-      color: transparent;
-      padding: 0 4px;
-      border-radius: 0;
-      display: inline-block;
-    }
-
-    .bar[data-role="H"]::before {
-      content: "\\";
-      color: #ff9900;
-    }
-    .bar[data-role="H"]::after {
-      content: "/";
-      color: #ff9900;
-    }
-    .bar[data-role="H"] span {
-      background-color: #ff9900;
-      color: transparent;
-      padding: 0 4px;
-      border-radius: 0;
-      display: inline-block;
+    .context-menu div:hover {
+      background: #f0f0f0;
     }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
 </head>
 <body>
   <h2>Interactive Flight Schedule</h2>
-  <table id="schedule">
-    <thead>
-      <tr>
-        <th>Pilot</th>
-        <script>
-          document.write(Array.from({ length: 15 }, (_, i) => `<th>${i + 1}</th>`).join(''));
-        </script>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td>MMOT</td>
-        <td colspan="15" style="position: relative;">
-          <div class="bar" id="bar-mm" data-role="P" style="left: 40px; width: 200px;" title="MMOT: Aug 2–Aug 11" onclick="editRole(this)"><span>P</span></div>
-        </td>
-      </tr>
-      <tr>
-        <td>BOOH</td>
-        <td colspan="15" style="position: relative;">
-          <div class="bar" id="bar-bo" data-role="S" style="left: 80px; width: 160px;" title="BOOH: Aug 3–Aug 10" onclick="editRole(this)"><span>S</span></div>
-        </td>
-      </tr>
-    </tbody>
-  </table>
+  <div class="scroll-container">
+    <table id="schedule">
+      <thead>
+        <tr>
+          <th>Pilot</th>
+          <script>
+            const visibleDays = 31;
+            const today = new Date(2025, 7, 1);
+            for (let i = 0; i < visibleDays; i++) {
+              const d = new Date(today);
+              d.setDate(d.getDate() + i);
+              document.write(`<th>${d.getDate()}<br>${d.toLocaleDateString('en-US',{weekday:'short'})}</th>`);
+            }
+          </script>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>MMOT</td>
+          <td colspan="31" style="position: relative;">
+            <div class="bar" id="bar-mm" data-role="P" style="left:80px; width:160px;" oncontextmenu="showContextMenu(event,this)"></div>
+          </td>
+        </tr>
+        <tr>
+          <td>BOOH</td>
+          <td colspan="31" style="position: relative;">
+            <div class="bar" id="bar-bo" data-role="H" style="left:40px; width:200px;" oncontextmenu="showContextMenu(event,this)"></div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
   <button onclick="exportToCSV()">Export to CSV</button>
-
+  <div class="context-menu" id="roleMenu">
+    <div onclick="setRole('P')">Pilot (P)</div>
+    <div onclick="setRole('S')">Second (S)</div>
+    <div onclick="setRole('H')">Server (H)</div>
+    <div onclick="setRole('X')">Off (X)</div>
+    <div onclick="setRole('V')">Vacation (V)</div>
+    <div onclick="setRole('T')">Travel (T)</div>
+    <div onclick="setRole('R')">Recurrent (R)</div>
+    <div onclick="setRole('I')">Incentive (I)</div>
+  </div>
   <script>
-    interact('.bar')
-      .draggable({
-        listeners: {
-          move(event) {
-            const target = event.target;
-            const x = (parseFloat(target.getAttribute('data-x')) || 0) + event.dx;
-            target.style.transform = `translateX(${x}px)`;
-            target.setAttribute('data-x', x);
-          },
-          end(event) {
-            console.log(`${event.target.id} moved to X: ${event.target.getAttribute('data-x')}px`);
-          }
-        },
-        inertia: true
-      })
-      .resizable({
-        edges: { left: true, right: true },
-        listeners: {
-          move(event) {
-            let { x } = event.target.dataset;
-            x = parseFloat(x) || 0;
+    const pxPerDay = 40;
+    const startDate = new Date(2025,7,1);
+    let activeBar = null;
 
-            event.target.style.width = `${event.rect.width}px`;
-            event.target.style.transform = `translateX(${x + event.deltaRect.left}px)`;
-
-            event.target.dataset.x = x + event.deltaRect.left;
-          },
-          end(event) {
-            console.log(`${event.target.id} resized to ${event.rect.width}px wide`);
-          }
-        },
-        modifiers: [
-          interact.modifiers.restrictEdges({ outer: 'parent' }),
-          interact.modifiers.restrictSize({ min: { width: 40, height: 30 } })
-        ]
-      });
-
-    function editRole(el) {
-      const current = el.getAttribute('data-role');
-      const next = current === 'P' ? 'S' : current === 'S' ? 'H' : 'P';
-      el.setAttribute('data-role', next);
-      el.querySelector('span').textContent = next;
-      console.log(`Changed role to ${next}`);
+    function updateTooltip(bar) {
+      const leftPx = parseInt(bar.style.left || 0,10);
+      const widthPx = parseInt(bar.style.width || 0,10);
+      const startIndex = Math.round(leftPx/pxPerDay);
+      const count = Math.round(widthPx/pxPerDay);
+      const endIndex = startIndex + count -1;
+      const sd = new Date(startDate);
+      sd.setDate(sd.getDate()+startIndex);
+      const ed = new Date(startDate);
+      ed.setDate(ed.getDate()+endIndex);
+      const fmt = d=>`${d.toLocaleString('en-US',{month:'short'})} ${d.getDate()}`;
+      const name = bar.id.replace('bar-','').toUpperCase();
+      bar.title=`${name}: ${fmt(sd)}–${fmt(ed)}`;
     }
 
-    function exportToCSV() {
-      let csv = 'Pilot,StartOffset(px),Width(px),Role\n';
-      document.querySelectorAll('.bar').forEach(bar => {
-        const id = bar.id;
-        const pilot = id.replace('bar-', '');
-        const x = bar.getAttribute('data-x') || 0;
-        const width = parseFloat(getComputedStyle(bar).width);
-        const role = bar.getAttribute('data-role');
-        csv += `${pilot},${x},${width},${role}\n`;
+    interact('.bar')
+      .draggable({
+        modifiers:[
+          interact.modifiers.snap({targets:[interact.snappers.grid({x:pxPerDay})],range:pxPerDay/2,relativePoints:[{x:0,y:0}]}),
+          interact.modifiers.restrictRect({restriction:'parent'})
+        ],
+        listeners:{
+          move(event){
+            const bar=event.target;
+            let left=parseInt(bar.style.left||0,10)+event.dx;
+            left=Math.round(left/pxPerDay)*pxPerDay;
+            bar.style.left=`${left}px`;
+            updateTooltip(bar);
+          }
+        }
+      })
+      .resizable({
+        edges:{left:true,right:true},
+        modifiers:[
+          interact.modifiers.snapSize({targets:[interact.snappers.grid({width:pxPerDay})]}),
+          interact.modifiers.restrictEdges({outer:'parent'}),
+          interact.modifiers.restrictSize({min:{width:pxPerDay}})
+        ],
+        listeners:{
+          move(event){
+            const bar=event.target;
+            let left=parseInt(bar.style.left||0,10)+event.deltaRect.left;
+            let w=Math.round(event.rect.width/pxPerDay)*pxPerDay;
+            left=Math.round(left/pxPerDay)*pxPerDay;
+            bar.style.left=`${left}px`;
+            bar.style.width=`${w}px`;
+            updateTooltip(bar);
+          }
+        }
       });
-      const blob = new Blob([csv], { type: 'text/csv' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'flight_schedule.csv';
-      a.click();
-      URL.revokeObjectURL(url);
+
+    document.querySelectorAll('.bar').forEach(updateTooltip);
+
+    function showContextMenu(e,bar){
+      e.preventDefault();activeBar=bar;
+      const m=document.getElementById('roleMenu');
+      m.style.left=`${e.pageX}px`;m.style.top=`${e.pageY}px`;m.style.display='block';
+    }
+    function setRole(r){if(activeBar){activeBar.dataset.role=r;updateTooltip(activeBar);activeBar=null;} document.getElementById('roleMenu').style.display='none';}
+    window.onclick=()=>document.getElementById('roleMenu').style.display='none';
+
+    function exportToCSV(){
+      let csv='Pilot,Left,Width,Role\n';
+      document.querySelectorAll('.bar').forEach(bar=>{
+        const p=bar.id.replace('bar-','');
+        const l=bar.style.left;
+        const w=parseInt(bar.style.width,10);
+        const r=bar.dataset.role;
+        csv+=`${p},${l},${w},${r}\n`;
+      });
+      const b=new Blob([csv],{type:'text/csv'});
+      const u=URL.createObjectURL(b);
+      const a=document.createElement('a');a.href=u;a.download='schedule.csv';a.click();URL.revokeObjectURL(u);
     }
   </script>
 </body>
