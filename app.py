@@ -46,5 +46,10 @@ def debug():
     """Debug page"""
     return send_from_directory('.', 'test_debug.html')
 
+@app.route('/test')
+def test():
+    """Test page"""
+    return send_from_directory('static', 'test.html')
+
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)

@@ -41,26 +41,34 @@ async function loadScheduleData() {
 
 // Update dashboard with pilot data
 function updateDashboard() {
+    console.log('updateDashboard called with pilotsData:', pilotsData);
     if (!pilotsData || pilotsData.length === 0) {
+        console.log('No pilots data or empty array, showing empty state');
         showEmptyState();
         return;
     }
     
+    console.log('Updating statistics and crew table...');
     updateStatistics();
     updateCrewTable();
 }
 
 // Update statistics cards
 function updateStatistics() {
+    console.log('updateStatistics called');
     const totalCrew = pilotsData.length;
     let picCount = 0;
     let sicCount = 0;
     let cabinCount = 0;
     
+    console.log('Total crew:', totalCrew);
+    
     // Calculate current status (using first day of schedule as today's status)
     pilotsData.forEach(pilot => {
+        console.log('Processing pilot:', pilot);
         if (pilot.schedule && pilot.schedule.length > 0) {
             const todayStatus = pilot.schedule[0]; // First day as current status
+            console.log('Today status for', pilot.name, ':', todayStatus);
             switch (todayStatus) {
                 case 'P':
                     picCount++;
@@ -74,6 +82,8 @@ function updateStatistics() {
             }
         }
     });
+    
+    console.log('Final counts - PIC:', picCount, 'SIC:', sicCount, 'Cabin:', cabinCount);
     
     document.getElementById('totalCrew').textContent = totalCrew;
     document.getElementById('picCount').textContent = picCount;
