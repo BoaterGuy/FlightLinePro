@@ -192,14 +192,24 @@ function createScheduleCell(pilot, dayIndex) {
                 indicator.title = `${pilot.name} - Pilot duty`;
                 break;
             case 'S':
-                indicator.classList.add('standby');
+                indicator.classList.add('pilot');
                 indicator.textContent = 'S';
+                indicator.title = `${pilot.name} - On duty`;
+                break;
+            case 'I':
+                indicator.classList.add('standby');
+                indicator.textContent = 'I';
                 indicator.title = `${pilot.name} - Standby`;
                 break;
             case 'H':
                 indicator.classList.add('home');
                 indicator.textContent = 'H';
                 indicator.title = `${pilot.name} - Home/Off duty`;
+                break;
+            case 'X':
+                indicator.classList.add('home');
+                indicator.textContent = 'X';
+                indicator.title = `${pilot.name} - Off duty`;
                 break;
             default:
                 indicator.classList.add('available');
@@ -280,14 +290,24 @@ function createFullSchedulePreview(schedule) {
                 statusTitle = 'Pilot duty';
                 break;
             case 'S':
-                statusClass = 'standby';
+                statusClass = 'pilot';
                 statusText = 'S';
+                statusTitle = 'On duty';
+                break;
+            case 'I':
+                statusClass = 'standby';
+                statusText = 'I';
                 statusTitle = 'Standby';
                 break;
             case 'H':
                 statusClass = 'home';
                 statusText = 'H';
                 statusTitle = 'Home/Off duty';
+                break;
+            case 'X':
+                statusClass = 'home';
+                statusText = 'X';
+                statusTitle = 'Off duty';
                 break;
             default:
                 statusClass = 'available';
@@ -326,9 +346,13 @@ function getStatusText(status) {
         case 'P':
             return 'Pilot duty';
         case 'S':
+            return 'On duty';
+        case 'I':
             return 'Standby';
         case 'H':
             return 'Home/Off duty';
+        case 'X':
+            return 'Off duty';
         default:
             return 'Available';
     }

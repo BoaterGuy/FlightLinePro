@@ -152,6 +152,11 @@ body {
     color: var(--light-gray);
 }
 
+.schedule-day.off-duty {
+    background-color: var(--danger-color);
+    color: white;
+}
+
 /* Loading Spinner */
 #loadingSpinner {
     position: fixed;

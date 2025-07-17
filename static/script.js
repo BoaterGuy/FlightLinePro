@@ -52,22 +52,24 @@ function updateStatistics() {
     let standby = 0;
     let offDuty = 0;
     
-    // Calculate current status (using first day of schedule as example)
+    // Calculate current status (using first day of schedule as today's status)
     pilotsData.forEach(pilot => {
         if (pilot.schedule && pilot.schedule.length > 0) {
             const todayStatus = pilot.schedule[0]; // First day as current status
             switch (todayStatus) {
                 case 'P':
+                case 'S':
                     onDuty++;
                     break;
-                case 'S':
+                case 'I':
                     standby++;
                     break;
                 case 'H':
+                case 'X':
                     offDuty++;
                     break;
                 default:
-                    // Available - count as off duty for now
+                    // Available - count as off duty
                     offDuty++;
             }
         }
@@ -123,8 +125,12 @@ function getStatusText(status) {
         case 'P':
             return 'On Duty';
         case 'S':
+            return 'On Duty';
+        case 'I':
             return 'Standby';
         case 'H':
+            return 'Off Duty';
+        case 'X':
             return 'Off Duty';
         default:
             return 'Available';
@@ -137,8 +143,12 @@ function getStatusClass(status) {
         case 'P':
             return 'status-pilot';
         case 'S':
+            return 'status-pilot';
+        case 'I':
             return 'status-standby';
         case 'H':
+            return 'status-home';
+        case 'X':
             return 'status-home';
         default:
             return 'status-available';
@@ -154,8 +164,8 @@ function createSchedulePreview(schedule) {
     const preview = document.createElement('div');
     preview.className = 'schedule-preview';
     
-    // Show first 7 days
-    const daysToShow = Math.min(7, schedule.length);
+    // Show first 5 days
+    const daysToShow = Math.min(5, schedule.length);
     
     for (let i = 0; i < daysToShow; i++) {
         const day = document.createElement('div');
@@ -169,14 +179,24 @@ function createSchedulePreview(schedule) {
                 day.title = 'Pilot duty';
                 break;
             case 'S':
-                day.className += ' standby';
+                day.className += ' pilot';
                 day.textContent = 'S';
+                day.title = 'On duty';
+                break;
+            case 'I':
+                day.className += ' standby';
+                day.textContent = 'I';
                 day.title = 'Standby';
                 break;
             case 'H':
                 day.className += ' home';
                 day.textContent = 'H';
                 day.title = 'Home/Off duty';
+                break;
+            case 'X':
+                day.className += ' home';
+                day.textContent = 'X';
+                day.title = 'Off duty';
                 break;
             default:
                 day.className += ' available';
@@ -187,10 +207,10 @@ function createSchedulePreview(schedule) {
         preview.appendChild(day);
     }
     
-    if (schedule.length > 7) {
+    if (schedule.length > 5) {
         const more = document.createElement('span');
         more.className = 'text-muted ms-2';
-        more.textContent = `+${schedule.length - 7} more`;
+        more.textContent = `+${schedule.length - 5} more`;
         preview.appendChild(more);
     }
     
