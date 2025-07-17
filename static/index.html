@@ -192,7 +192,7 @@
             </div>
         </div>
 
-        <!-- Gantt Chart Placeholder -->
+        <!-- Gantt Chart -->
         <div class="card">
             <div class="card-header">
                 <h5 class="mb-0">
@@ -201,18 +201,32 @@
                 </h5>
             </div>
             <div class="card-body">
+                <div class="gantt-legend">
+                    <div class="gantt-legend-item">
+                        <div class="gantt-legend-color" style="background-color: #d4edda;"></div>
+                        <span>PIC</span>
+                    </div>
+                    <div class="gantt-legend-item">
+                        <div class="gantt-legend-color" style="background-color: #fff3cd;"></div>
+                        <span>SIC</span>
+                    </div>
+                    <div class="gantt-legend-item">
+                        <div class="gantt-legend-color" style="background-color: #d1ecf1;"></div>
+                        <span>Cabin Server</span>
+                    </div>
+                    <div class="gantt-legend-item">
+                        <div class="gantt-legend-color" style="background-color: #f8d7da;"></div>
+                        <span>Off Duty</span>
+                    </div>
+                    <div class="gantt-legend-item">
+                        <div class="gantt-legend-color" style="background-color: #e2e3e5;"></div>
+                        <span>Available</span>
+                    </div>
+                </div>
                 <div class="gantt-container">
-                    <div class="gantt-header">
-                        <div class="gantt-pilots-column">
-                            <strong>Pilots</strong>
-                        </div>
-                        <div class="gantt-dates-header" id="ganttDatesHeader">
-                            <!-- Month/date headers will be populated here -->
-                        </div>
-                    </div>
-                    <div class="gantt-body" id="ganttBody">
-                        <!-- Gantt chart rows will be populated here -->
-                    </div>
+                    <table class="gantt-table" id="ganttTable">
+                        <!-- Gantt chart will be populated here -->
+                    </table>
                 </div>
             </div>
         </div>
@@ -384,89 +398,103 @@
         }
 
         function generateGanttChart(data) {
-            const headerContainer = document.getElementById('ganttDatesHeader');
-            const bodyContainer = document.getElementById('ganttBody');
-            
-            // Generate date headers (next 30 days)
+            const table = document.getElementById('ganttTable');
             const today = new Date();
-            const dates = [];
-            let currentMonth = '';
             
+            // Generate dates for the next 30 days
+            const dates = [];
             for (let i = 0; i < 30; i++) {
                 const date = new Date(today);
                 date.setDate(today.getDate() + i);
                 dates.push(date);
             }
             
-            // Create month headers
-            headerContainer.innerHTML = '';
+            // Create table HTML
+            let tableHTML = '<thead><tr class="gantt-header-row">';
+            
+            // Pilots column header
+            tableHTML += '<th class="gantt-pilot-header">Crew Members</th>';
+            
+            // Date headers
+            let currentMonth = '';
             dates.forEach((date, index) => {
                 const monthName = date.toLocaleString('default', { month: 'short' });
                 const dayNum = date.getDate();
+                const isToday = date.toDateString() === today.toDateString();
+                const isMonthChange = index === 0 || date.getDate() === 1;
                 
-                const dateCell = document.createElement('div');
-                dateCell.className = 'gantt-date-cell';
-                
-                if (index === 0 || date.getDate() === 1) {
-                    dateCell.innerHTML = `
-                        <div class="gantt-month-header">${monthName}</div>
-                        <div class="gantt-day-header">${dayNum}</div>
-                    `;
-                } else {
-                    dateCell.innerHTML = `
-                        <div class="gantt-day-header">${dayNum}</div>
-                    `;
+                let headerClass = 'gantt-date-header';
+                if (isMonthChange) {
+                    headerClass += ' gantt-month-change';
+                }
+                if (isToday) {
+                    headerClass += ' gantt-today';
                 }
                 
-                headerContainer.appendChild(dateCell);
+                let headerContent = '';
+                if (isMonthChange) {
+                    headerContent = `<div style="font-weight: 600; font-size: 0.7rem;">${monthName}</div>`;
+                }
+                headerContent += `<div>${dayNum}</div>`;
+                
+                tableHTML += `<th class="${headerClass}">${headerContent}</th>`;
             });
             
+            tableHTML += '</tr></thead><tbody>';
+            
             // Create pilot rows
-            bodyContainer.innerHTML = '';
-            data.forEach(pilot => {
-                const row = document.createElement('div');
-                row.className = 'gantt-row';
+            data.forEach((pilot, pilotIndex) => {
+                tableHTML += `<tr class="gantt-data-row">`;
                 
                 // Pilot name cell
-                const pilotCell = document.createElement('div');
-                pilotCell.className = 'gantt-pilot-cell';
-                pilotCell.innerHTML = `<strong>${pilot.id}</strong><br><small>${pilot.name}</small>`;
-                row.appendChild(pilotCell);
+                tableHTML += `<td class="gantt-pilot-cell">
+                    <div><strong>${pilot.id}</strong></div>
+                    <div style="font-size: 0.8rem; color: #6c757d;">${pilot.name}</div>
+                </td>`;
                 
                 // Schedule cells
                 for (let i = 0; i < 30; i++) {
-                    const scheduleCell = document.createElement('div');
-                    scheduleCell.className = 'gantt-schedule-cell';
-                    
+                    const date = dates[i];
+                    const isToday = date.toDateString() === today.toDateString();
                     const status = pilot.schedule && pilot.schedule[i] ? pilot.schedule[i] : '';
+                    
+                    let cellClass = 'gantt-schedule-cell';
+                    let cellContent = '';
                     
                     switch (status) {
                         case 'P':
-                            scheduleCell.classList.add('pilot');
-                            scheduleCell.textContent = 'P';
+                            cellClass += ' pilot';
+                            cellContent = 'P';
                             break;
                         case 'S':
-                            scheduleCell.classList.add('sic');
-                            scheduleCell.textContent = 'S';
+                            cellClass += ' sic';
+                            cellContent = 'S';
                             break;
                         case 'H':
-                            scheduleCell.classList.add('cabin');
-                            scheduleCell.textContent = 'H';
+                            cellClass += ' cabin';
+                            cellContent = 'H';
                             break;
                         case 'X':
-                            scheduleCell.classList.add('off');
-                            scheduleCell.textContent = 'X';
+                            cellClass += ' off';
+                            cellContent = 'X';
                             break;
                         default:
-                            scheduleCell.classList.add('available');
-                            scheduleCell.textContent = '•';
+                            cellClass += ' available';
+                            cellContent = '•';
                     }
                     
-                    row.appendChild(scheduleCell);
+                    if (isToday) {
+                        cellClass += ' gantt-today';
+                    }
+                    
+                    tableHTML += `<td class="${cellClass}">${cellContent}</td>`;
                 }
                 
-                bodyContainer.appendChild(row);
+                tableHTML += '</tr>';
             });
+            
+            tableHTML += '</tbody>';
+            table.innerHTML = tableHTML;
         }
 
         // Event listeners for year/quarter selectors
