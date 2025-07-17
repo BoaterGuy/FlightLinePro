@@ -132,25 +132,18 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        // Inline data loading test
-        console.log('Inline script loaded');
-        
+        // FLAPS Dashboard JavaScript
         document.addEventListener('DOMContentLoaded', async function() {
-            console.log('DOM ready - inline script');
-            
             try {
-                console.log('Fetching data directly...');
                 const response = await fetch('/api/schedule');
-                console.log('Response:', response);
                 
                 if (!response.ok) {
                     throw new Error(`HTTP error! status: ${response.status}`);
                 }
                 
                 const data = await response.json();
-                console.log('Data fetched:', data);
                 
-                // Update statistics directly
+                // Update statistics
                 const totalCrew = data.length;
                 let picCount = 0;
                 let sicCount = 0;
@@ -159,7 +152,6 @@
                 data.forEach(pilot => {
                     if (pilot.schedule && pilot.schedule.length > 0) {
                         const todayStatus = pilot.schedule[0];
-                        console.log(`${pilot.name} status: ${todayStatus}`);
                         switch (todayStatus) {
                             case 'P':
                                 picCount++;
@@ -173,8 +165,6 @@
                         }
                     }
                 });
-                
-                console.log('Counts:', { totalCrew, picCount, sicCount, cabinCount });
                 
                 // Update the display
                 document.getElementById('totalCrew').textContent = totalCrew;
@@ -282,10 +272,17 @@
                     tableBody.appendChild(row);
                 });
                 
-                console.log('Dashboard updated successfully');
-                
             } catch (error) {
-                console.error('Error:', error);
+                console.error('Error loading schedule data:', error);
+                // Show error message to user
+                const container = document.querySelector('.container');
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'alert alert-danger mt-3';
+                errorDiv.innerHTML = `
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Failed to load schedule data: ${error.message}
+                `;
+                container.insertBefore(errorDiv, container.firstChild);
             }
         });
     </script>
