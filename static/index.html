@@ -450,28 +450,72 @@
                 nameCell.innerHTML = `<strong>${pilot.id}</strong> ${pilot.name}`;
                 row.appendChild(nameCell);
                 
-                // Add 15 day columns (Aug 1-15)
+                // Process schedule to find continuous periods
+                const schedule = pilot.schedule || [];
+                const periods = [];
+                let currentPeriod = null;
+                
+                // Find continuous periods of the same status
                 for (let day = 0; day < 15; day++) {
-                    const dayCell = document.createElement('td');
-                    const status = pilot.schedule && pilot.schedule[day] ? pilot.schedule[day] : '';
+                    const status = schedule[day] || '';
                     
-                    // Add status letter to cell
-                    if (status === 'P') {
-                        dayCell.textContent = 'P';
-                        pilotCounts[day]++;
-                    } else if (status === 'S') {
-                        dayCell.textContent = 'S';
-                        pilotCounts[day]++;
-                    } else if (status === 'H') {
-                        dayCell.textContent = 'H';
-                        serverCounts[day]++;
-                    } else if (status === 'X') {
-                        dayCell.textContent = '';
+                    if (status && status !== 'X' && status !== '') {
+                        if (!currentPeriod || currentPeriod.type !== status) {
+                            if (currentPeriod) {
+                                periods.push(currentPeriod);
+                            }
+                            currentPeriod = {
+                                type: status,
+                                start: day,
+                                end: day
+                            };
+                        } else {
+                            currentPeriod.end = day;
+                        }
                     } else {
-                        dayCell.textContent = '';
+                        if (currentPeriod) {
+                            periods.push(currentPeriod);
+                            currentPeriod = null;
+                        }
                     }
+                }
+                
+                if (currentPeriod) {
+                    periods.push(currentPeriod);
+                }
+                
+                // Generate cells with bars
+                let dayIndex = 0;
+                while (dayIndex < 15) {
+                    const period = periods.find(p => p.start === dayIndex);
                     
-                    row.appendChild(dayCell);
+                    if (period) {
+                        const colspan = period.end - period.start + 1;
+                        const dayCell = document.createElement('td');
+                        dayCell.colSpan = colspan;
+                        
+                        // Create SVG bar with winglets
+                        const svg = createWingletBar(period.type, colspan);
+                        dayCell.appendChild(svg);
+                        
+                        // Update counters
+                        for (let i = period.start; i <= period.end; i++) {
+                            if (period.type === 'P' || period.type === 'S') {
+                                pilotCounts[i]++;
+                            } else if (period.type === 'H') {
+                                serverCounts[i]++;
+                            }
+                        }
+                        
+                        row.appendChild(dayCell);
+                        dayIndex = period.end + 1;
+                    } else {
+                        // Empty cell
+                        const dayCell = document.createElement('td');
+                        dayCell.innerHTML = '';
+                        row.appendChild(dayCell);
+                        dayIndex++;
+                    }
                 }
                 
                 tableBody.appendChild(row);
@@ -482,6 +526,92 @@
                 document.getElementById(`pilotCount-${day}`).textContent = pilotCounts[day];
                 document.getElementById(`serverCount-${day}`).textContent = serverCounts[day];
             }
+        }
+        
+        function createWingletBar(type, colspan) {
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('width', '100%');
+            svg.setAttribute('height', '20');
+            svg.setAttribute('viewBox', '0 0 100 20');
+            svg.style.display = 'block';
+            svg.style.margin = '2px 0';
+            
+            // Define colors
+            let color, gradientId;
+            switch (type) {
+                case 'P':
+                    color = '#3b82f6'; // Blue
+                    gradientId = 'pilotGradient';
+                    break;
+                case 'S':
+                    color = '#14b8a6'; // Teal
+                    gradientId = 'sicGradient';
+                    break;
+                case 'H':
+                    color = '#f97316'; // Orange
+                    gradientId = 'attendantGradient';
+                    break;
+                default:
+                    color = '#6b7280';
+                    gradientId = 'defaultGradient';
+            }
+            
+            // Create gradient definition
+            const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+            const gradient = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
+            gradient.setAttribute('id', gradientId);
+            gradient.setAttribute('x1', '0%');
+            gradient.setAttribute('y1', '0%');
+            gradient.setAttribute('x2', '0%');
+            gradient.setAttribute('y2', '100%');
+            
+            const stop1 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
+            stop1.setAttribute('offset', '0%');
+            stop1.setAttribute('stop-color', color);
+            stop1.setAttribute('stop-opacity', '1');
+            
+            const stop2 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
+            stop2.setAttribute('offset', '100%');
+            stop2.setAttribute('stop-color', color);
+            stop2.setAttribute('stop-opacity', '0.7');
+            
+            gradient.appendChild(stop1);
+            gradient.appendChild(stop2);
+            defs.appendChild(gradient);
+            svg.appendChild(defs);
+            
+            // Create winglet path (airplane wing shape with curved ends)
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            const pathData = `M 8 10 
+                            Q 5 8, 8 6 
+                            L 92 6 
+                            Q 95 8, 92 10 
+                            Q 95 12, 92 14 
+                            L 8 14 
+                            Q 5 12, 8 10 Z`;
+            
+            path.setAttribute('d', pathData);
+            path.setAttribute('fill', `url(#${gradientId})`);
+            path.setAttribute('stroke', color);
+            path.setAttribute('stroke-width', '0.5');
+            path.setAttribute('opacity', '0.9');
+            
+            svg.appendChild(path);
+            
+            // Add status text
+            const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            text.setAttribute('x', '50');
+            text.setAttribute('y', '12');
+            text.setAttribute('text-anchor', 'middle');
+            text.setAttribute('font-family', 'JetBrains Mono, monospace');
+            text.setAttribute('font-size', '8');
+            text.setAttribute('font-weight', 'bold');
+            text.setAttribute('fill', 'white');
+            text.textContent = type;
+            
+            svg.appendChild(text);
+            
+            return svg;
         }
 
         // Event listeners for year/quarter selectors
