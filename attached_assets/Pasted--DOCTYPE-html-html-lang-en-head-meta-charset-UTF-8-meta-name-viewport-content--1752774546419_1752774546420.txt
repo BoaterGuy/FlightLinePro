@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive Flight Schedule</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+    .scroll-container {
+      overflow-x: auto;
+      border: 1px solid #ccc;
+    }
+    table {
+      border-collapse: collapse;
+      min-width: 1800px;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      text-align: center;
+      height: 40px;
+      position: relative;
+      width: 40px;
+    }
+    .bar {
+      position: absolute;
+      top: 16px;
+      height: 6px;
+      border-radius: 10px;
+      background-color: currentColor;
+      cursor: move;
+      user-select: none;
+    }
+    .bar::before, .bar::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      width: 6px;
+      height: 6px;
+      background: currentColor;
+    }
+    .bar::before {
+      left: -6px;
+      clip-path: polygon(100% 0, 0 50%, 100% 100%);
+    }
+    .bar::after {
+      right: -6px;
+      clip-path: polygon(0 0, 100% 50%, 0 100%);
+    }
+    .bar[data-role="P"] { color: #007bff; }
+    .bar[data-role="S"] { color: #28a745; }
+    .bar[data-role="H"] { color: #ff9900; }
+    .bar[data-role="X"] { color: #6c757d; }
+    .bar[data-role="V"] { color: #dc3545; }
+    .bar[data-role="T"] { color: #6610f2; }
+    .bar[data-role="R"] { color: #20c997; }
+    .bar[data-role="I"] { color: #fd7e14; }
+    .context-menu {
+      position: absolute;
+      display: none;
+      background: #fff;
+      border: 1px solid #ccc;
+      z-index: 100;
+    }
+    .context-menu div {
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+    .context-menu div:hover {
+      background: #f0f0f0;
+    }
+    .resize-handle {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 6px;
+      cursor: ew-resize;
+      background: transparent;
+    }
+    .resize-handle.left {
+      left: -3px;
+    }
+    .resize-handle.right {
+      right: -3px;
+    }
+  </style>
+</head>
+<body>
+  <h2>Interactive Flight Schedule</h2>
+  <div class="scroll-container">
+    <table id="schedule">
+      <thead>
+        <tr>
+          <th>Pilot</th>
+          <script>
+            const visibleDays = 31;
+            const today = new Date(2025, 7, 1);
+            for (let i = 0; i < visibleDays; i++) {
+              const d = new Date(today);
+              d.setDate(d.getDate() + i);
+              document.write(`<th>${d.getDate()}<br>${d.toLocaleDateString('en-US',{weekday:'short'})}</th>`);
+            }
+          </script>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>MMOT</td>
+          <td colspan="31" style="position: relative;">
+            <div class="bar" id="bar-mm" data-role="P" style="left:100px; width:160px;">
+              <div class="resize-handle left"></div>
+              <div class="resize-handle right"></div>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>BOOH</td>
+          <td colspan="31" style="position: relative;">
+            <div class="bar" id="bar-bo" data-role="H" style="left:60px; width:200px;">
+              <div class="resize-handle left"></div>
+              <div class="resize-handle right"></div>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <button onclick="exportToCSV()">Export to CSV</button>
+  <div class="context-menu" id="roleMenu">
+    <div onclick="setRole('P')">Pilot (P)</div>
+    <div onclick="setRole('S')">Second (S)</div>
+    <div onclick="setRole('H')">Server (H)</div>
+    <div onclick="setRole('X')">Off (X)</div>
+    <div onclick="setRole('V')">Vacation (V)</div>
+    <div onclick="setRole('T')">Travel (T)</div>
+    <div onclick="setRole('R')">Recurrent (R)</div>
+    <div onclick="setRole('I')">Incentive (I)</div>
+  </div>
+  <script>
+    const pxPerDay = 40;
+    const startDate = new Date(2025, 7, 1);
+    let activeBar = null;
+    let isDragging = false;
+    let isResizing = false;
+    let dragStartX = 0;
+    let dragStartLeft = 0;
+    let dragStartWidth = 0;
+    let resizeMode = '';
+
+    function snapToGrid(value) {
+      // Snap only to center of grid cells
+      return Math.round(value / pxPerDay) * pxPerDay + pxPerDay / 2;
+    }
+
+    function updateTooltip(bar) {
+      const leftPx = parseInt(bar.style.left || 0, 10);
+      const widthPx = parseInt(bar.style.width || 0, 10);
+
+      // Calculate start and end indices based on centered positions
+      const startIndex = Math.round((leftPx - pxPerDay / 2) / pxPerDay);
+      const endIndex = Math.round((leftPx + widthPx - pxPerDay / 2) / pxPerDay) - 1;
+
+      const sd = new Date(startDate);
+      sd.setDate(sd.getDate() + startIndex);
+      const ed = new Date(startDate);
+      ed.setDate(ed.getDate() + endIndex);
+
+      const fmt = d => `${d.toLocaleString('en-US', { month: 'short' })} ${d.getDate()}`;
+      const name = bar.id.replace('bar-', '').toUpperCase();
+      bar.title = `${name}: ${fmt(sd)}–${fmt(ed)}`;
+    }
+
+    // Initialize all bars
+    document.addEventListener('DOMContentLoaded', function() {
+      document.querySelectorAll('.bar').forEach(bar => {
+        // Snap initial positions to center
+        bar.style.left = `${snapToGrid(parseInt(bar.style.left || 0, 10))}px`;
+        bar.style.width = `${Math.max(pxPerDay, Math.round(parseInt(bar.style.width || 0, 10) / pxPerDay) * pxPerDay)}px`;
+        updateTooltip(bar);
+
+        // Add hover functionality
+        bar.addEventListener('mouseenter', function() {
+          updateTooltip(this);
+        });
+
+        // Add drag functionality to the bar itself
+        bar.addEventListener('mousedown', function(e) {
+          if (e.target.classList.contains('resize-handle')) return;
+          
+          isDragging = true;
+          activeBar = this;
+          dragStartX = e.clientX;
+          dragStartLeft = parseInt(this.style.left || 0, 10);
+          this.style.cursor = 'grabbing';
+          e.preventDefault();
+        });
+
+        // Add right-click context menu
+        bar.addEventListener('contextmenu', function(e) {
+          e.preventDefault();
+          activeBar = this;
+          const m = document.getElementById('roleMenu');
+          m.style.left = `${e.pageX}px`;
+          m.style.top = `${e.pageY}px`;
+          m.style.display = 'block';
+        });
+
+        // Add resize functionality
+        bar.querySelectorAll('.resize-handle').forEach(handle => {
+          handle.addEventListener('mousedown', function(e) {
+            isResizing = true;
+            activeBar = bar;
+            dragStartX = e.clientX;
+            dragStartLeft = parseInt(bar.style.left || 0, 10);
+            dragStartWidth = parseInt(bar.style.width || 0, 10);
+            resizeMode = this.classList.contains('left') ? 'left' : 'right';
+            e.preventDefault();
+            e.stopPropagation();
+          });
+        });
+      });
+
+      // Global mouse move handler
+      document.addEventListener('mousemove', function(e) {
+        if (isDragging && activeBar) {
+          const deltaX = e.clientX - dragStartX;
+          let newLeft = dragStartLeft + deltaX;
+          newLeft = snapToGrid(newLeft);
+          activeBar.style.left = `${newLeft}px`;
+          updateTooltip(activeBar);
+        } else if (isResizing && activeBar) {
+          const deltaX = e.clientX - dragStartX;
+          
+          if (resizeMode === 'right') {
+            let newRight = dragStartLeft + dragStartWidth + deltaX;
+            let newWidth = snapToGrid(newRight) - parseInt(activeBar.style.left || 0, 10);
+            newWidth = Math.max(pxPerDay, newWidth);
+            activeBar.style.width = `${newWidth}px`;
+          } else if (resizeMode === 'left') {
+            let newLeft = dragStartLeft + deltaX;
+            let newWidth = dragStartWidth - deltaX;
+            newLeft = snapToGrid(newLeft);
+            newWidth = Math.max(pxPerDay, snapToGrid(newLeft + newWidth) - newLeft);
+            activeBar.style.left = `${newLeft}px`;
+            activeBar.style.width = `${newWidth}px`;
+          }
+          updateTooltip(activeBar);
+        }
+      });
+
+      // Global mouse up handler
+      document.addEventListener('mouseup', function() {
+        if (isDragging && activeBar) {
+          activeBar.style.cursor = 'move';
+        }
+        isDragging = false;
+        isResizing = false;
+        activeBar = null;
+        resizeMode = '';
+      });
+
+      // Hide context menu on click
+      document.addEventListener('click', function() {
+        document.getElementById('roleMenu').style.display = 'none';
+      });
+    });
+
+    function setRole(r) {
+      if (activeBar) {
+        activeBar.dataset.role = r;
+        updateTooltip(activeBar);
+        activeBar = null;
+      }
+      document.getElementById('roleMenu').style.display = 'none';
+    }
+
+    function exportToCSV() {
+      let csv = 'Pilot,Left,Width,Role\n';
+      document.querySelectorAll('.bar').forEach(bar => {
+        const p = bar.id.replace('bar-', '');
+        const l = bar.style.left;
+        const w = parseInt(bar.style.width, 10);
+        const r = bar.dataset.role;
+        csv += `${p},${l},${w},${r}\n`;
+      });
+      const b = new Blob([csv], { type: 'text/csv' });
+      const u = URL.createObjectURL(b);
+      const a = document.createElement('a');
+      a.href = u;
+      a.download = 'schedule.csv';
+      a.click();
+      URL.revokeObjectURL(u);
+    }
+  </script>
+</body>
+</html>

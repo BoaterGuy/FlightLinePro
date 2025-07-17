@@ -118,25 +118,35 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
-### July 17, 2025 - Schedule Table with SVG Winglet Bars Complete
-- **Replaced Complex Gantt Chart**: Simplified to clean HTML table structure for Aug 1-15, 2025
-- **Added Professional CSS Styling**: Aviation-themed with JetBrains Mono font, alternating row colors, sticky headers
-- **Implemented SVG Winglet Bars**: Replaced letter placeholders with horizontal bars that span multiple days
-- **Winglet Design**: Custom SVG paths with curved airplane wing-like ends using quadratic curves
-- **Color Coding**: Blue for PIC (P), Teal for SIC (S), Orange for Flight Attendant (H)
-- **Colspan Implementation**: Bars automatically span multiple consecutive days of same status
-- **Gradient Effects**: Each bar uses vertical gradients with opacity for professional appearance
-- **Text Labels**: Status letters (P/S/H) displayed in center of each bar
+### July 17, 2025 - Enhanced Interactive Scheduler Implementation
+- **Native JavaScript Interactivity**: Removed interact.js dependency, implemented custom drag/resize with native mouse events
+- **Full-Month Calendar**: Extended to show complete August 2025 (31 days) with proper date headers
+- **Snap-to-Grid System**: Bars snap to center of day columns for precise alignment
+- **Resize Handles**: Added left/right resize handles with visual feedback on hover
+- **Boundary Constraints**: Drag and resize operations constrained to table boundaries
+- **Improved Tooltips**: Real-time tooltip updates showing pilot name and date ranges
+- **Context Menu**: Right-click functionality for role changes (P/S/H/X/V/T/R/I)
+- **CSV Export**: Direct export of current schedule positions and assignments
+- **External Script**: Moved interactive logic to separate script.js file for better organization
 
-### Current Table Features
-- Clean HTML table with pilot names vertical, dates Aug 1-15 horizontal
-- Footer rows showing daily pilot and server counts
-- Responsive design with mobile optimizations
-- Professional aviation styling with borders and hover effects
+### Interactive Features
+- **Drag Bars**: Click and drag to move assignments between dates
+- **Resize Bars**: Drag left/right edges to adjust assignment duration
+- **Role Changes**: Right-click context menu for changing role assignments
+- **Visual Feedback**: Hover effects, cursor changes, and boundary highlighting
+- **Grid Snapping**: Automatic alignment to day boundaries with smooth transitions
+
+### Technical Implementation
+- Grid-based positioning with 40px per day
+- Centered bar positioning for better visual alignment
+- Custom resize handles with transparent hover zones
+- Event delegation for dynamic bar creation
+- Real-time data model updates during interactions
 
 ### Data Structure Confirmed
 - JSON format with pilot objects containing id, name, role, and schedule array
 - Schedule array represents daily codes starting from today (index 0)
 - Status codes: P=PIC, S=SIC, H=Cabin Server, X=Off duty, ""=Available
+- Blocks format: {start: dayIndex, length: dayCount, role: statusCode}
 
 The system is designed for internal aviation operations use, with a focus on simplicity and reliability rather than complex user management or external integrations.
