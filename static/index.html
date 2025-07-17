@@ -491,7 +491,7 @@
                     
                     if (period) {
                         const length = period.end - period.start + 1;
-                        const wingletCell = createWingletCell(length, period.type);
+                        const barCell = createUnicodeBarCell(length, period.type);
                         
                         // Update counters
                         for (let i = period.start; i <= period.end; i++) {
@@ -502,7 +502,7 @@
                             }
                         }
                         
-                        row.appendChild(wingletCell);
+                        row.appendChild(barCell);
                         dayIndex = period.end + 1;
                     } else {
                         // Empty cell
@@ -646,19 +646,33 @@
         }
         
         /**
-         * Creates a table cell with winglet bar spanning multiple days
+         * Creates a table cell with Unicode character bar spanning multiple days
          * @param {number} length - Number of days to span
          * @param {string} role - Role type ("P", "S", "H")
-         * @returns {HTMLTableCellElement} Table cell with colspan and SVG bar
+         * @returns {HTMLTableCellElement} Table cell with colspan and Unicode bar
          */
-        function createWingletCell(length, role) {
+        function createUnicodeBarCell(length, role) {
             const cell = document.createElement('td');
             cell.colSpan = length;
             cell.style.padding = '4px';
             cell.style.verticalAlign = 'middle';
+            cell.style.textAlign = 'center';
             
-            const svg = createWingletBar(length, role);
-            cell.appendChild(svg);
+            const span = document.createElement('span');
+            span.className = `bar ${role.toLowerCase()}-role`;
+            
+            // Create Unicode bar pattern
+            let barText = '';
+            if (length === 1) {
+                barText = '◆'; // Single day diamond
+            } else if (length === 2) {
+                barText = '\\/'
+            } else {
+                barText = '\\' + '_'.repeat(length - 2) + '/';
+            }
+            
+            span.textContent = barText;
+            cell.appendChild(span);
             
             return cell;
         }
