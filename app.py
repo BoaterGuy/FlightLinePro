@@ -1,0 +1,45 @@
+import os
+import json
+import logging
+from flask import Flask, render_template, send_from_directory, jsonify
+
+# Configure logging
+logging.basicConfig(level=logging.DEBUG)
+
+app = Flask(__name__)
+app.secret_key = os.environ.get("SESSION_SECRET", "flaps-dev-secret-key")
+
+@app.route('/')
+def index():
+    """Serve the main dashboard"""
+    return send_from_directory('static', 'index.html')
+
+@app.route('/calendar')
+def calendar():
+    """Serve the calendar view"""
+    return send_from_directory('static/calendar', 'index.html')
+
+@app.route('/api/schedule')
+def get_schedule():
+    """API endpoint to return pilot schedule data"""
+    try:
+        with open('data/pilots.json', 'r') as f:
+            pilots_data = json.load(f)
+        return jsonify(pilots_data)
+    except FileNotFoundError:
+        return jsonify({'error': 'Schedule data not found'}), 404
+    except json.JSONDecodeError:
+        return jsonify({'error': 'Invalid schedule data format'}), 500
+
+@app.route('/static/<path:filename>')
+def serve_static(filename):
+    """Serve static files"""
+    return send_from_directory('static', filename)
+
+@app.route('/static/calendar/<path:filename>')
+def serve_calendar_static(filename):
+    """Serve calendar static files"""
+    return send_from_directory('static/calendar', filename)
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=5000, debug=True)

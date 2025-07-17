@@ -1,0 +1,20 @@
+[
+  {
+    "id": "MMOT",
+    "name": "Mike Motsis",
+    "role": "Pilot",
+    "schedule": ["", "P", "P", "P", "P", "P", "", "", "", "", "S", "S", "S", "P", "P", "P", "", "", "H", "H", "H", "S", "S", "P", "P", "P", "P", "", "", ""]
+  },
+  {
+    "id": "RING",
+    "name": "Ryan Ingalls",
+    "role": "Pilot",
+    "schedule": ["", "", "S", "S", "S", "S", "S", "", "", "P", "P", "P", "P", "H", "H", "", "", "P", "P", "P", "S", "S", "S", "", "", "H", "H", "P", "P", "P"]
+  },
+  {
+    "id": "BOOH",
+    "name": "Maria Booth",
+    "role": "Cabin Server",
+    "schedule": ["H", "H", "", "H", "H", "", "", "", "H", "H", "H", "H", "", "P", "P", "P", "P", "", "", "S", "S", "H", "H", "H", "", "", "", "P", "P", "P"]
+  }
+]
