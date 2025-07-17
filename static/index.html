@@ -471,10 +471,12 @@
                 
                 // Create timeline bars by finding continuous periods
                 const schedule = pilot.schedule || [];
+                console.log(`Processing ${pilot.id} with schedule:`, schedule);
                 const periods = [];
                 let currentPeriod = null;
                 
-                for (let i = 0; i < 31; i++) {
+                // Process only the available schedule data (not forcing 31 days)
+                for (let i = 0; i < Math.min(31, schedule.length); i++) {
                     const status = schedule[i] || '';
                     
                     if (status && status !== '' && status !== 'X') {
@@ -502,6 +504,8 @@
                     periods.push(currentPeriod);
                 }
                 
+                console.log(`Found periods for ${pilot.id}:`, periods);
+                
                 // Generate cells
                 for (let i = 0; i < 31; i++) {
                     const date = dates[i];
@@ -521,7 +525,7 @@
                     let cellContent = '';
                     
                     if (period && period.start === i) {
-                        const width = (period.end - period.start + 1) * 30 - 2;
+                        const width = (period.end - period.start + 1) * 30 - 4;
                         let barClass = 'gantt-timeline-bar';
                         let statusText = '';
                         
@@ -540,12 +544,10 @@
                                 break;
                         }
                         
+                        console.log(`Creating bar for ${pilot.id} at ${i} with width ${width}px`);
                         cellContent = `<div class="gantt-timeline-container">
-                            <div class="${barClass}" style="width: ${width}px; left: 1px;">${statusText}</div>
+                            <div class="${barClass}" style="width: ${width}px; left: 2px;">${statusText}</div>
                         </div>`;
-                    } else if (period && period.start < i && period.end >= i) {
-                        // This cell is part of a timeline bar but not the start
-                        cellContent = '<div class="gantt-timeline-container"></div>';
                     } else {
                         cellContent = '<div class="gantt-timeline-container"></div>';
                     }
