@@ -514,11 +514,15 @@
             const visibleDays = 31;
             const scheduleStartDate = new Date(2025, 7, 1);
             
+            console.log('Raw data:', data);
+            
             // Convert API data to blocks format
             const pilots = data.map(pilot => ({
                 id: pilot.id,
                 blocks: convertScheduleToBlocks(pilot.schedule || [])
             }));
+            
+            console.log('Converted pilots:', pilots);
             
             // Generate header
             const headerRow = document.querySelector('#scheduleTable thead tr:nth-child(2)');
@@ -536,6 +540,8 @@
             tbody.innerHTML = '';
             
             pilots.forEach(pilot => {
+                console.log(`Processing pilot ${pilot.id} with ${pilot.blocks.length} blocks`);
+                
                 const tr = document.createElement('tr');
                 const tdLabel = document.createElement('td');
                 tdLabel.textContent = pilot.id;
@@ -544,8 +550,11 @@
                 const tdRow = document.createElement('td');
                 tdRow.colSpan = visibleDays;
                 tdRow.style.position = 'relative';
+                tdRow.style.height = '40px'; // Ensure height for bars
 
                 pilot.blocks.forEach((block, idx) => {
+                    console.log(`Creating bar for block:`, block);
+                    
                     const bar = document.createElement('div');
                     bar.className = 'bar';
                     bar.dataset.role = block.role;
@@ -553,10 +562,15 @@
                     bar.dataset.blockIndex = idx;
                     bar.id = `bar-${pilot.id}-${idx}`;
                     
-                    const left = (block.start * pxPerDay) + (pxPerDay / 2);
+                    // Position bars with better alignment
+                    const left = block.start * pxPerDay;
                     const width = block.length * pxPerDay;
                     bar.style.left = `${left}px`;
                     bar.style.width = `${width}px`;
+                    bar.style.top = '16px'; // Center vertically in 40px row
+                    bar.style.height = '8px'; // Visible height
+                    
+                    console.log(`Bar positioned at left: ${left}px, width: ${width}px`);
                     
                     tdRow.appendChild(bar);
                 });
@@ -567,16 +581,20 @@
         }
 
         function convertScheduleToBlocks(schedule) {
+            console.log('Converting schedule:', schedule);
             const blocks = [];
             let currentBlock = null;
             
             for (let day = 0; day < Math.min(schedule.length, 31); day++) {
                 const status = schedule[day] || '';
+                console.log(`Day ${day}: ${status}`);
                 
+                // Include all statuses except empty string and 'X' (off duty)
                 if (status && status !== 'X' && status !== '') {
                     if (!currentBlock || currentBlock.role !== status) {
                         if (currentBlock) {
                             blocks.push(currentBlock);
+                            console.log('Pushed block:', currentBlock);
                         }
                         currentBlock = {
                             start: day,
@@ -589,6 +607,7 @@
                 } else {
                     if (currentBlock) {
                         blocks.push(currentBlock);
+                        console.log('Pushed block:', currentBlock);
                         currentBlock = null;
                     }
                 }
@@ -596,8 +615,10 @@
             
             if (currentBlock) {
                 blocks.push(currentBlock);
+                console.log('Pushed final block:', currentBlock);
             }
             
+            console.log('Final blocks:', blocks);
             return blocks;
         }
         
