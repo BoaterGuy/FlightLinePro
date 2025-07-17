@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive Flight Schedule</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      text-align: center;
+      height: 40px;
+      position: relative;
+    }
+    .bar {
+      position: absolute;
+      top: 4px;
+      height: 30px;
+      background-color: #007bff;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      cursor: move;
+    }
+    .bar[data-role="P"] { background-color: #007bff; } /* Pilot */
+    .bar[data-role="S"] { background-color: #28a745; } /* Second */
+    .bar[data-role="H"] { background-color: #ff9900; } /* Server */
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
+</head>
+<body>
+  <h2>Interactive Flight Schedule</h2>
+  <table id="schedule">
+    <thead>
+      <tr>
+        <th>Pilot</th>
+        <!-- Create 15 date columns -->
+        <script>
+          document.write(Array.from({ length: 15 }, (_, i) => `<th>${i + 1}</th>`).join(''));
+        </script>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>MMOT</td>
+        <td colspan="15" style="position: relative;">
+          <div class="bar" id="bar-mm" data-role="P" style="left: 40px; width: 200px;">P</div>
+        </td>
+      </tr>
+      <tr>
+        <td>BOOH</td>
+        <td colspan="15" style="position: relative;">
+          <div class="bar" id="bar-bo" data-role="S" style="left: 80px; width: 160px;">S</div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <script>
+    interact('.bar')
+      .draggable({
+        listeners: {
+          move(event) {
+            const target = event.target;
+            const x = (parseFloat(target.getAttribute('data-x')) || 0) + event.dx;
+            target.style.transform = `translateX(${x}px)`;
+            target.setAttribute('data-x', x);
+          },
+          end(event) {
+            console.log(`${event.target.id} moved to X: ${event.target.getAttribute('data-x')}px`);
+          }
+        },
+        inertia: true
+      })
+      .resizable({
+        edges: { left: true, right: true },
+        listeners: {
+          move(event) {
+            let { x } = event.target.dataset;
+            x = parseFloat(x) || 0;
+
+            event.target.style.width = `${event.rect.width}px`;
+            event.target.style.transform = `translateX(${x + event.deltaRect.left}px)`;
+
+            event.target.dataset.x = x + event.deltaRect.left;
+          },
+          end(event) {
+            console.log(`${event.target.id} resized to ${event.rect.width}px wide`);
+          }
+        },
+        modifiers: [
+          interact.modifiers.restrictEdges({ outer: 'parent' }),
+          interact.modifiers.restrictSize({ min: { width: 40, height: 30 } })
+        ]
+      });
+  </script>
+</body>
+</html>

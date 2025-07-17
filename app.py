@@ -48,5 +48,10 @@ def test():
     """Test page"""
     return send_from_directory('static', 'test.html')
 
+@app.route('/test_interactive.html')
+def test_interactive():
+    """Test interactive draggable bars"""
+    return send_from_directory('.', 'test_interactive.html')
+
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
