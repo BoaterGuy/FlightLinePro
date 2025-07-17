@@ -203,23 +203,23 @@
             <div class="card-body">
                 <div class="gantt-legend">
                     <div class="gantt-legend-item">
-                        <div class="gantt-legend-color" style="background-color: #d4edda;"></div>
+                        <div class="gantt-legend-line pilot" style="background-color: #28a745;"></div>
                         <span>PIC</span>
                     </div>
                     <div class="gantt-legend-item">
-                        <div class="gantt-legend-color" style="background-color: #fff3cd;"></div>
+                        <div class="gantt-legend-line sic" style="background-color: #ffc107;"></div>
                         <span>SIC</span>
                     </div>
                     <div class="gantt-legend-item">
-                        <div class="gantt-legend-color" style="background-color: #d1ecf1;"></div>
+                        <div class="gantt-legend-line cabin" style="background-color: #17a2b8;"></div>
                         <span>Cabin Server</span>
                     </div>
                     <div class="gantt-legend-item">
-                        <div class="gantt-legend-color" style="background-color: #f8d7da;"></div>
+                        <div class="gantt-legend-line off" style="background-color: #dc3545;"></div>
                         <span>Off Duty</span>
                     </div>
                     <div class="gantt-legend-item">
-                        <div class="gantt-legend-color" style="background-color: #e2e3e5;"></div>
+                        <div class="gantt-legend-line available" style="background-color: #6c757d; height: 2px;"></div>
                         <span>Available</span>
                     </div>
                 </div>
@@ -401,43 +401,65 @@
             const table = document.getElementById('ganttTable');
             const today = new Date();
             
-            // Generate dates for the next 30 days
+            // Generate dates for the next 31 days (full month view)
             const dates = [];
-            for (let i = 0; i < 30; i++) {
+            for (let i = 0; i < 31; i++) {
                 const date = new Date(today);
                 date.setDate(today.getDate() + i);
                 dates.push(date);
             }
             
             // Create table HTML
-            let tableHTML = '<thead><tr class="gantt-header-row">';
+            let tableHTML = '<thead>';
             
-            // Pilots column header
+            // Month header row
+            tableHTML += '<tr>';
+            tableHTML += '<td class="gantt-pilot-header"></td>';
+            
+            let currentMonth = '';
+            let monthSpan = 0;
+            const monthHeaders = [];
+            
+            dates.forEach((date, index) => {
+                const monthName = date.toLocaleString('default', { month: 'long' }) + ' ' + date.getFullYear();
+                if (monthName !== currentMonth) {
+                    if (currentMonth !== '') {
+                        monthHeaders.push({month: currentMonth, span: monthSpan});
+                    }
+                    currentMonth = monthName;
+                    monthSpan = 1;
+                } else {
+                    monthSpan++;
+                }
+                
+                if (index === dates.length - 1) {
+                    monthHeaders.push({month: currentMonth, span: monthSpan});
+                }
+            });
+            
+            monthHeaders.forEach(header => {
+                tableHTML += `<th class="gantt-month-header" colspan="${header.span}">${header.month}</th>`;
+            });
+            tableHTML += '</tr>';
+            
+            // Date header row
+            tableHTML += '<tr class="gantt-header-row">';
             tableHTML += '<th class="gantt-pilot-header">Crew Members</th>';
             
-            // Date headers
-            let currentMonth = '';
             dates.forEach((date, index) => {
-                const monthName = date.toLocaleString('default', { month: 'short' });
                 const dayNum = date.getDate();
                 const isToday = date.toDateString() === today.toDateString();
-                const isMonthChange = index === 0 || date.getDate() === 1;
+                const isMonthChange = index > 0 && date.getDate() === 1;
                 
                 let headerClass = 'gantt-date-header';
                 if (isMonthChange) {
-                    headerClass += ' gantt-month-change';
+                    headerClass += ' gantt-month-separator';
                 }
                 if (isToday) {
                     headerClass += ' gantt-today';
                 }
                 
-                let headerContent = '';
-                if (isMonthChange) {
-                    headerContent = `<div style="font-weight: 600; font-size: 0.7rem;">${monthName}</div>`;
-                }
-                headerContent += `<div>${dayNum}</div>`;
-                
-                tableHTML += `<th class="${headerClass}">${headerContent}</th>`;
+                tableHTML += `<th class="${headerClass}">${dayNum}</th>`;
             });
             
             tableHTML += '</tr></thead><tbody>';
@@ -448,46 +470,45 @@
                 
                 // Pilot name cell
                 tableHTML += `<td class="gantt-pilot-cell">
-                    <div><strong>${pilot.id}</strong></div>
-                    <div style="font-size: 0.8rem; color: #6c757d;">${pilot.name}</div>
+                    <div><strong>${pilot.id}</strong> ${pilot.name}</div>
                 </td>`;
                 
                 // Schedule cells
-                for (let i = 0; i < 30; i++) {
+                for (let i = 0; i < 31; i++) {
                     const date = dates[i];
                     const isToday = date.toDateString() === today.toDateString();
+                    const isMonthChange = i > 0 && date.getDate() === 1;
                     const status = pilot.schedule && pilot.schedule[i] ? pilot.schedule[i] : '';
                     
                     let cellClass = 'gantt-schedule-cell';
-                    let cellContent = '';
+                    let lineClass = 'gantt-schedule-line';
                     
                     switch (status) {
                         case 'P':
-                            cellClass += ' pilot';
-                            cellContent = 'P';
+                            lineClass += ' pilot';
                             break;
                         case 'S':
-                            cellClass += ' sic';
-                            cellContent = 'S';
+                            lineClass += ' sic';
                             break;
                         case 'H':
-                            cellClass += ' cabin';
-                            cellContent = 'H';
+                            lineClass += ' cabin';
                             break;
                         case 'X':
-                            cellClass += ' off';
-                            cellContent = 'X';
+                            lineClass += ' off';
                             break;
                         default:
-                            cellClass += ' available';
-                            cellContent = '•';
+                            lineClass += ' available';
                     }
                     
                     if (isToday) {
                         cellClass += ' gantt-today';
                     }
+                    if (isMonthChange) {
+                        cellClass += ' gantt-month-separator';
+                    }
                     
-                    tableHTML += `<td class="${cellClass}">${cellContent}</td>`;
+                    const lineHTML = status ? `<div class="${lineClass}"></div>` : '';
+                    tableHTML += `<td class="${cellClass}">${lineHTML}</td>`;
                 }
                 
                 tableHTML += '</tr>';

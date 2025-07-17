@@ -153,23 +153,23 @@ body {
 }
 
 .gantt-pilot-header {
-    min-width: 180px;
-    width: 180px;
-    padding: 12px;
+    min-width: 200px;
+    width: 200px;
+    padding: 8px 12px;
     border-right: 2px solid #dee2e6;
     background-color: #e9ecef;
     font-weight: 600;
-    text-align: center;
+    text-align: left;
     vertical-align: middle;
 }
 
 .gantt-date-header {
-    min-width: 45px;
-    width: 45px;
-    padding: 6px 2px;
+    min-width: 25px;
+    width: 25px;
+    padding: 4px 2px;
     border-right: 1px solid #dee2e6;
     text-align: center;
-    font-size: 0.75rem;
+    font-size: 0.65rem;
     background-color: #f8f9fa;
     vertical-align: middle;
 }
@@ -181,6 +181,7 @@ body {
 }
 
 .gantt-data-row {
+    height: 30px;
     border-bottom: 1px solid #dee2e6;
 }
 
@@ -189,13 +190,14 @@ body {
 }
 
 .gantt-pilot-cell {
-    min-width: 180px;
-    width: 180px;
-    padding: 8px 12px;
+    min-width: 200px;
+    width: 200px;
+    padding: 4px 12px;
     border-right: 2px solid #dee2e6;
     background-color: white;
     font-weight: 500;
     vertical-align: middle;
+    font-size: 0.8rem;
 }
 
 .gantt-data-row:nth-child(even) .gantt-pilot-cell {
@@ -203,44 +205,47 @@ body {
 }
 
 .gantt-schedule-cell {
-    min-width: 45px;
-    width: 45px;
-    height: 35px;
+    min-width: 25px;
+    width: 25px;
+    height: 30px;
     padding: 0;
     border-right: 1px solid #dee2e6;
-    text-align: center;
-    vertical-align: middle;
-    font-size: 0.75rem;
-    font-weight: 600;
     position: relative;
+    vertical-align: middle;
 }
 
-.gantt-schedule-cell.pilot {
-    background-color: #d4edda;
-    color: #155724;
+.gantt-schedule-line {
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    top: 50%;
+    height: 6px;
+    transform: translateY(-50%);
+    border-radius: 3px;
 }
 
-.gantt-schedule-cell.sic {
-    background-color: #fff3cd;
-    color: #856404;
+.gantt-schedule-line.pilot {
+    background-color: #28a745;
 }
 
-.gantt-schedule-cell.cabin {
-    background-color: #d1ecf1;
-    color: #0c5460;
+.gantt-schedule-line.sic {
+    background-color: #ffc107;
 }
 
-.gantt-schedule-cell.off {
-    background-color: #f8d7da;
-    color: #721c24;
+.gantt-schedule-line.cabin {
+    background-color: #17a2b8;
 }
 
-.gantt-schedule-cell.available {
-    background-color: #e2e3e5;
-    color: #6c757d;
+.gantt-schedule-line.off {
+    background-color: #dc3545;
 }
 
-.gantt-schedule-cell:hover {
+.gantt-schedule-line.available {
+    background-color: #6c757d;
+    height: 2px;
+}
+
+.gantt-schedule-cell:hover .gantt-schedule-line {
     opacity: 0.8;
     cursor: pointer;
 }
@@ -261,14 +266,31 @@ body {
 .gantt-legend-item {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 8px;
 }
 
-.gantt-legend-color {
-    width: 20px;
-    height: 20px;
-    border: 1px solid #dee2e6;
+.gantt-legend-line {
+    width: 30px;
+    height: 6px;
     border-radius: 3px;
+}
+
+.gantt-legend-line.available {
+    height: 2px;
+}
+
+/* Month header styling */
+.gantt-month-header {
+    background-color: #6c757d;
+    color: white;
+    font-weight: 600;
+    font-size: 0.8rem;
+    padding: 4px;
+    text-align: center;
+}
+
+.gantt-month-separator {
+    border-left: 2px solid #6c757d;
 }
 
 /* PTO Table Styles */
