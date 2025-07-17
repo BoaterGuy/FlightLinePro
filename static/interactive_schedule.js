@@ -284,21 +284,34 @@ class FlightSchedule {
         this.activeBar = bar;
         const menu = document.getElementById('roleMenu');
         
-        // Use clientX/clientY instead of pageX/pageY for better positioning
+        // Hide any existing menu first
+        menu.style.display = 'none';
+        
+        // Force styling to ensure visibility
+        menu.style.position = 'fixed';
+        menu.style.zIndex = '9999';
+        menu.style.backgroundColor = '#ffffff';
+        menu.style.border = '1px solid #ccc';
+        menu.style.borderRadius = '0.375rem';
+        menu.style.boxShadow = '0 0.5rem 1rem rgba(0,0,0,0.25)';
+        menu.style.minWidth = '140px';
+        menu.style.padding = '4px 0';
+        
+        // Position the menu
         menu.style.left = `${e.clientX}px`;
         menu.style.top = `${e.clientY}px`;
         menu.style.display = 'block';
-        menu.style.position = 'fixed';
-        menu.style.zIndex = '1000';
         
         // Adjust position if menu would go off screen
-        const rect = menu.getBoundingClientRect();
-        if (rect.right > window.innerWidth) {
-            menu.style.left = `${e.clientX - rect.width}px`;
-        }
-        if (rect.bottom > window.innerHeight) {
-            menu.style.top = `${e.clientY - rect.height}px`;
-        }
+        setTimeout(() => {
+            const rect = menu.getBoundingClientRect();
+            if (rect.right > window.innerWidth) {
+                menu.style.left = `${e.clientX - rect.width}px`;
+            }
+            if (rect.bottom > window.innerHeight) {
+                menu.style.top = `${e.clientY - rect.height}px`;
+            }
+        }, 0);
     }
 
     // Set role
