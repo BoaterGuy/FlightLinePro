@@ -516,10 +516,30 @@
                 tableBody.appendChild(row);
             });
             
-            // Update footer counts
+            // Update footer counts with color coding
             for (let day = 0; day < 15; day++) {
-                document.getElementById(`pilotCount-${day}`).textContent = pilotCounts[day];
-                document.getElementById(`serverCount-${day}`).textContent = serverCounts[day];
+                const pilotCell = document.getElementById(`pilotCount-${day}`);
+                const serverCell = document.getElementById(`serverCount-${day}`);
+                
+                pilotCell.textContent = pilotCounts[day];
+                serverCell.textContent = serverCounts[day];
+                
+                // Color code based on staffing levels
+                if (pilotCounts[day] < 2) {
+                    pilotCell.style.backgroundColor = '#dc3545';
+                    pilotCell.style.color = 'white';
+                } else {
+                    pilotCell.style.backgroundColor = '#28a745';
+                    pilotCell.style.color = 'white';
+                }
+                
+                if (serverCounts[day] < 1) {
+                    serverCell.style.backgroundColor = '#dc3545';
+                    serverCell.style.color = 'white';
+                } else {
+                    serverCell.style.backgroundColor = '#28a745';
+                    serverCell.style.color = 'white';
+                }
             }
         }
         

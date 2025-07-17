@@ -522,15 +522,26 @@ body {
 }
 
 #scheduleTable tfoot td {
-    background-color: #343a40;
-    color: #ffffff;
     font-weight: 700;
     border-top: 2px solid #adb5bd;
+    transition: background-color 0.3s ease;
 }
 
 #scheduleTable tfoot td:first-child {
     text-align: left;
     background-color: #495057;
+    color: #ffffff;
+}
+
+/* Staffing level indicators */
+#scheduleTable tfoot .staffing-adequate {
+    background-color: #28a745;
+    color: white;
+}
+
+#scheduleTable tfoot .staffing-insufficient {
+    background-color: #dc3545;
+    color: white;
 }
 
 /* Responsive adjustments for schedule table */
