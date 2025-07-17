@@ -474,71 +474,7 @@ body {
     animation: fadeIn 0.5s ease-in-out;
 }
 
-/* Flight Schedule Table Styling */
-#scheduleTable {
-    font-family: 'JetBrains Mono', 'Consolas', 'Arial', monospace;
-    border-collapse: collapse;
-    width: 100%;
-    margin: 0;
-    background-color: #ffffff;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    border: 1px solid #dee2e6;
-}
-
-#scheduleTable th,
-#scheduleTable td {
-    border: 1px solid #dee2e6;
-    text-align: center;
-    padding: 8px 12px;
-    font-size: 0.9rem;
-}
-
-#scheduleTable thead th {
-    background-color: #e9ecef;
-    color: #495057;
-    font-weight: 700;
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    border-bottom: 2px solid #adb5bd;
-    text-align: center;
-}
-
-#scheduleTable thead th:first-child {
-    text-align: left;
-}
-
-#scheduleTable tbody tr:nth-child(odd) {
-    background-color: #f8f9fa;
-}
-
-#scheduleTable tbody tr:nth-child(even) {
-    background-color: #ffffff;
-}
-
-#scheduleTable tbody tr:hover {
-    background-color: #e7f3ff;
-}
-
-#scheduleTable tbody td:first-child {
-    text-align: left;
-    font-weight: 600;
-    background-color: #f1f3f4;
-    border-right: 2px solid #dee2e6;
-}
-
-#scheduleTable tfoot td {
-    font-weight: 700;
-    border-top: 2px solid #adb5bd;
-    transition: background-color 0.3s ease;
-    text-align: center;
-}
-
-#scheduleTable tfoot td:first-child {
-    text-align: left;
-    background-color: #495057;
-    color: #ffffff;
-}
+/* Flight Schedule Table Styling - This is overridden by the main schedule table styles above */
 
 /* Staffing level indicators */
 #scheduleTable tfoot .staffing-adequate {
@@ -554,16 +490,18 @@ body {
 /* Enhanced Interactive Schedule Styling */
 .scroll-container { 
     overflow-x: auto; 
-    border: 1px solid #ccc; 
+    border: 3px solid #000; 
     border-radius: 0.375rem;
     max-height: 600px;
     overflow-y: auto;
+    background-color: #fff;
 }
 
 #scheduleTable { 
     border-collapse: collapse; 
     min-width: 1800px; 
     margin: 0;
+    border: 3px solid #000;
 }
 
 #scheduleTable th, 
@@ -574,6 +512,7 @@ body {
     position: relative; 
     width: 40px; 
     font-size: 0.875rem;
+    vertical-align: middle;
 }
 
 #scheduleTable th:first-child,
@@ -583,6 +522,8 @@ body {
     left: 0;
     background-color: #f8f9fa;
     z-index: 10;
+    text-align: left;
+    padding-left: 8px;
 }
 
 #scheduleTable thead th {
@@ -591,10 +532,50 @@ body {
     position: sticky;
     top: 0;
     z-index: 20;
+    text-align: center;
+    font-weight: bold;
 }
 
 #scheduleTable thead th:first-child {
     z-index: 30;
+}
+
+/* Month header row styling */
+#scheduleTable thead tr:first-child th {
+    background-color: #495057;
+    color: white;
+    font-weight: bold;
+    font-size: 1rem;
+    height: 50px;
+    text-align: center;
+    border: 2px solid #000;
+}
+
+/* Day header row styling */
+#scheduleTable thead tr:nth-child(2) th {
+    background-color: #6c757d;
+    color: white;
+    font-weight: bold;
+    font-size: 0.8rem;
+    height: 45px;
+    text-align: center;
+    padding: 4px 2px;
+    border: 1px solid #000;
+}
+
+/* Pilot name cells */
+#scheduleTable tbody td:first-child {
+    background-color: #e9ecef;
+    font-weight: bold;
+    text-align: left;
+    padding-left: 8px;
+    border-right: 2px solid #000;
+}
+
+/* Schedule data cells */
+#scheduleTable tbody td:not(:first-child) {
+    border: 1px solid #dee2e6;
+    background-color: #fff;
 }
 
 /* Interactive Bar Styling */
