@@ -541,28 +541,59 @@
 
         /* Role Colors */
         .bar[data-role="P"] {
-            background: linear-gradient(135deg, #4a90e2 0%, #2c5aa0 50%, #1e3a8a 100%);
+            background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #1d4ed8 100%);
         }
         .bar[data-role="S"] {
-            background: linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%);
+            background: linear-gradient(135deg, #87ceeb 0%, #4682b4 50%, #5f9ea0 100%);
+            border: 2px solid #2c3e50;
         }
         .bar[data-role="H"] {
-            background: linear-gradient(135deg, #10b981 0%, #059669 50%, #047857 100%);
+            background: linear-gradient(135deg, #f39c12 0%, #e67e22 50%, #d35400 100%);
         }
         .bar[data-role="X"] {
-            background: linear-gradient(135deg, #ef4444 0%, #dc2626 50%, #b91c1c 100%);
+            background: linear-gradient(135deg, #95a5a6 0%, #7f8c8d 50%, #6c7b7f 100%);
         }
         .bar[data-role="V"] {
-            background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 50%, #6d28d9 100%);
+            background: linear-gradient(135deg, #f1c40f 0%, #f39c12 50%, #e67e22 100%);
+            position: relative;
+        }
+        .bar[data-role="V"]::before {
+            content: '🌴';
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 0.8em;
+            z-index: 1;
         }
         .bar[data-role="T"] {
-            background: linear-gradient(135deg, #06b6d4 0%, #0891b2 50%, #0e7490 100%);
+            background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 50%, #7d3c98 100%);
         }
         .bar[data-role="R"] {
-            background: linear-gradient(135deg, #84cc16 0%, #65a30d 50%, #4d7c0f 100%);
+            background: linear-gradient(135deg, #663399 0%, #4b0082 50%, #36013f 100%);
+            position: relative;
+        }
+        .bar[data-role="R"]::before {
+            content: '🏫';
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 0.8em;
+            z-index: 1;
         }
         .bar[data-role="I"] {
-            background: linear-gradient(135deg, #f97316 0%, #ea580c 50%, #c2410c 100%);
+            background: linear-gradient(135deg, #27ae60 0%, #1e8449 50%, #148a55 100%);
+            position: relative;
+        }
+        .bar[data-role="I"]::before {
+            content: '💰';
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 0.8em;
+            z-index: 1;
         }
 
         /* Resize Handles */
@@ -896,7 +927,7 @@
                 <div class="legend-title">Role Legend:</div>
                 <div class="legend-items">
                     <span class="legend-item" data-role="P">
-                        <span class="legend-color" style="background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);"></span>
+                        <span class="legend-color" style="background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #1d4ed8 100%);"></span>
                         P - PIC
                     </span>
                     <span class="legend-item" data-role="S">
@@ -912,7 +943,7 @@
                         X - Off
                     </span>
                     <span class="legend-item" data-role="V">
-                        <span class="legend-color" style="background: linear-gradient(135deg, #f1c40f 0%, #f39c12 100%); position: relative;">
+                        <span class="legend-color" style="background: linear-gradient(135deg, #f1c40f 0%, #f39c12 50%, #e67e22 100%); position: relative;">
                             <span style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 0.7em;">🌴</span>
                         </span>
                         V - Vacation
@@ -1035,6 +1066,6 @@
 
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="interactive_schedule.js?v=20250718-150000"></script>
+    <script src="interactive_schedule.js?v=20250718-150500"></script>
 </body>
 </html>
