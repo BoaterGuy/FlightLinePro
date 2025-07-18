@@ -28,7 +28,7 @@ def calendar():
     """Serve the calendar view"""
     return send_from_directory('static/calendar', 'index.html')
 
-@app.route('/debug_context_menu.html')
+@app.route('/debug-context-menu')
 def debug_context_menu():
     return send_from_directory('.', 'debug_context_menu.html')
 
