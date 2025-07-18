@@ -385,8 +385,7 @@ function renderSchedule() {
             tdRow.dataset.day = day;
             
             // Add weekend styling
-            const date = new Date(scheduleStartDate);
-            date.setDate(date.getDate() + day);
+            const date = new Date(scheduleStartDate.getTime() + (day * 24 * 60 * 60 * 1000));
             const dayOfWeek = date.getDay();
             if (dayOfWeek === 0 || dayOfWeek === 6) {
                 tdRow.classList.add('weekend');
@@ -1573,8 +1572,7 @@ function regenerateScheduleTable() {
     
     // Generate headers and track month groups
     for (let i = 0; i < visibleDays; i++) {
-        const date = new Date(scheduleStartDate);
-        date.setDate(date.getDate() + i);
+        const date = new Date(scheduleStartDate.getTime() + (i * 24 * 60 * 60 * 1000));
         
         const monthKey = date.toLocaleDateString('en-US', {month: 'long', year: 'numeric'});
         
