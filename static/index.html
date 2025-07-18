@@ -589,6 +589,24 @@
         .context-menu .menu-item:hover {
             background: rgba(255, 255, 255, 0.1);
         }
+        
+        .context-menu .menu-separator {
+            height: 1px;
+            background-color: rgba(255, 255, 255, 0.2);
+            margin: 5px 0;
+        }
+        
+        .context-menu .menu-item[data-action="copy"] {
+            color: #10b981;
+        }
+        
+        .context-menu .menu-item[data-action="paste"] {
+            color: #f59e0b;
+        }
+        
+        .context-menu .menu-item[data-action="clear"] {
+            color: #ef4444;
+        }
 
 
 
@@ -895,10 +913,18 @@
             <div class="menu-item" data-role="R">Recurrent (R)</div>
             <div class="menu-item" data-role="I">Incentive (I)</div>
         </div>
+        
+        <!-- Row Context Menu for copy/paste -->
+        <div id="rowContextMenu" class="context-menu">
+            <div class="menu-item" data-action="copy">Copy Schedule</div>
+            <div class="menu-item" data-action="paste" id="pasteOption" style="display: none;">Paste Schedule</div>
+            <div class="menu-separator"></div>
+            <div class="menu-item" data-action="clear">Clear All Assignments</div>
+        </div>
     </div>
 
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="interactive_schedule.js?v=20250718-133500"></script>
+    <script src="interactive_schedule.js?v=20250718-134000"></script>
 </body>
 </html>

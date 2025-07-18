@@ -21,6 +21,7 @@ let dragStartX = 0;
 let dragStartLeft = 0;
 let dragStartWidth = 0;
 let resizeMode = '';
+let copiedSchedule = null;
 
 // Sample data
 const sampleData = [
@@ -293,6 +294,14 @@ function renderSchedule() {
         tdName.style.width = '120px';
         tdName.style.minWidth = '120px';
         tdName.style.maxWidth = '120px';
+        tdName.style.cursor = 'pointer';
+        
+        // Add right-click context menu for pilot name
+        tdName.addEventListener('contextmenu', function(e) {
+            e.preventDefault();
+            showRowContextMenu(e, pilot);
+        });
+        
         tr.appendChild(tdName);
         
         // Schedule cells with month grouping
@@ -374,6 +383,7 @@ function renderSchedule() {
     
     // Re-setup context menu listeners after bars are created
     setupContextMenuListeners();
+    setupRowContextMenuListeners();
 }
 
 // Global event handlers
@@ -464,12 +474,14 @@ document.addEventListener('DOMContentLoaded', function() {
     document.addEventListener('click', function(e) {
         if (!e.target.closest('.context-menu')) {
             document.getElementById('contextMenu').style.display = 'none';
+            document.getElementById('rowContextMenu').style.display = 'none';
         }
     });
     
     document.addEventListener('touchstart', function(e) {
         if (!e.target.closest('.context-menu')) {
             document.getElementById('contextMenu').style.display = 'none';
+            document.getElementById('rowContextMenu').style.display = 'none';
         }
     });
 
@@ -488,6 +500,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Context menu item listeners will be set up after DOM is ready
     setupContextMenuListeners();
+    setupRowContextMenuListeners();
     
     // Initialize view window and zoom
     updateZoomDisplay();
@@ -598,6 +611,99 @@ function setRole(role) {
         console.log('No activeBar set');
     }
     document.getElementById('contextMenu').style.display = 'none';
+}
+
+// Show row context menu for copy/paste operations
+function showRowContextMenu(e, pilot) {
+    const menu = document.getElementById('rowContextMenu');
+    const pasteOption = document.getElementById('pasteOption');
+    
+    // Show/hide paste option based on whether we have copied schedule
+    if (copiedSchedule) {
+        pasteOption.style.display = 'block';
+    } else {
+        pasteOption.style.display = 'none';
+    }
+    
+    // Position the menu and ensure it stays within viewport
+    let menuX = e.pageX;
+    let menuY = e.pageY;
+    
+    // Show menu temporarily to get its dimensions
+    menu.style.display = 'block';
+    menu.style.visibility = 'hidden';
+    const menuRect = menu.getBoundingClientRect();
+    
+    // Adjust horizontal position if menu goes off-screen
+    if (menuX + menuRect.width > window.innerWidth) {
+        menuX = window.innerWidth - menuRect.width - 10;
+    }
+    
+    // Adjust vertical position if menu goes off-screen
+    if (menuY + menuRect.height > window.innerHeight) {
+        menuY = window.innerHeight - menuRect.height - 10;
+    }
+    
+    // Ensure menu doesn't go above viewport
+    if (menuY < 0) {
+        menuY = 10;
+    }
+    
+    menu.style.left = `${menuX}px`;
+    menu.style.top = `${menuY}px`;
+    menu.style.visibility = 'visible';
+    
+    // Store the pilot for the menu actions
+    menu.dataset.targetPilot = pilot.name;
+}
+
+// Handle row context menu actions
+function handleRowAction(action, targetPilotName) {
+    const pilot = pilots.find(p => p.name === targetPilotName);
+    if (!pilot) return;
+    
+    switch (action) {
+        case 'copy':
+            copiedSchedule = JSON.parse(JSON.stringify(pilot.blocks)); // Deep copy
+            console.log('Copied schedule from', pilot.name, ':', copiedSchedule);
+            break;
+            
+        case 'paste':
+            if (copiedSchedule) {
+                pilot.blocks = JSON.parse(JSON.stringify(copiedSchedule)); // Deep copy
+                console.log('Pasted schedule to', pilot.name, ':', pilot.blocks);
+                renderSchedule();
+            }
+            break;
+            
+        case 'clear':
+            pilot.blocks = [];
+            console.log('Cleared schedule for', pilot.name);
+            renderSchedule();
+            break;
+    }
+    
+    // Hide menu
+    document.getElementById('rowContextMenu').style.display = 'none';
+}
+
+// Setup row context menu listeners
+function setupRowContextMenuListeners() {
+    // Remove existing listeners first
+    document.querySelectorAll('#rowContextMenu .menu-item').forEach(item => {
+        item.replaceWith(item.cloneNode(true));
+    });
+    
+    // Add fresh listeners
+    document.querySelectorAll('#rowContextMenu .menu-item').forEach(item => {
+        item.addEventListener('click', function() {
+            const action = this.dataset.action;
+            const targetPilotName = document.getElementById('rowContextMenu').dataset.targetPilot;
+            if (action && targetPilotName) {
+                handleRowAction(action, targetPilotName);
+            }
+        });
+    });
 }
 
 
