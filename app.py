@@ -55,6 +55,19 @@ def serve_script():
     response.headers['Last-Modified'] = datetime.now().strftime('%a, %d %b %Y %H:%M:%S GMT')
     return response
 
+@app.route('/interactive_schedule.js')
+def serve_interactive_script():
+    """Serve the interactive_schedule.js file with cache busting"""
+    with open('static/interactive_schedule.js', 'r') as f:
+        content = f.read()
+    response = make_response(content)
+    response.headers['Content-Type'] = 'application/javascript'
+    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    response.headers['Pragma'] = 'no-cache'
+    response.headers['Expires'] = '0'
+    response.headers['Last-Modified'] = datetime.now().strftime('%a, %d %b %Y %H:%M:%S GMT')
+    return response
+
 @app.route('/static/calendar/<path:filename>')
 def serve_calendar_static(filename):
     """Serve calendar static files"""
