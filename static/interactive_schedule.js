@@ -160,9 +160,34 @@ function addBarEventListeners(bar) {
         activeBar = this;
         console.log('Context menu opened for bar:', this.dataset.pilot, 'Block:', this.dataset.blockIndex);
         const menu = document.getElementById('contextMenu');
-        menu.style.left = `${e.pageX}px`;
-        menu.style.top = `${e.pageY}px`;
+        
+        // Position the menu and ensure it stays within viewport
+        let menuX = e.pageX;
+        let menuY = e.pageY;
+        
+        // Show menu temporarily to get its dimensions
         menu.style.display = 'block';
+        menu.style.visibility = 'hidden';
+        const menuRect = menu.getBoundingClientRect();
+        
+        // Adjust horizontal position if menu goes off-screen
+        if (menuX + menuRect.width > window.innerWidth) {
+            menuX = window.innerWidth - menuRect.width - 10;
+        }
+        
+        // Adjust vertical position if menu goes off-screen
+        if (menuY + menuRect.height > window.innerHeight) {
+            menuY = window.innerHeight - menuRect.height - 10;
+        }
+        
+        // Ensure menu doesn't go above viewport
+        if (menuY < 0) {
+            menuY = 10;
+        }
+        
+        menu.style.left = `${menuX}px`;
+        menu.style.top = `${menuY}px`;
+        menu.style.visibility = 'visible';
     });
 
     // Touch events with long press support
@@ -184,9 +209,34 @@ function addBarEventListeners(bar) {
             if (!isDragging) {
                 activeBar = this;
                 const menu = document.getElementById('contextMenu');
-                menu.style.left = `${coords.x}px`;
-                menu.style.top = `${coords.y}px`;
+                
+                // Position the menu and ensure it stays within viewport
+                let menuX = coords.x;
+                let menuY = coords.y;
+                
+                // Show menu temporarily to get its dimensions
                 menu.style.display = 'block';
+                menu.style.visibility = 'hidden';
+                const menuRect = menu.getBoundingClientRect();
+                
+                // Adjust horizontal position if menu goes off-screen
+                if (menuX + menuRect.width > window.innerWidth) {
+                    menuX = window.innerWidth - menuRect.width - 10;
+                }
+                
+                // Adjust vertical position if menu goes off-screen
+                if (menuY + menuRect.height > window.innerHeight) {
+                    menuY = window.innerHeight - menuRect.height - 10;
+                }
+                
+                // Ensure menu doesn't go above viewport
+                if (menuY < 0) {
+                    menuY = 10;
+                }
+                
+                menu.style.left = `${menuX}px`;
+                menu.style.top = `${menuY}px`;
+                menu.style.visibility = 'visible';
             }
         }, 500); // 500ms long press
         
@@ -516,12 +566,17 @@ function setRole(role) {
             console.log('Found pilot and block, updating from', pilot.blocks[blockIndex].role, 'to', role);
             pilot.blocks[blockIndex].role = role;
             
-            // Update the bar visually
+            // Update the bar visually immediately
             activeBar.dataset.role = role;
             if (parseInt(activeBar.style.width) >= 60) {
                 activeBar.textContent = role;
             }
             updateTooltip(activeBar);
+            
+            // Force a re-render to ensure everything updates
+            setTimeout(() => {
+                renderSchedule();
+            }, 100);
         } else {
             console.log('Could not find pilot or block');
         }
