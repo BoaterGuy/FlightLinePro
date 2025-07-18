@@ -53,7 +53,7 @@ let copiedSchedule = null;
 let copiedBlock = null;
 
 // Overlap detection and conflict resolution
-function checkSameRowOverlap(pilotId, startDay, endDay, newRole) {
+function checkSameRowOverlap(pilotId, startDay, endDay, newRole, excludeBlockIndex = -1) {
     const pilot = pilots.find(p => p.id === pilotId);
     if (!pilot) return { conflict: false, overwrites: [] };
     
@@ -61,7 +61,10 @@ function checkSameRowOverlap(pilotId, startDay, endDay, newRole) {
     const overwrites = [];
     const workingRoles = ['P', 'S', 'I', 'T', 'R'];
     
-    pilot.blocks.forEach(block => {
+    pilot.blocks.forEach((block, index) => {
+        // Skip the block we're currently moving
+        if (index === excludeBlockIndex) return;
+        
         const blockEnd = block.start + block.length;
         
         // Check if blocks overlap
@@ -103,7 +106,7 @@ function checkSameRowOverlap(pilotId, startDay, endDay, newRole) {
 }
 
 function checkSameColumnOverlap(dayIndex) {
-    const pilotCounts = { P: 0, S: 0, I: 0, T: 0, R: 0 };
+    const pilotCounts = { P: 0, S: 0, H: 0, I: 0, T: 0, R: 0 };
     
     pilots.forEach(pilot => {
         pilot.blocks.forEach(block => {
@@ -579,11 +582,60 @@ function renderSchedule() {
         tbody.appendChild(tr);
     });
     
+    // Add column counter row at the bottom
+    const counterRow = document.createElement('tr');
+    counterRow.className = 'counter-row';
+    counterRow.style.backgroundColor = '#f8f9fa';
+    counterRow.style.borderTop = '2px solid #2c3e50';
+    counterRow.style.fontWeight = 'bold';
+    counterRow.style.fontSize = '0.8em';
+    
+    // Counter label cell
+    const counterLabelCell = document.createElement('td');
+    counterLabelCell.textContent = 'P+S/H Count';
+    counterLabelCell.style.textAlign = 'center';
+    counterLabelCell.style.padding = '8px';
+    counterLabelCell.style.color = '#2c3e50';
+    counterRow.appendChild(counterLabelCell);
+    
+    // Counter cells for each day
+    for (let day = 0; day < visibleDays; day++) {
+        const counterCell = document.createElement('td');
+        counterCell.style.width = `${pxPerDay}px`;
+        counterCell.style.textAlign = 'center';
+        counterCell.style.padding = '4px';
+        counterCell.style.fontSize = '0.75em';
+        counterCell.style.color = '#2c3e50';
+        
+        // Count pilots for this day
+        const columnCheck = checkSameColumnOverlap(day);
+        const pilotCount = columnCheck.breakdown.P + columnCheck.breakdown.S;
+        const cabinCount = columnCheck.breakdown.H;
+        
+        counterCell.textContent = `${pilotCount}/${cabinCount}`;
+        
+        // Color code based on capacity
+        if (columnCheck.overCapacity) {
+            counterCell.style.backgroundColor = '#ffebee';
+            counterCell.style.color = '#f44336';
+            counterCell.style.fontWeight = 'bold';
+        } else if (pilotCount === columnCheck.maxCount) {
+            counterCell.style.backgroundColor = '#fff3e0';
+            counterCell.style.color = '#ff9800';
+        } else if (pilotCount > 0) {
+            counterCell.style.backgroundColor = '#e8f5e8';
+            counterCell.style.color = '#4caf50';
+        }
+        
+        counterRow.appendChild(counterCell);
+    }
+    
+    tbody.appendChild(counterRow);
+    
     // Update tooltips
     document.querySelectorAll('.bar').forEach(updateTooltip);
     
     // Update dashboard stats and tables
-
     updatePerformanceTable();
     updatePTOTable();
     
@@ -1300,8 +1352,8 @@ function updateBlockPosition(bar) {
         
         console.log('Updating block position for', pilotName, 'from day', pilot.blocks[blockIndex].start, 'to day', newStartDay);
         
-        // Check for same-row overlaps
-        const overlapCheck = checkSameRowOverlap(pilot.id, newStartDay, newEndDay, newRole);
+        // Check for same-row overlaps (exclude the current block we're moving)
+        const overlapCheck = checkSameRowOverlap(pilot.id, newStartDay, newEndDay, newRole, blockIndex);
         
         if (overlapCheck.conflict) {
             // Hard conflict - block the move
