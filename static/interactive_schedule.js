@@ -1503,7 +1503,19 @@ function zoomIn() {
         zoomLevel += 25;
         pxPerDay = Math.round(40 * (zoomLevel / 100));
         updateZoomDisplay();
-        expandViewToFitWindow();
+        
+        // Calculate how many days we can fit at this zoom level
+        const container = document.querySelector('.table-container');
+        const containerWidth = container ? container.clientWidth - 40 : window.innerWidth - 160;
+        const maxDaysAtCurrentZoom = Math.floor((containerWidth - 120) / pxPerDay);
+        
+        // Get current view limit
+        const viewConfigs = getViewConfigs();
+        const currentConfig = viewConfigs[currentViewWindow];
+        
+        // Set visible days to fill the screen
+        visibleDays = Math.min(maxDaysAtCurrentZoom, currentConfig.days);
+        
         regenerateScheduleTable();
         renderSchedule();
     }
@@ -1514,7 +1526,19 @@ function zoomOut() {
         zoomLevel -= 25;
         pxPerDay = Math.round(40 * (zoomLevel / 100));
         updateZoomDisplay();
-        expandViewToFitWindow();
+        
+        // Calculate how many days we can fit at this zoom level
+        const container = document.querySelector('.table-container');
+        const containerWidth = container ? container.clientWidth - 40 : window.innerWidth - 160;
+        const maxDaysAtCurrentZoom = Math.floor((containerWidth - 120) / pxPerDay);
+        
+        // Get current view limit
+        const viewConfigs = getViewConfigs();
+        const currentConfig = viewConfigs[currentViewWindow];
+        
+        // Set visible days to fill the screen
+        visibleDays = Math.min(maxDaysAtCurrentZoom, currentConfig.days);
+        
         regenerateScheduleTable();
         renderSchedule();
     }
@@ -1670,18 +1694,18 @@ function expandViewToFitWindow() {
     const container = document.querySelector('.table-container');
     const containerWidth = container ? container.clientWidth - 40 : window.innerWidth - 160; // Account for padding
     
-    // Calculate how many days can fit at current zoom level
+    // Calculate how many days can fit at current zoom level to fill the container
     const maxDaysAtCurrentZoom = Math.floor((containerWidth - 120) / pxPerDay);
     
     // Get the current view configuration
     const viewConfigs = getViewConfigs();
     const currentConfig = viewConfigs[currentViewWindow];
     
-    // Expand visible days to fit window while respecting the current view limit
+    // Always try to fit as many days as possible up to the view limit
     const newVisibleDays = Math.min(maxDaysAtCurrentZoom, currentConfig.days);
     
-    // Only update if we can show more days than currently visible
-    if (newVisibleDays > visibleDays) {
+    // Update visible days to maximize screen usage
+    if (newVisibleDays > 0) {
         visibleDays = newVisibleDays;
     }
 }
