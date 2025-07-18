@@ -1,7 +1,8 @@
 import os
 import json
 import logging
-from flask import Flask, render_template, send_from_directory, jsonify
+from flask import Flask, render_template, send_from_directory, jsonify, make_response
+from datetime import datetime
 
 # Configure logging
 logging.basicConfig(level=logging.DEBUG)
@@ -72,6 +73,25 @@ def interactive_new():
 def modern_schedule():
     """Modern design preview"""
     return send_from_directory('.', 'modern_schedule.html')
+
+@app.route('/fresh')
+def fresh_schedule():
+    """Fresh cache-busted modern schedule"""
+    response = make_response(send_from_directory('.', 'modern_schedule.html'))
+    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    response.headers['Pragma'] = 'no-cache'
+    response.headers['Expires'] = '0'
+    response.headers['Last-Modified'] = datetime.now().strftime('%a, %d %b %Y %H:%M:%S GMT')
+    return response
+
+@app.route('/test_cache.html')
+def test_cache():
+    """Test cache with red page"""
+    response = make_response(send_from_directory('.', 'test_cache.html'))
+    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    response.headers['Pragma'] = 'no-cache'
+    response.headers['Expires'] = '0'
+    return response
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
