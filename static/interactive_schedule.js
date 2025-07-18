@@ -328,6 +328,8 @@ function renderSchedule() {
             bar.style.left = `${block.start * pxPerDay}px`;
             bar.style.width = `${block.length * pxPerDay}px`;
             
+            console.log('Creating bar for pilot:', pilot.name, 'blockIndex:', blockIndex, 'role:', block.role);
+            
             // Add zoom-based thickness class
             if (zoomLevel <= 40) {
                 bar.classList.add('zoom-tiny');
@@ -562,7 +564,11 @@ function setRole(role) {
         
         // Find the pilot and update the specific block
         const pilot = pilots.find(p => p.name === pilotName);
-        if (pilot && pilot.blocks[blockIndex]) {
+        console.log('Found pilot:', pilot);
+        console.log('All pilots:', pilots);
+        console.log('Looking for blockIndex:', blockIndex, 'in blocks:', pilot?.blocks);
+        
+        if (pilot && pilot.blocks && pilot.blocks[blockIndex]) {
             console.log('Found pilot and block, updating from', pilot.blocks[blockIndex].role, 'to', role);
             pilot.blocks[blockIndex].role = role;
             
@@ -573,12 +579,18 @@ function setRole(role) {
             }
             updateTooltip(activeBar);
             
+            console.log('Updated pilot data:', pilot);
+            
             // Force a re-render to ensure everything updates
             setTimeout(() => {
+                console.log('Re-rendering schedule...');
                 renderSchedule();
             }, 100);
         } else {
             console.log('Could not find pilot or block');
+            console.log('Pilot exists:', !!pilot);
+            console.log('Pilot blocks exist:', !!(pilot && pilot.blocks));
+            console.log('Block index valid:', !!(pilot && pilot.blocks && pilot.blocks[blockIndex]));
         }
         
         activeBar = null;
