@@ -207,11 +207,6 @@ function addBarEventListeners(bar) {
         menu.style.visibility = 'visible';
         
         console.log('Menu positioned at:', menuX, menuY);
-        
-        // Force refresh context menu listeners to ensure they work
-        setTimeout(() => {
-            setupContextMenuListeners();
-        }, 50);
     });
 
     // Touch events with long press support
@@ -416,6 +411,7 @@ function renderSchedule() {
     updatePTOTable();
     
     // Re-setup context menu listeners after bars are created
+    console.log('Setting up context menu listeners after render');
     setupContextMenuListeners();
     setupRowContextMenuListeners();
 }
@@ -585,14 +581,18 @@ function loadScheduleData() {
 
 function setupContextMenuListeners() {
     console.log('=== Setting up context menu listeners ===');
+    const menuItems = document.querySelectorAll('#contextMenu .menu-item');
+    console.log('Found menu items:', menuItems.length);
     
     // Remove existing listeners first
-    document.querySelectorAll('#contextMenu .menu-item').forEach(item => {
-        item.replaceWith(item.cloneNode(true));
+    menuItems.forEach(item => {
+        const newItem = item.cloneNode(true);
+        item.parentNode.replaceChild(newItem, item);
     });
     
-    // Add fresh listeners
-    document.querySelectorAll('#contextMenu .menu-item').forEach(item => {
+    // Add fresh listeners to the new items
+    const newMenuItems = document.querySelectorAll('#contextMenu .menu-item');
+    newMenuItems.forEach(item => {
         console.log('Adding listener to menu item:', item.textContent, 'role:', item.dataset.role, 'action:', item.dataset.action);
         
         item.addEventListener('click', function(e) {
@@ -605,6 +605,7 @@ function setupContextMenuListeners() {
             console.log('=== MENU ITEM CLICKED ===');
             console.log('Menu item clicked - role:', role, 'action:', action);
             console.log('Element:', this);
+            console.log('Text content:', this.textContent);
             console.log('All datasets:', this.dataset);
             
             if (role) {
@@ -620,7 +621,7 @@ function setupContextMenuListeners() {
         });
     });
     
-    console.log('Context menu listeners setup complete');
+    console.log('Context menu listeners setup complete on', newMenuItems.length, 'items');
 }
 
 function setRole(role) {
