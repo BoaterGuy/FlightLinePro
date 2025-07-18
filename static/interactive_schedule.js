@@ -1503,6 +1503,7 @@ function zoomIn() {
         zoomLevel += 25;
         pxPerDay = Math.round(40 * (zoomLevel / 100));
         updateZoomDisplay();
+        expandViewToFitWindow();
         regenerateScheduleTable();
         renderSchedule();
     }
@@ -1513,6 +1514,7 @@ function zoomOut() {
         zoomLevel -= 25;
         pxPerDay = Math.round(40 * (zoomLevel / 100));
         updateZoomDisplay();
+        expandViewToFitWindow();
         regenerateScheduleTable();
         renderSchedule();
     }
@@ -1663,28 +1665,25 @@ function regenerateScheduleTable() {
     thead.appendChild(dayHeaderRow);
 }
 
-function autoFitToWindow() {
+function expandViewToFitWindow() {
     // Calculate available container width
     const container = document.querySelector('.table-container');
     const containerWidth = container ? container.clientWidth - 40 : window.innerWidth - 160; // Account for padding
     
-    // Calculate required width at current zoom
-    const requiredWidth = visibleDays * 40 + 120; // Base width calculation
+    // Calculate how many days can fit at current zoom level
+    const maxDaysAtCurrentZoom = Math.floor((containerWidth - 120) / pxPerDay);
     
-    // Calculate optimal zoom level to fit
-    const optimalZoom = Math.floor((containerWidth - 120) / visibleDays / 40 * 100);
+    // Get the current view configuration
+    const viewConfigs = getViewConfigs();
+    const currentConfig = viewConfigs[currentViewWindow];
     
-    // Set zoom level with bounds
-    zoomLevel = Math.max(25, Math.min(200, optimalZoom));
-    pxPerDay = Math.round(40 * (zoomLevel / 100));
+    // Expand visible days to fit window while respecting the current view limit
+    const newVisibleDays = Math.min(maxDaysAtCurrentZoom, currentConfig.days);
     
-    // Ensure minimum readable size
-    if (pxPerDay < 20) {
-        pxPerDay = 20;
-        zoomLevel = 50;
+    // Only update if we can show more days than currently visible
+    if (newVisibleDays > visibleDays) {
+        visibleDays = newVisibleDays;
     }
-    
-    updateZoomDisplay();
 }
 
 function extendScheduleData() {
