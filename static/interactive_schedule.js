@@ -689,51 +689,57 @@ function setupEmptyCellContextMenuListeners() {
 }
 
 function setRole(role) {
-    console.log('setRole called with role:', role);
-    console.log('activeBar:', activeBar);
+    const currentActiveBar = contextMenuTarget || activeBar;
     
-    if (activeBar) {
-        const pilotName = activeBar.dataset.pilot;
-        const blockIndex = parseInt(activeBar.dataset.blockIndex);
-        
-        console.log('Pilot:', pilotName, 'Block Index:', blockIndex);
-        
-        // Find the pilot and update the specific block
-        const pilot = pilots.find(p => p.name === pilotName);
-        console.log('Found pilot:', pilot);
-        console.log('All pilots:', pilots);
-        console.log('Looking for blockIndex:', blockIndex, 'in blocks:', pilot?.blocks);
-        
-        if (pilot && pilot.blocks && pilot.blocks[blockIndex]) {
-            console.log('Found pilot and block, updating from', pilot.blocks[blockIndex].role, 'to', role);
-            pilot.blocks[blockIndex].role = role;
-            
-            // Update the bar visually immediately
-            activeBar.dataset.role = role;
-            if (parseInt(activeBar.style.width) >= 60) {
-                activeBar.textContent = role;
-            }
-            updateTooltip(activeBar);
-            
-            console.log('Updated pilot data:', pilot);
-            
-            // Force a re-render to ensure everything updates
-            setTimeout(() => {
-                console.log('Re-rendering schedule...');
-                renderSchedule();
-            }, 100);
-        } else {
-            console.log('Could not find pilot or block');
-            console.log('Pilot exists:', !!pilot);
-            console.log('Pilot blocks exist:', !!(pilot && pilot.blocks));
-            console.log('Block index valid:', !!(pilot && pilot.blocks && pilot.blocks[blockIndex]));
-        }
-        
-        activeBar = null;
-    } else {
-        console.log('No activeBar set');
+    console.log('=== SETTING ROLE ===');
+    console.log('Role:', role);
+    console.log('activeBar:', activeBar);
+    console.log('contextMenuTarget:', contextMenuTarget);
+    console.log('currentActiveBar:', currentActiveBar);
+    
+    if (!currentActiveBar) {
+        console.log('No activeBar or contextMenuTarget for role change');
+        return;
     }
+    
+    const pilotName = currentActiveBar.dataset.pilot;
+    const blockIndex = parseInt(currentActiveBar.dataset.blockIndex);
+    
+    console.log('Pilot:', pilotName, 'Block Index:', blockIndex);
+    
+    // Find the pilot and update the specific block
+    const pilot = pilots.find(p => p.name === pilotName);
+    console.log('Found pilot:', pilot);
+    console.log('Looking for blockIndex:', blockIndex, 'in blocks:', pilot?.blocks);
+    
+    if (pilot && pilot.blocks && pilot.blocks[blockIndex]) {
+        console.log('Found pilot and block, updating from', pilot.blocks[blockIndex].role, 'to', role);
+        pilot.blocks[blockIndex].role = role;
+        
+        // Update the bar visually immediately
+        currentActiveBar.dataset.role = role;
+        if (parseInt(currentActiveBar.style.width) >= 60) {
+            currentActiveBar.textContent = role;
+        }
+        updateTooltip(currentActiveBar);
+        
+        console.log('SUCCESS: Updated role for', pilotName, 'block', blockIndex, 'to', role);
+        
+        // Force a re-render to ensure everything updates
+        setTimeout(() => {
+            console.log('Re-rendering schedule...');
+            renderSchedule();
+        }, 100);
+    } else {
+        console.log('ERROR: Could not find pilot or block');
+        console.log('Pilot exists:', !!pilot);
+        console.log('Pilot blocks exist:', !!(pilot && pilot.blocks));
+        console.log('Block index valid:', !!(pilot && pilot.blocks && pilot.blocks[blockIndex]));
+    }
+    
     document.getElementById('contextMenu').style.display = 'none';
+    contextMenuTarget = null;
+    activeBar = null;
 }
 
 // Store the context menu target globally so it persists across event handlers
