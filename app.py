@@ -58,5 +58,10 @@ def test_interactive():
     """Test interactive draggable bars"""
     return send_from_directory('.', 'test_interactive.html')
 
+@app.route('/interactive')
+def interactive():
+    """Alternative route for interactive schedule"""
+    return send_from_directory('.', 'test_interactive.html')
+
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
