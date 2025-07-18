@@ -165,10 +165,13 @@ function addBarEventListeners(bar) {
         const pasteBlockOption = document.getElementById('pasteBlockOption');
         
         // Show/hide paste block option based on whether we have copied block
+        console.log('Checking copiedBlock:', copiedBlock);
         if (copiedBlock) {
             pasteBlockOption.style.display = 'block';
+            console.log('Showing paste option');
         } else {
             pasteBlockOption.style.display = 'none';
+            console.log('Hiding paste option');
         }
         
         // Position the menu and ensure it stays within viewport
@@ -226,10 +229,13 @@ function addBarEventListeners(bar) {
                 
                 // Show/hide paste block option based on whether we have copied block
                 const pasteBlockOption = document.getElementById('pasteBlockOption');
+                console.log('Touch context menu - checking copiedBlock:', copiedBlock);
                 if (copiedBlock) {
                     pasteBlockOption.style.display = 'block';
+                    console.log('Touch - showing paste option');
                 } else {
                     pasteBlockOption.style.display = 'none';
+                    console.log('Touch - hiding paste option');
                 }
                 
                 // Show menu temporarily to get its dimensions
@@ -649,6 +655,9 @@ function handleBlockAction(action) {
     console.log('handleBlockAction called with action:', action);
     console.log('activeBar:', activeBar);
     
+    // Hide menu immediately
+    document.getElementById('contextMenu').style.display = 'none';
+    
     if (!activeBar) {
         console.log('No activeBar, returning');
         return;
@@ -663,11 +672,13 @@ function handleBlockAction(action) {
     
     if (!pilot) {
         console.log('Pilot not found');
+        activeBar = null;
         return;
     }
     
     if (!pilot.blocks || !pilot.blocks[blockIndex]) {
         console.log('Block not found at index', blockIndex);
+        activeBar = null;
         return;
     }
     
@@ -678,7 +689,7 @@ function handleBlockAction(action) {
         case 'copy-block':
             copiedBlock = JSON.parse(JSON.stringify(block)); // Deep copy
             console.log('Successfully copied block:', copiedBlock, 'from', pilotName);
-            alert('Block copied successfully!');
+            console.log('copiedBlock is now:', copiedBlock);
             break;
             
         case 'paste-block':
@@ -686,11 +697,9 @@ function handleBlockAction(action) {
                 // Replace the current block with the copied one
                 pilot.blocks[blockIndex] = JSON.parse(JSON.stringify(copiedBlock));
                 console.log('Successfully pasted block to', pilotName, 'at index', blockIndex);
-                alert('Block pasted successfully!');
                 renderSchedule();
             } else {
                 console.log('No copied block to paste');
-                alert('No block to paste. Copy a block first.');
             }
             break;
             
@@ -698,7 +707,6 @@ function handleBlockAction(action) {
             // Remove the block from the pilot's schedule
             pilot.blocks.splice(blockIndex, 1);
             console.log('Successfully deleted block from', pilotName, 'at index', blockIndex);
-            alert('Block deleted successfully!');
             renderSchedule();
             break;
             
@@ -707,7 +715,6 @@ function handleBlockAction(action) {
     }
     
     activeBar = null;
-    document.getElementById('contextMenu').style.display = 'none';
 }
 
 // Show row context menu for copy/paste operations
