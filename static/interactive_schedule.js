@@ -22,6 +22,7 @@ let dragStartLeft = 0;
 let dragStartWidth = 0;
 let resizeMode = '';
 let copiedSchedule = null;
+let copiedBlock = null;
 
 // Sample data
 const sampleData = [
@@ -161,6 +162,14 @@ function addBarEventListeners(bar) {
         activeBar = this;
         console.log('Context menu opened for bar:', this.dataset.pilot, 'Block:', this.dataset.blockIndex);
         const menu = document.getElementById('contextMenu');
+        const pasteBlockOption = document.getElementById('pasteBlockOption');
+        
+        // Show/hide paste block option based on whether we have copied block
+        if (copiedBlock) {
+            pasteBlockOption.style.display = 'block';
+        } else {
+            pasteBlockOption.style.display = 'none';
+        }
         
         // Position the menu and ensure it stays within viewport
         let menuX = e.pageX;
@@ -214,6 +223,14 @@ function addBarEventListeners(bar) {
                 // Position the menu and ensure it stays within viewport
                 let menuX = coords.x;
                 let menuY = coords.y;
+                
+                // Show/hide paste block option based on whether we have copied block
+                const pasteBlockOption = document.getElementById('pasteBlockOption');
+                if (copiedBlock) {
+                    pasteBlockOption.style.display = 'block';
+                } else {
+                    pasteBlockOption.style.display = 'none';
+                }
                 
                 // Show menu temporarily to get its dimensions
                 menu.style.display = 'block';
@@ -559,8 +576,15 @@ function setupContextMenuListeners() {
     document.querySelectorAll('#contextMenu .menu-item').forEach(item => {
         item.addEventListener('click', function() {
             const role = this.dataset.role;
-            console.log('Context menu item clicked:', role);
-            setRole(role);
+            const action = this.dataset.action;
+            
+            if (role) {
+                console.log('Context menu item clicked:', role);
+                setRole(role);
+            } else if (action) {
+                console.log('Context menu action clicked:', action);
+                handleBlockAction(action);
+            }
         });
     });
 }
@@ -610,6 +634,44 @@ function setRole(role) {
     } else {
         console.log('No activeBar set');
     }
+    document.getElementById('contextMenu').style.display = 'none';
+}
+
+function handleBlockAction(action) {
+    if (!activeBar) return;
+    
+    const pilotName = activeBar.dataset.pilot;
+    const blockIndex = parseInt(activeBar.dataset.blockIndex);
+    const pilot = pilots.find(p => p.name === pilotName);
+    
+    if (!pilot || !pilot.blocks[blockIndex]) return;
+    
+    const block = pilot.blocks[blockIndex];
+    
+    switch (action) {
+        case 'copy-block':
+            copiedBlock = JSON.parse(JSON.stringify(block)); // Deep copy
+            console.log('Copied block:', copiedBlock, 'from', pilotName);
+            break;
+            
+        case 'paste-block':
+            if (copiedBlock) {
+                // Replace the current block with the copied one
+                pilot.blocks[blockIndex] = JSON.parse(JSON.stringify(copiedBlock));
+                console.log('Pasted block to', pilotName, 'at index', blockIndex);
+                renderSchedule();
+            }
+            break;
+            
+        case 'delete-block':
+            // Remove the block from the pilot's schedule
+            pilot.blocks.splice(blockIndex, 1);
+            console.log('Deleted block from', pilotName, 'at index', blockIndex);
+            renderSchedule();
+            break;
+    }
+    
+    activeBar = null;
     document.getElementById('contextMenu').style.display = 'none';
 }
 
