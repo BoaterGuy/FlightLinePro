@@ -475,6 +475,8 @@ document.addEventListener('DOMContentLoaded', function() {
         
         if (isDragging && activeBar) {
             const deltaX = coords.x - dragStartX;
+            const deltaY = coords.y - dragStartY;
+            
             let newLeft = dragStartLeft + deltaX;
             newLeft = snapToGrid(newLeft);
             
@@ -483,6 +485,42 @@ document.addEventListener('DOMContentLoaded', function() {
             newLeft = Math.max(0, Math.min(newLeft, maxLeft));
             
             activeBar.style.left = `${newLeft}px`;
+            
+            // Handle cross-row dragging with real-time visual feedback
+            if (Math.abs(deltaY) > 10) { // Only move if significant vertical movement
+                const currentY = coords.y;
+                
+                // Find which pilot row we're over
+                const allRows = document.querySelectorAll('#scheduleTableBody tr');
+                let targetRow = null;
+                let targetPilotName = null;
+                
+                // Clear previous row highlighting
+                allRows.forEach(row => row.classList.remove('drag-over'));
+                
+                allRows.forEach(row => {
+                    const rowRect = row.getBoundingClientRect();
+                    if (currentY >= rowRect.top && currentY <= rowRect.bottom) {
+                        targetRow = row;
+                        targetPilotName = row.querySelector('td:first-child').textContent;
+                        row.classList.add('drag-over');
+                    }
+                });
+                
+                // Move the bar to the target row if different from current
+                const currentPilotName = activeBar.dataset.pilot;
+                if (targetRow && targetPilotName !== currentPilotName) {
+                    // Find the first schedule cell in the target row
+                    const targetCell = targetRow.children[1]; // Skip pilot name cell
+                    
+                    // Move the bar to the target row visually
+                    if (targetCell && activeBar.parentNode !== targetCell) {
+                        targetCell.appendChild(activeBar);
+                        console.log('Live visual move: bar moved to', targetPilotName, 'row');
+                    }
+                }
+            }
+            
             updateTooltip(activeBar);
         } else if (isResizing && activeBar) {
             const deltaX = coords.x - dragStartX;
@@ -567,6 +605,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 // Same pilot, just update position within the row
                 updateBlockPosition(activeBar);
             }
+            
+            // Clear any row highlighting
+            document.querySelectorAll('#scheduleTableBody tr').forEach(row => {
+                row.classList.remove('drag-over');
+            });
         }
         isDragging = false;
         isResizing = false;
@@ -1073,13 +1116,31 @@ function showCrossPilotConfirmation(sourcePilotName, targetPilotName, bar) {
         moveBetweenPilots(sourcePilotName, targetPilotName, bar);
     } else {
         console.log('User cancelled cross-pilot move, reverting position');
-        // Revert the bar position back to its original location
+        // Revert the bar back to its original pilot's row and position
         const sourcePilot = pilots.find(p => p.name === sourcePilotName);
         const blockIndex = parseInt(bar.dataset.blockIndex);
+        
         if (sourcePilot && sourcePilot.blocks && sourcePilot.blocks[blockIndex]) {
             const originalStart = sourcePilot.blocks[blockIndex].start;
             bar.style.left = `${originalStart * pxPerDay}px`;
-            console.log('Reverted block position to day', originalStart);
+            
+            // Move the bar back to the original pilot's row
+            const originalRow = document.querySelector(`#scheduleTableBody tr`);
+            const allRows = document.querySelectorAll('#scheduleTableBody tr');
+            let sourceRow = null;
+            
+            allRows.forEach(row => {
+                const pilotName = row.querySelector('td:first-child').textContent;
+                if (pilotName === sourcePilotName) {
+                    sourceRow = row;
+                }
+            });
+            
+            if (sourceRow) {
+                const sourceCell = sourceRow.children[1]; // First schedule cell
+                sourceCell.appendChild(bar);
+                console.log('Reverted block to original row:', sourcePilotName);
+            }
         }
     }
 }
