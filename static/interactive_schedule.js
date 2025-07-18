@@ -590,6 +590,9 @@ function setViewingWindow(windowType) {
     const headerElement = document.querySelector('.schedule-header h2');
     headerElement.innerHTML = `<i class="fas fa-calendar-alt me-2"></i>Interactive Flight Schedule - ${viewConfigs[windowType].title}`;
     
+    // Auto-adjust zoom to fit window
+    autoFitToWindow();
+    
     // Regenerate schedule with new window
     regenerateScheduleTable();
     renderSchedule();
@@ -618,10 +621,22 @@ function zoomOut() {
 function updateZoomDisplay() {
     document.getElementById('zoomLevel').textContent = `${zoomLevel}%`;
     
+    // Calculate if we need to fit to window
+    const container = document.querySelector('.table-container');
+    const containerWidth = container ? container.clientWidth : window.innerWidth - 40;
+    const totalRequiredWidth = visibleDays * pxPerDay + 120;
+    
     // Update table min-width based on zoom
     const table = document.getElementById('scheduleTable');
     if (table) {
-        table.style.minWidth = `${visibleDays * pxPerDay + 120}px`;
+        // If content is smaller than container, use full width
+        if (totalRequiredWidth <= containerWidth) {
+            table.style.minWidth = `${containerWidth}px`;
+            table.style.width = `${containerWidth}px`;
+        } else {
+            table.style.minWidth = `${totalRequiredWidth}px`;
+            table.style.width = `${totalRequiredWidth}px`;
+        }
         
         // Update all table cells to match new width
         const cells = table.querySelectorAll('th:not(:first-child), td:not(:first-child)');
@@ -718,6 +733,30 @@ function regenerateScheduleTable() {
     
     // Update table minimum width
     table.style.minWidth = `${visibleDays * pxPerDay + 120}px`;
+}
+
+function autoFitToWindow() {
+    // Calculate available container width
+    const container = document.querySelector('.table-container');
+    const containerWidth = container ? container.clientWidth - 40 : window.innerWidth - 160; // Account for padding
+    
+    // Calculate required width at current zoom
+    const requiredWidth = visibleDays * 40 + 120; // Base width calculation
+    
+    // Calculate optimal zoom level to fit
+    const optimalZoom = Math.floor((containerWidth - 120) / visibleDays / 40 * 100);
+    
+    // Set zoom level with bounds
+    zoomLevel = Math.max(25, Math.min(200, optimalZoom));
+    pxPerDay = Math.round(40 * (zoomLevel / 100));
+    
+    // Ensure minimum readable size
+    if (pxPerDay < 20) {
+        pxPerDay = 20;
+        zoomLevel = 50;
+    }
+    
+    updateZoomDisplay();
 }
 
 function extendScheduleData() {
