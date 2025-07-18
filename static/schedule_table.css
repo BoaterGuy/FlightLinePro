@@ -199,11 +199,6 @@
     z-index: 1;
 }
 
-.bar[data-role="I"] { 
-    color: #e67e22;
-    background: linear-gradient(135deg, #e67e22 0%, #d35400 100%);
-}
-
 /* Interactive Elements */
 .drag-handle {
     cursor: move;
