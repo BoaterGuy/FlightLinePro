@@ -118,7 +118,7 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
-### July 18, 2025 - Advanced Interactive Schedule with Month Grouping
+### July 18, 2025 - Advanced Interactive Schedule with Complete Copy/Paste System
 - **Homepage Transformation**: Replaced traditional dashboard with interactive schedule as primary interface
 - **Combined Functionality**: Integrated dashboard statistics and performance tables with interactive schedule
 - **Dashboard Statistics**: Added real-time crew count, active pilots, on-leave status, and total assignments
@@ -130,6 +130,9 @@ Preferred communication style: Simple, everyday language.
 - **Enhanced UX**: Month headers with gradient colors, separators, and improved navigation
 - **Modern Dark Theme**: Glassmorphism effects with gradient backgrounds and professional Inter typography
 - **Mobile Compatibility**: Touch-friendly drag/drop with long-press menus and optimized touch targets
+- **Complete Copy/Paste System**: Full block copy/paste functionality for existing blocks and empty cells
+- **Empty Cell Context Menu**: Right-click on empty days to create new blocks or paste copied blocks
+- **Persistent Context References**: Fixed event handler issues with reliable context menu target tracking
 
 ### July 17, 2025 - Enhanced Interactive Scheduler Implementation
 - **Native JavaScript Interactivity**: Removed interact.js dependency, implemented custom drag/resize with native mouse events

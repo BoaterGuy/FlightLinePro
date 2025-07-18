@@ -930,6 +930,17 @@
             <div class="menu-item" data-action="delete-block">Delete Block</div>
         </div>
         
+        <!-- Empty Cell Context Menu -->
+        <div id="emptyCellContextMenu" class="context-menu">
+            <div class="menu-item" data-action="create-block" data-role="P">Create Pilot Block</div>
+            <div class="menu-item" data-action="create-block" data-role="S">Create Second Block</div>
+            <div class="menu-item" data-action="create-block" data-role="H">Create Server Block</div>
+            <div class="menu-item" data-action="create-block" data-role="X">Create Off Block</div>
+            <div class="menu-item" data-action="create-block" data-role="V">Create Vacation Block</div>
+            <div class="menu-separator"></div>
+            <div class="menu-item" data-action="paste-new-block" id="pasteNewBlockOption" style="display: none;">Paste Block Here</div>
+        </div>
+        
         <!-- Row Context Menu for copy/paste -->
         <div id="rowContextMenu" class="context-menu">
             <div class="menu-item" data-action="copy">Copy Schedule</div>
@@ -941,6 +952,6 @@
 
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="interactive_schedule.js?v=20250718-142000"></script>
+    <script src="interactive_schedule.js?v=20250718-142500"></script>
 </body>
 </html>

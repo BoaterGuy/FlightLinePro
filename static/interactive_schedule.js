@@ -342,6 +342,10 @@ function renderSchedule() {
             tdRow.style.minWidth = `${pxPerDay}px`;
             tdRow.style.maxWidth = `${pxPerDay}px`;
             
+            // Add data attributes for creating new blocks
+            tdRow.dataset.pilot = pilot.name;
+            tdRow.dataset.day = day;
+            
             // Add weekend styling
             const date = new Date(scheduleStartDate);
             date.setDate(date.getDate() + day);
@@ -354,6 +358,21 @@ function renderSchedule() {
             if (day > 0 && date.getDate() === 1) {
                 tdRow.classList.add('month-separator');
             }
+            
+            // Add right-click context menu for empty cells
+            tdRow.addEventListener('contextmenu', function(e) {
+                e.preventDefault();
+                
+                // Only show context menu if clicking on empty space (not on a bar)
+                if (e.target === this && !e.target.closest('.bar')) {
+                    contextMenuTarget = this;
+                    console.log('=== EMPTY CELL CONTEXT MENU OPENED ===');
+                    console.log('Cell pilot:', this.dataset.pilot);
+                    console.log('Cell day:', this.dataset.day);
+                    
+                    showEmptyCellContextMenu(e, this);
+                }
+            });
             
             tr.appendChild(tdRow);
         }
@@ -416,6 +435,7 @@ function renderSchedule() {
     console.log('Setting up context menu listeners after render');
     setupContextMenuListeners();
     setupRowContextMenuListeners();
+    setupEmptyCellContextMenuListeners();
 }
 
 // Global event handlers
@@ -507,6 +527,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!e.target.closest('.context-menu')) {
             document.getElementById('contextMenu').style.display = 'none';
             document.getElementById('rowContextMenu').style.display = 'none';
+            document.getElementById('emptyCellContextMenu').style.display = 'none';
         }
     });
     
@@ -514,6 +535,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!e.target.closest('.context-menu')) {
             document.getElementById('contextMenu').style.display = 'none';
             document.getElementById('rowContextMenu').style.display = 'none';
+            document.getElementById('emptyCellContextMenu').style.display = 'none';
         }
     });
 
@@ -533,6 +555,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Context menu item listeners will be set up after DOM is ready
     setupContextMenuListeners();
     setupRowContextMenuListeners();
+    setupEmptyCellContextMenuListeners();
     
     // Initialize view window and zoom
     updateZoomDisplay();
@@ -624,6 +647,45 @@ function setupContextMenuListeners() {
     });
     
     console.log('Context menu listeners setup complete on', newMenuItems.length, 'items');
+}
+
+function setupEmptyCellContextMenuListeners() {
+    console.log('=== Setting up empty cell context menu listeners ===');
+    const menuItems = document.querySelectorAll('#emptyCellContextMenu .menu-item');
+    console.log('Found empty cell menu items:', menuItems.length);
+    
+    // Remove existing listeners first
+    menuItems.forEach(item => {
+        const newItem = item.cloneNode(true);
+        item.parentNode.replaceChild(newItem, item);
+    });
+    
+    // Add fresh listeners to the new items
+    const newMenuItems = document.querySelectorAll('#emptyCellContextMenu .menu-item');
+    newMenuItems.forEach(item => {
+        console.log('Adding listener to empty cell menu item:', item.textContent, 'role:', item.dataset.role, 'action:', item.dataset.action);
+        
+        item.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            const role = this.dataset.role;
+            const action = this.dataset.action;
+            
+            console.log('=== EMPTY CELL MENU ITEM CLICKED ===');
+            console.log('Menu item clicked - role:', role, 'action:', action);
+            console.log('Element:', this);
+            
+            if (action) {
+                console.log('Calling handleEmptyCellAction with:', action, role);
+                handleEmptyCellAction(action, role);
+            } else {
+                console.log('No action found on element');
+            }
+        });
+    });
+    
+    console.log('Empty cell context menu listeners setup complete on', newMenuItems.length, 'items');
 }
 
 function setRole(role) {
@@ -757,6 +819,115 @@ function handleBlockAction(action) {
     contextMenuTarget = null;
     activeBar = null;
     console.log('=== handleBlockAction END ===');
+}
+
+function showEmptyCellContextMenu(e, cell) {
+    const menu = document.getElementById('emptyCellContextMenu');
+    const pasteNewBlockOption = document.getElementById('pasteNewBlockOption');
+    
+    // Show/hide paste option based on whether we have copied block
+    if (copiedBlock) {
+        pasteNewBlockOption.style.display = 'block';
+        console.log('Showing paste new block option');
+    } else {
+        pasteNewBlockOption.style.display = 'none';
+        console.log('Hiding paste new block option');
+    }
+    
+    // Position the menu and ensure it stays within viewport
+    let menuX = e.pageX;
+    let menuY = e.pageY;
+    
+    // Show menu temporarily to get its dimensions
+    menu.style.display = 'block';
+    menu.style.visibility = 'hidden';
+    const menuRect = menu.getBoundingClientRect();
+    
+    // Adjust horizontal position if menu goes off-screen
+    if (menuX + menuRect.width > window.innerWidth) {
+        menuX = window.innerWidth - menuRect.width - 10;
+    }
+    
+    // Adjust vertical position if menu goes off-screen
+    if (menuY + menuRect.height > window.innerHeight) {
+        menuY = window.innerHeight - menuRect.height - 10;
+    }
+    
+    // Ensure menu doesn't go above viewport
+    if (menuY < 0) {
+        menuY = 10;
+    }
+    
+    menu.style.left = `${menuX}px`;
+    menu.style.top = `${menuY}px`;
+    menu.style.visibility = 'visible';
+    
+    console.log('Empty cell menu positioned at:', menuX, menuY);
+}
+
+function handleEmptyCellAction(action, role) {
+    console.log('=== handleEmptyCellAction START ===');
+    console.log('Action:', action);
+    console.log('Role:', role);
+    console.log('contextMenuTarget:', contextMenuTarget);
+    
+    // Hide menu immediately
+    document.getElementById('emptyCellContextMenu').style.display = 'none';
+    
+    if (!contextMenuTarget) {
+        console.log('No contextMenuTarget, returning');
+        return;
+    }
+    
+    const pilotName = contextMenuTarget.dataset.pilot;
+    const dayIndex = parseInt(contextMenuTarget.dataset.day);
+    const pilot = pilots.find(p => p.name === pilotName);
+    
+    console.log('Pilot name:', pilotName);
+    console.log('Day index:', dayIndex);
+    console.log('Found pilot:', pilot?.name);
+    
+    if (!pilot) {
+        console.log('ERROR: Pilot not found');
+        contextMenuTarget = null;
+        return;
+    }
+    
+    switch (action) {
+        case 'create-block':
+            // Create new block at the specified day
+            const newBlock = {
+                start: dayIndex,
+                length: 1,
+                role: role
+            };
+            pilot.blocks.push(newBlock);
+            console.log('SUCCESS: Created new block for', pilotName, 'at day', dayIndex, 'with role', role);
+            renderSchedule();
+            break;
+            
+        case 'paste-new-block':
+            if (copiedBlock) {
+                // Create new block based on copied block but at the clicked position
+                const pastedBlock = {
+                    start: dayIndex,
+                    length: copiedBlock.length,
+                    role: copiedBlock.role
+                };
+                pilot.blocks.push(pastedBlock);
+                console.log('SUCCESS: Pasted new block for', pilotName, 'at day', dayIndex);
+                renderSchedule();
+            } else {
+                console.log('ERROR: No copied block to paste');
+            }
+            break;
+            
+        default:
+            console.log('ERROR: Unknown action:', action);
+    }
+    
+    contextMenuTarget = null;
+    console.log('=== handleEmptyCellAction END ===');
 }
 
 // Show row context menu for copy/paste operations
