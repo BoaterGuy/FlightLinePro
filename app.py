@@ -57,7 +57,10 @@ def test():
 @app.route('/test_interactive.html')
 def test_interactive():
     """Test interactive draggable bars with cache busting"""
-    response = make_response(send_from_directory('.', 'test_interactive.html'))
+    with open('test_interactive.html', 'r') as f:
+        content = f.read()
+    response = make_response(content)
+    response.headers['Content-Type'] = 'text/html'
     response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
     response.headers['Pragma'] = 'no-cache'
     response.headers['Expires'] = '0'
@@ -67,7 +70,10 @@ def test_interactive():
 @app.route('/interactive')
 def interactive():
     """Alternative route for interactive schedule with cache busting"""
-    response = make_response(send_from_directory('.', 'test_interactive.html'))
+    with open('test_interactive.html', 'r') as f:
+        content = f.read()
+    response = make_response(content)
+    response.headers['Content-Type'] = 'text/html'
     response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
     response.headers['Pragma'] = 'no-cache'
     response.headers['Expires'] = '0'
