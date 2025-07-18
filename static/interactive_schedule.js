@@ -911,7 +911,13 @@ function handleBlockAction(action) {
         case 'paste-block':
             if (copiedBlock) {
                 const oldBlock = JSON.stringify(pilot.blocks[blockIndex]);
-                pilot.blocks[blockIndex] = JSON.parse(JSON.stringify(copiedBlock));
+                // Only copy the role and length, preserve the current position
+                const currentStart = pilot.blocks[blockIndex].start;
+                pilot.blocks[blockIndex] = {
+                    start: currentStart,
+                    length: copiedBlock.length,
+                    role: copiedBlock.role
+                };
                 console.log('SUCCESS: Pasted block to', pilotName, 'at index', blockIndex);
                 console.log('Old block:', oldBlock);
                 console.log('New block:', JSON.stringify(pilot.blocks[blockIndex]));

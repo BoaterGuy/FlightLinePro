@@ -142,6 +142,7 @@ Preferred communication style: Simple, everyday language.
   - V (Vacation) → Banana yellow with palm tree icon
   - R (Recurrent) → Deep purple with schoolhouse icon
   - I (Incentive) → Dark green with money bag icon
+- **Copy/Paste Fix**: Fixed block copy/paste to preserve original block length and only update role/duration at target position
 
 ### July 17, 2025 - Enhanced Interactive Scheduler Implementation
 - **Native JavaScript Interactivity**: Removed interact.js dependency, implemented custom drag/resize with native mouse events
