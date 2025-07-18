@@ -906,6 +906,13 @@ function handleBlockAction(action) {
             copiedBlock = JSON.parse(JSON.stringify(block)); // Deep copy
             console.log('SUCCESS: Copied block from', pilotName);
             console.log('Copied block data:', JSON.stringify(copiedBlock));
+            console.log('Original block length:', block.length);
+            console.log('Copied block length:', copiedBlock.length);
+            
+            // Store additional info about the source for debugging
+            copiedBlock.sourcePilot = pilotName;
+            copiedBlock.sourceBlockIndex = blockIndex;
+            console.log('Stored source info:', copiedBlock.sourcePilot, copiedBlock.sourceBlockIndex);
             break;
             
         case 'paste-block':
@@ -914,6 +921,12 @@ function handleBlockAction(action) {
                 // Only copy the role, preserve the current position AND length
                 const currentStart = pilot.blocks[blockIndex].start;
                 const currentLength = pilot.blocks[blockIndex].length;
+                console.log('BEFORE PASTE - Target block length:', currentLength);
+                console.log('BEFORE PASTE - Copied block length:', copiedBlock.length);
+                console.log('BEFORE PASTE - Target block start:', currentStart);
+                console.log('BEFORE PASTE - Copied block start:', copiedBlock.start);
+                console.log('BEFORE PASTE - All pilot blocks:', JSON.stringify(pilot.blocks));
+                
                 pilot.blocks[blockIndex] = {
                     start: currentStart,
                     length: currentLength,
@@ -922,7 +935,34 @@ function handleBlockAction(action) {
                 console.log('SUCCESS: Pasted block to', pilotName, 'at index', blockIndex);
                 console.log('Old block:', oldBlock);
                 console.log('New block:', JSON.stringify(pilot.blocks[blockIndex]));
+                console.log('AFTER PASTE - New block length:', pilot.blocks[blockIndex].length);
+                console.log('AFTER PASTE - All pilot blocks:', JSON.stringify(pilot.blocks));
+                
+                // Let's also check if the copied block was affected
+                console.log('AFTER PASTE - Copied block still has length:', copiedBlock.length);
+                
+                // Check if the source block was modified
+                if (copiedBlock.sourcePilot && copiedBlock.sourceBlockIndex !== undefined) {
+                    const sourcePilot = pilots.find(p => p.name === copiedBlock.sourcePilot);
+                    if (sourcePilot && sourcePilot.blocks[copiedBlock.sourceBlockIndex]) {
+                        console.log('AFTER PASTE - Source block length:', sourcePilot.blocks[copiedBlock.sourceBlockIndex].length);
+                        console.log('AFTER PASTE - Source block data:', JSON.stringify(sourcePilot.blocks[copiedBlock.sourceBlockIndex]));
+                    }
+                }
+                
+                // Also check if blocks are being modified by some other function
+                console.log('DEBUGGING: Calling renderSchedule()...');
                 renderSchedule();
+                console.log('DEBUGGING: After renderSchedule() - All pilot blocks:', JSON.stringify(pilot.blocks));
+                
+                // Check source block after render
+                if (copiedBlock.sourcePilot && copiedBlock.sourceBlockIndex !== undefined) {
+                    const sourcePilot = pilots.find(p => p.name === copiedBlock.sourcePilot);
+                    if (sourcePilot && sourcePilot.blocks[copiedBlock.sourceBlockIndex]) {
+                        console.log('AFTER RENDER - Source block length:', sourcePilot.blocks[copiedBlock.sourceBlockIndex].length);
+                        console.log('AFTER RENDER - Source block data:', JSON.stringify(sourcePilot.blocks[copiedBlock.sourceBlockIndex]));
+                    }
+                }
             } else {
                 console.log('ERROR: No copied block to paste');
             }
