@@ -272,6 +272,11 @@ function renderSchedule() {
     
     // Update tooltips
     document.querySelectorAll('.bar').forEach(updateTooltip);
+    
+    // Update dashboard stats and tables
+    updateDashboardStats();
+    updatePerformanceTable();
+    updatePTOTable();
 }
 
 // Global event handlers
@@ -426,6 +431,112 @@ function setRole(role) {
         activeBar = null;
     }
     document.getElementById('contextMenu').style.display = 'none';
+}
+
+function updateDashboardStats() {
+    const totalCrewElement = document.getElementById('totalCrewCount');
+    const activePilotsElement = document.getElementById('activePilots');
+    const onLeaveElement = document.getElementById('onLeave');
+    const totalAssignmentsElement = document.getElementById('totalAssignments');
+    
+    if (totalCrewElement) totalCrewElement.textContent = pilots.length;
+    if (activePilotsElement) activePilotsElement.textContent = pilots.filter(p => p.role === 'Pilot').length;
+    
+    // Count crew currently on leave (vacation/off)
+    let onLeaveCount = 0;
+    pilots.forEach(pilot => {
+        const todayAssignments = pilot.blocks.filter(block => 
+            block.start <= 17 && block.start + block.length > 17 && // Day 18 (today)
+            (block.role === 'V' || block.role === 'X')
+        );
+        if (todayAssignments.length > 0) onLeaveCount++;
+    });
+    
+    if (onLeaveElement) onLeaveElement.textContent = onLeaveCount;
+    
+    // Count total assignments
+    const totalAssignments = pilots.reduce((sum, pilot) => sum + pilot.blocks.length, 0);
+    if (totalAssignmentsElement) totalAssignmentsElement.textContent = totalAssignments;
+}
+
+function updatePerformanceTable() {
+    const tbody = document.getElementById('crewPerformanceTable');
+    if (!tbody) return;
+    
+    tbody.innerHTML = '';
+    
+    pilots.forEach(pilot => {
+        const tr = document.createElement('tr');
+        
+        // Count different types of days
+        let activeDays = 0;
+        let offDays = 0;
+        let vacationDays = 0;
+        
+        pilot.blocks.forEach(block => {
+            if (block.role === 'P' || block.role === 'S' || block.role === 'H') {
+                activeDays += block.length;
+            } else if (block.role === 'X') {
+                offDays += block.length;
+            } else if (block.role === 'V') {
+                vacationDays += block.length;
+            }
+        });
+        
+        // Determine status
+        let status = 'Active';
+        const todayAssignments = pilot.blocks.filter(block => 
+            block.start <= 17 && block.start + block.length > 17 // Day 18 (today)
+        );
+        if (todayAssignments.length > 0) {
+            const todayRole = todayAssignments[0].role;
+            if (todayRole === 'V') status = 'On Vacation';
+            else if (todayRole === 'X') status = 'Off Duty';
+            else if (todayRole === 'T') status = 'Travel';
+            else if (todayRole === 'R') status = 'Recurrent Training';
+        }
+        
+        tr.innerHTML = `
+            <td style="color: #e2e8f0;">${pilot.name}</td>
+            <td style="color: #e2e8f0;">${pilot.role}</td>
+            <td style="color: #10b981;">${activeDays}</td>
+            <td style="color: #ef4444;">${offDays}</td>
+            <td style="color: #8b5cf6;">${vacationDays}</td>
+            <td style="color: #e2e8f0;"><span class="badge bg-${status === 'Active' ? 'success' : status.includes('Vacation') ? 'warning' : 'secondary'}">${status}</span></td>
+        `;
+        
+        tbody.appendChild(tr);
+    });
+}
+
+function updatePTOTable() {
+    const tbody = document.getElementById('ptoBalanceTable');
+    if (!tbody) return;
+    
+    tbody.innerHTML = '';
+    
+    pilots.forEach(pilot => {
+        const tr = document.createElement('tr');
+        
+        // Calculate PTO usage
+        let usedPTO = 0;
+        pilot.blocks.forEach(block => {
+            if (block.role === 'V') {
+                usedPTO += block.length;
+            }
+        });
+        
+        // Assume 20 days PTO per year
+        const availablePTO = Math.max(0, 20 - usedPTO);
+        
+        tr.innerHTML = `
+            <td style="color: #e2e8f0;">${pilot.name.split(' ')[0]}</td>
+            <td style="color: #10b981;">${availablePTO}</td>
+            <td style="color: #ef4444;">${usedPTO}</td>
+        `;
+        
+        tbody.appendChild(tr);
+    });
 }
 
 function exportToCSV() {

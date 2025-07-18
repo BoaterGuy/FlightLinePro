@@ -118,15 +118,15 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
-### July 18, 2025 - Modern Dark Theme Implementation
-- **Complete UI Redesign**: Transformed from light theme to modern dark theme with glassmorphism effects
-- **Advanced Styling**: Added gradient backgrounds, backdrop filters, and glass-like transparency effects
-- **Enhanced Typography**: Integrated Inter font for professional, modern appearance
-- **Improved Interactive Elements**: Enhanced buttons, bars, and panels with hover effects and shadows
-- **Cache-Busting Solution**: Implemented aggressive no-cache headers to prevent browser caching issues
-- **Mobile Optimization**: Larger touch targets and improved mobile responsiveness
-- **Professional Color Scheme**: Deep slate backgrounds with accent colors for modern aviation interface
-- **Glassmorphism Effects**: Translucent panels with blur effects for contemporary design aesthetics
+### July 18, 2025 - Interactive Schedule as Main Dashboard
+- **Homepage Transformation**: Replaced traditional dashboard with interactive schedule as primary interface
+- **Combined Functionality**: Integrated dashboard statistics and performance tables with interactive schedule
+- **Dashboard Statistics**: Added real-time crew count, active pilots, on-leave status, and total assignments
+- **Performance Tables**: Crew performance overview with active/off/vacation day counts and current status
+- **PTO Management**: PTO balance tracking showing available and used vacation days
+- **Complete Integration**: Maintains all original dashboard functionality while featuring interactive scheduling
+- **Modern Dark Theme**: Glassmorphism effects with gradient backgrounds and professional Inter typography
+- **Mobile Compatibility**: Touch-friendly drag/drop with long-press menus and optimized touch targets
 
 ### July 17, 2025 - Enhanced Interactive Scheduler Implementation
 - **Native JavaScript Interactivity**: Removed interact.js dependency, implemented custom drag/resize with native mouse events
