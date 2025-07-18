@@ -319,6 +319,9 @@ function renderSchedule() {
     updateDashboardStats();
     updatePerformanceTable();
     updatePTOTable();
+    
+    // Re-setup context menu listeners after bars are created
+    setupContextMenuListeners();
 }
 
 // Global event handlers
@@ -431,14 +434,8 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }, { passive: false });
 
-    // Context menu item listeners
-    document.querySelectorAll('#contextMenu .menu-item').forEach(item => {
-        item.addEventListener('click', function() {
-            const role = this.dataset.role;
-            console.log('Context menu item clicked:', role);
-            setRole(role);
-        });
-    });
+    // Context menu item listeners will be set up after DOM is ready
+    setupContextMenuListeners();
     
     // Initialize view window and zoom
     updateZoomDisplay();
@@ -485,6 +482,22 @@ function loadScheduleData() {
             }));
             renderSchedule();
         });
+}
+
+function setupContextMenuListeners() {
+    // Remove existing listeners first
+    document.querySelectorAll('#contextMenu .menu-item').forEach(item => {
+        item.replaceWith(item.cloneNode(true));
+    });
+    
+    // Add fresh listeners
+    document.querySelectorAll('#contextMenu .menu-item').forEach(item => {
+        item.addEventListener('click', function() {
+            const role = this.dataset.role;
+            console.log('Context menu item clicked:', role);
+            setRole(role);
+        });
+    });
 }
 
 function setRole(role) {
