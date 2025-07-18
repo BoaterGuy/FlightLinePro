@@ -160,10 +160,12 @@ function addBarEventListeners(bar) {
     bar.addEventListener('contextmenu', function(e) {
         e.preventDefault();
         activeBar = this;
+        contextMenuTarget = this; // Store reference that persists across events
         console.log('=== CONTEXT MENU OPENED ===');
         console.log('Bar pilot:', this.dataset.pilot);
         console.log('Bar block index:', this.dataset.blockIndex);
         console.log('Bar element:', this);
+        console.log('Set contextMenuTarget to:', contextMenuTarget);
         
         const menu = document.getElementById('contextMenu');
         const pasteBlockOption = document.getElementById('pasteBlockOption');
@@ -672,19 +674,23 @@ function setRole(role) {
     document.getElementById('contextMenu').style.display = 'none';
 }
 
+// Store the context menu target globally so it persists across event handlers
+let contextMenuTarget = null;
+
 function handleBlockAction(action) {
     console.log('=== handleBlockAction START ===');
     console.log('Action:', action);
     console.log('activeBar:', activeBar);
+    console.log('contextMenuTarget:', contextMenuTarget);
     
-    // Store activeBar reference before hiding menu
-    const currentActiveBar = activeBar;
+    // Use contextMenuTarget instead of activeBar for more reliable reference
+    const currentActiveBar = contextMenuTarget || activeBar;
     
     // Hide menu immediately
     document.getElementById('contextMenu').style.display = 'none';
     
     if (!currentActiveBar) {
-        console.log('No activeBar, returning');
+        console.log('No activeBar or contextMenuTarget, returning');
         return;
     }
     
@@ -699,6 +705,7 @@ function handleBlockAction(action) {
     
     if (!pilot) {
         console.log('ERROR: Pilot not found');
+        contextMenuTarget = null;
         activeBar = null;
         return;
     }
@@ -706,6 +713,7 @@ function handleBlockAction(action) {
     if (!pilot.blocks || pilot.blocks.length <= blockIndex || blockIndex < 0) {
         console.log('ERROR: Block not found at index', blockIndex);
         console.log('Available blocks:', pilot.blocks?.length || 0);
+        contextMenuTarget = null;
         activeBar = null;
         return;
     }
@@ -746,6 +754,7 @@ function handleBlockAction(action) {
             console.log('ERROR: Unknown action:', action);
     }
     
+    contextMenuTarget = null;
     activeBar = null;
     console.log('=== handleBlockAction END ===');
 }
