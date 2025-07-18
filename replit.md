@@ -133,6 +133,9 @@ Preferred communication style: Simple, everyday language.
 - **Complete Copy/Paste System**: Full block copy/paste functionality for existing blocks and empty cells
 - **Empty Cell Context Menu**: Right-click on empty days to create new blocks or paste copied blocks
 - **Persistent Context References**: Fixed event handler issues with reliable context menu target tracking
+- **Cross-Pilot Drag & Drop**: Real-time visual feedback when dragging blocks between pilots with confirmation popup
+- **Color-coded Legend**: Moved legend to bottom with color squares matching actual schedule bar colors
+- **Incentive Pay Visual**: Dark green Incentive blocks with money bag emoji for better recognition
 
 ### July 17, 2025 - Enhanced Interactive Scheduler Implementation
 - **Native JavaScript Interactivity**: Removed interact.js dependency, implemented custom drag/resize with native mouse events

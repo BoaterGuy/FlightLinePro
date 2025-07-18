@@ -184,6 +184,22 @@
 }
 
 .bar[data-role="I"] { 
+    color: #27ae60;
+    background: linear-gradient(135deg, #27ae60 0%, #1e8449 100%);
+    position: relative;
+}
+
+.bar[data-role="I"]::before {
+    content: '💰';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 0.8em;
+    z-index: 1;
+}
+
+.bar[data-role="I"] { 
     color: #e67e22;
     background: linear-gradient(135deg, #e67e22 0%, #d35400 100%);
 }
