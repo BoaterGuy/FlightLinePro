@@ -154,8 +154,9 @@
 }
 
 .bar[data-role="S"] { 
-    color: #2ecc71;
-    background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+    color: #87ceeb;
+    background: linear-gradient(135deg, #87ceeb 0%, #4682b4 100%);
+    border: 2px solid #2c3e50;
 }
 
 .bar[data-role="H"] { 
@@ -169,8 +170,19 @@
 }
 
 .bar[data-role="V"] { 
-    color: #e74c3c;
-    background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+    color: #f1c40f;
+    background: linear-gradient(135deg, #f1c40f 0%, #f39c12 100%);
+    position: relative;
+}
+
+.bar[data-role="V"]::before {
+    content: '🌴';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 0.8em;
+    z-index: 1;
 }
 
 .bar[data-role="T"] { 
@@ -179,8 +191,19 @@
 }
 
 .bar[data-role="R"] { 
-    color: #1abc9c;
-    background: linear-gradient(135deg, #1abc9c 0%, #16a085 100%);
+    color: #663399;
+    background: linear-gradient(135deg, #663399 0%, #4b0082 100%);
+    position: relative;
+}
+
+.bar[data-role="R"]::before {
+    content: '🏫';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 0.8em;
+    z-index: 1;
 }
 
 .bar[data-role="I"] { 

@@ -135,7 +135,13 @@ Preferred communication style: Simple, everyday language.
 - **Persistent Context References**: Fixed event handler issues with reliable context menu target tracking
 - **Cross-Pilot Drag & Drop**: Real-time visual feedback when dragging blocks between pilots with confirmation popup
 - **Color-coded Legend**: Moved legend to bottom with color squares matching actual schedule bar colors
-- **Incentive Pay Visual**: Dark green Incentive blocks with money bag emoji for better recognition
+- **Aviation Role Updates**: Updated role terminology and colors per aviation standards
+  - P (Pilot) → PIC (Pilot in Command) - Dark blue
+  - S (Second) → SIC (Second in Command) - Light blue with dark border
+  - H (Server) → CS (Cabin Server) - Orange
+  - V (Vacation) → Banana yellow with palm tree icon
+  - R (Recurrent) → Deep purple with schoolhouse icon
+  - I (Incentive) → Dark green with money bag icon
 
 ### July 17, 2025 - Enhanced Interactive Scheduler Implementation
 - **Native JavaScript Interactivity**: Removed interact.js dependency, implemented custom drag/resize with native mouse events

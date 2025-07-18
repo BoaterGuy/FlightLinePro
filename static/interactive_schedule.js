@@ -82,7 +82,7 @@ function updateTooltip(bar) {
     const name = bar.dataset.pilot || 'Unknown';
     const role = bar.dataset.role || 'Unknown';
     const roleNames = {
-        'P': 'Pilot', 'S': 'Second', 'H': 'Server', 'X': 'Off',
+        'P': 'PIC', 'S': 'SIC', 'H': 'CS', 'X': 'Off',
         'V': 'Vacation', 'T': 'Travel', 'R': 'Recurrent', 'I': 'Incentive'
     };
     
