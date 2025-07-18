@@ -384,11 +384,14 @@ function renderSchedule() {
             tdRow.dataset.pilot = pilot.name;
             tdRow.dataset.day = day;
             
-            // Add weekend styling
+            // Add weekend styling - match exactly with header generation
             const date = new Date(scheduleStartDate.getTime() + (day * 24 * 60 * 60 * 1000));
             const dayOfWeek = date.getDay();
             if (dayOfWeek === 0 || dayOfWeek === 6) {
                 tdRow.classList.add('weekend');
+                // Add explicit column identifier for debugging alignment
+                tdRow.dataset.dayOfWeek = dayOfWeek;
+                tdRow.dataset.dayIndex = day;
             }
             
             // Add month separator class for first day of new month (except first day)
