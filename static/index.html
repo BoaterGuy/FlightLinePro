@@ -7,13 +7,413 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="style.css" rel="stylesheet">
-    <link href="schedule_table.css" rel="stylesheet">
+    <style>
+        /* Modern Dark Theme Variables */
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.08);
+            --glass-border: rgba(255, 255, 255, 0.12);
+            --shadow-dark: rgba(0, 0, 0, 0.25);
+            --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-secondary: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --gradient-accent: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
 
+        body {
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
+            color: #e2e8f0;
+            line-height: 1.6;
+            min-height: 100vh;
+            overflow-x: auto;
+        }
+
+        /* Navigation */
+        .navbar {
+            background: var(--glass-bg) !important;
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px var(--shadow-dark);
+            position: relative;
+        }
+
+        .navbar::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--gradient-primary);
+            opacity: 0.1;
+            z-index: -1;
+        }
+
+        .navbar-brand {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: #e2e8f0 !important;
+        }
+
+        .navbar-brand i {
+            color: #06b6d4;
+        }
+
+        .nav-link {
+            font-weight: 500;
+            transition: all 0.3s ease;
+            color: #e2e8f0 !important;
+        }
+
+        .nav-link:hover {
+            color: #06b6d4 !important;
+            transform: translateY(-2px);
+        }
+
+        .header {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+            color: white;
+            padding: 1.5rem 2rem;
+            box-shadow: 0 8px 32px var(--shadow-dark);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--gradient-primary);
+            opacity: 0.1;
+            z-index: -1;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 0.95rem;
+        }
+
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            color: #e2e8f0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--gradient-primary);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: -1;
+        }
+
+        .btn:hover::before {
+            opacity: 0.2;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px var(--shadow-dark);
+            color: #e2e8f0;
+        }
+
+        .schedule-container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px var(--shadow-dark);
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+
+        .schedule-header {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .schedule-header h2 {
+            color: #e2e8f0;
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .legend {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            padding: 0.25rem 0.75rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            color: #e2e8f0;
+        }
+
+        .scroll-container {
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+
+        .schedule-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1400px;
+        }
+
+        .schedule-table th,
+        .schedule-table td {
+            border: 1px solid var(--glass-border);
+            text-align: center;
+            height: 50px;
+            position: relative;
+            min-width: 40px;
+        }
+
+        .schedule-table th {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            font-weight: 600;
+            color: #e2e8f0;
+            padding: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .schedule-table td:first-child {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+            font-weight: 600;
+            color: #e2e8f0;
+            padding: 0 1rem;
+            text-align: left;
+            width: 120px;
+            min-width: 120px;
+            position: sticky;
+            left: 0;
+            z-index: 10;
+            box-shadow: 2px 0 10px var(--shadow-dark);
+        }
+
+        .schedule-table tr:nth-child(even) td:first-child {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .bar {
+            position: absolute;
+            top: 50%;
+            height: 28px;
+            transform: translateY(-50%);
+            border-radius: 12px;
+            cursor: move;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: white;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            z-index: 5;
+            min-width: 30px;
+            user-select: none;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .bar:hover {
+            transform: translateY(-50%) scale(1.05);
+            box-shadow: 0 6px 25px rgba(0, 0, 0, 0.4);
+        }
+
+        .bar.dragging {
+            z-index: 20;
+            transform: translateY(-50%) scale(1.05);
+        }
+
+        /* Role Colors */
+        .bar[data-role="P"] {
+            background: linear-gradient(135deg, #4a90e2 0%, #2c5aa0 50%, #1e3a8a 100%);
+        }
+        .bar[data-role="S"] {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%);
+        }
+        .bar[data-role="H"] {
+            background: linear-gradient(135deg, #10b981 0%, #059669 50%, #047857 100%);
+        }
+        .bar[data-role="X"] {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 50%, #b91c1c 100%);
+        }
+        .bar[data-role="V"] {
+            background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 50%, #6d28d9 100%);
+        }
+        .bar[data-role="T"] {
+            background: linear-gradient(135deg, #06b6d4 0%, #0891b2 50%, #0e7490 100%);
+        }
+        .bar[data-role="R"] {
+            background: linear-gradient(135deg, #84cc16 0%, #65a30d 50%, #4d7c0f 100%);
+        }
+        .bar[data-role="I"] {
+            background: linear-gradient(135deg, #f97316 0%, #ea580c 50%, #c2410c 100%);
+        }
+
+        /* Resize Handles */
+        .resize-handle {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 8px;
+            cursor: ew-resize;
+            background: transparent;
+            z-index: 10;
+        }
+
+        .resize-handle.left {
+            left: -4px;
+        }
+
+        .resize-handle.right {
+            right: -4px;
+        }
+
+        .resize-handle:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Tooltip */
+        .tooltip-custom {
+            position: fixed;
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            z-index: 1000;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .tooltip-custom.visible {
+            opacity: 1;
+        }
+
+        /* Context Menu */
+        .context-menu {
+            position: fixed;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            box-shadow: 0 8px 32px var(--shadow-dark);
+            z-index: 1000;
+            display: none;
+            min-width: 150px;
+        }
+
+        .context-menu .menu-item {
+            padding: 0.75rem 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #e2e8f0;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .context-menu .menu-item:last-child {
+            border-bottom: none;
+        }
+
+        .context-menu .menu-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Mobile-friendly resize handles */
+        @media (max-width: 768px) {
+            .resize-handle {
+                width: 16px;
+            }
+            
+            .resize-handle.left {
+                left: -8px;
+            }
+            
+            .resize-handle.right {
+                right: -8px;
+            }
+            
+            .main-container {
+                padding: 1rem;
+            }
+            
+            .schedule-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .legend {
+                order: 2;
+            }
+        }
+    </style>
 </head>
 <body>
     <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <nav class="navbar navbar-expand-lg navbar-dark">
         <div class="container">
             <a class="navbar-brand fw-bold" href="/">
                 <i class="fas fa-plane me-2"></i>FLAPS
@@ -38,479 +438,103 @@
         </div>
     </nav>
 
+    <!-- Header -->
+    <div class="header">
+        <h1><i class="fas fa-plane me-2"></i>Flight Line Assignment & Pairing System</h1>
+        <p>Interactive crew scheduling and management dashboard</p>
+    </div>
+
     <!-- Main Content -->
-    <div class="container mt-4">
-        <!-- Header -->
-        <div class="row mb-4">
-            <div class="col-12">
-                <div class="card bg-gradient-primary text-white">
-                    <div class="card-body">
-                        <h1 class="card-title mb-0">
-                            <i class="fas fa-users me-2"></i>Flight Crew Dashboard
-                        </h1>
-                        <p class="card-text mb-0">Flight Line Assignment & Pairing System</p>
-                    </div>
-                </div>
-            </div>
+    <div class="main-container">
+        <!-- Controls -->
+        <div class="controls">
+            <button class="btn btn-primary" onclick="exportToCSV()">
+                <i class="fas fa-download"></i> Export CSV
+            </button>
+            <button class="btn btn-success" onclick="loadScheduleData()">
+                <i class="fas fa-sync"></i> Reload Data
+            </button>
         </div>
 
-        <!-- Commander Dashboard Header -->
-        <div class="row mb-4">
-            <div class="col-12">
-                <div class="alert alert-info">
-                    <i class="fas fa-star me-2"></i>
-                    <strong>Commander Dashboard</strong> - Command-level crew management and scheduling overview
+        <!-- Schedule Container -->
+        <div class="schedule-container">
+            <div class="schedule-header">
+                <h2><i class="fas fa-calendar-alt me-2"></i>Interactive Flight Schedule - August 2025</h2>
+                <div class="legend">
+                    <span class="legend-item" data-role="P">P - Pilot</span>
+                    <span class="legend-item" data-role="S">S - Second</span>
+                    <span class="legend-item" data-role="H">H - Server</span>
+                    <span class="legend-item" data-role="X">X - Off</span>
+                    <span class="legend-item" data-role="V">V - Vacation</span>
+                    <span class="legend-item" data-role="T">T - Travel</span>
+                    <span class="legend-item" data-role="R">R - Recurrent</span>
+                    <span class="legend-item" data-role="I">I - Incentive</span>
                 </div>
             </div>
-        </div>
 
-        <!-- Year/Quarter Selector -->
-        <div class="row mb-4">
-            <div class="col-md-6">
-                <div class="card">
-                    <div class="card-body">
-                        <h6 class="card-title">Reporting Period</h6>
-                        <div class="row">
-                            <div class="col-6">
-                                <select class="form-select" id="yearSelector">
-                                    <option value="2025">2025</option>
-                                    <option value="2024">2024</option>
-                                </select>
-                            </div>
-                            <div class="col-6">
-                                <select class="form-select" id="quarterSelector">
-                                    <option value="Q1">Q1 (Jan-Mar)</option>
-                                    <option value="Q2">Q2 (Apr-Jun)</option>
-                                    <option value="Q3" selected>Q3 (Jul-Sep)</option>
-                                    <option value="Q4">Q4 (Oct-Dec)</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="card">
-                    <div class="card-body">
-                        <h6 class="card-title">Quick Stats</h6>
-                        <div class="row">
-                            <div class="col-4 text-center">
-                                <div class="stat-number text-primary" id="totalCrewCount">--</div>
-                                <small>Total Crew</small>
-                            </div>
-                            <div class="col-4 text-center">
-                                <div class="stat-number text-success" id="activePilots">--</div>
-                                <small>Active Pilots</small>
-                            </div>
-                            <div class="col-4 text-center">
-                                <div class="stat-number text-warning" id="onLeave">--</div>
-                                <small>On Leave</small>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Crew Performance & Hours -->
-        <div class="card mb-4">
-            <div class="card-header">
-                <h5 class="mb-0">
-                    <i class="fas fa-chart-bar me-2"></i>
-                    Crew Performance - Day Counts by Quarter/Year
-                </h5>
-            </div>
-            <div class="card-body">
-                <div class="table-responsive">
-                    <table class="table table-striped">
-                        <thead class="table-dark">
-                            <tr>
-                                <th>ID</th>
-                                <th>Name</th>
-                                <th>Role</th>
-                                <th>Q1 Days</th>
-                                <th>Q2 Days</th>
-                                <th>Q3 Days</th>
-                                <th>Q4 Days</th>
-                                <th>YTD Total</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody id="crewPerformanceTable">
-                            <!-- Performance data will be populated here -->
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <!-- PTO Management -->
-        <div class="card mb-4">
-            <div class="card-header">
-                <h5 class="mb-0">
-                    <i class="fas fa-calendar-alt me-2"></i>
-                    PTO Management - Burn Rate & Balance
-                </h5>
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-6">
-                        <h6>PTO Burn Rate by Quarter</h6>
-                        <div class="table-responsive">
-                            <table class="table table-sm">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>Crew Member</th>
-                                        <th>Q1</th>
-                                        <th>Q2</th>
-                                        <th>Q3</th>
-                                        <th>Q4</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="ptoBurnTable">
-                                    <!-- PTO burn data placeholder -->
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <h6>Current PTO Balance</h6>
-                        <div class="table-responsive">
-                            <table class="table table-sm">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>Crew Member</th>
-                                        <th>Available</th>
-                                        <th>Accrued</th>
-                                        <th>Used YTD</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="ptoBalanceTable">
-                                    <!-- PTO balance data placeholder -->
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Interactive Flight Schedule -->
-        <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0">
-                    <i class="fas fa-calendar-week me-2"></i>
-                    Interactive Flight Schedule - August 2025
-                </h5>
-                <button id="exportBtn" class="btn btn-outline-primary btn-sm">
-                    <i class="fas fa-download me-1"></i>Export CSV
-                </button>
-            </div>
-            <div class="card-body">
-                <div class="schedule-container">
-                    <div class="schedule-scroll">
-                        <table id="scheduleTable" class="schedule-table">
-                            <thead>
-                                <!-- Month Label -->
-                                <tr>
-                                    <th>Pilot</th>
-                                    <th colspan="31">August 2025</th>
-                                </tr>
-                                <!-- Day Headers -->
-                                <tr>
-                                    <th>Name</th>
-                                    <!-- days injected by script -->
-                                </tr>
-                            </thead>
-                            <tbody id="scheduleTableBody">
-                                <!-- Rows injected by script -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Context Menu -->
-        <div class="context-menu" id="roleMenu">
-            <div onclick="setRole('P')">Pilot (P)</div>
-            <div onclick="setRole('S')">Second (S)</div>
-            <div onclick="setRole('H')">Server (H)</div>
-            <div onclick="setRole('X')">Off (X)</div>
-            <div onclick="setRole('V')">Vacation (V)</div>
-            <div onclick="setRole('T')">Travel (T)</div>
-            <div onclick="setRole('R')">Recurrent (R)</div>
-            <div onclick="setRole('I')">Incentive (I)</div>
-        </div>
-
-        <!-- Interactive Features Info -->
-        <div class="card mt-4">
-            <div class="card-header">
-                <h5 class="mb-0">
-                    <i class="fas fa-info-circle me-2"></i>
-                    Interactive Features
-                </h5>
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-3">
-                        <div class="text-center">
-                            <i class="fas fa-arrows-alt fa-2x text-primary mb-2"></i>
-                            <h6>Drag to Move</h6>
-                            <small class="text-muted">Click and drag bars to change assignment dates</small>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="text-center">
-                            <i class="fas fa-expand-arrows-alt fa-2x text-success mb-2"></i>
-                            <h6>Resize Duration</h6>
-                            <small class="text-muted">Drag edges to adjust assignment length</small>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="text-center">
-                            <i class="fas fa-mouse-pointer fa-2x text-warning mb-2"></i>
-                            <h6>Right-Click Roles</h6>
-                            <small class="text-muted">Right-click bars to change role assignments</small>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="text-center">
-                            <i class="fas fa-download fa-2x text-info mb-2"></i>
-                            <h6>Export Data</h6>
-                            <small class="text-muted">Download schedule as CSV for analysis</small>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+            <div class="scroll-container">
+                <table class="schedule-table" id="scheduleTable">
+                    <thead>
+                        <tr>
+                            <th>Crew Member</th>
+                            <th>Thu<br>1</th>
+                            <th>Fri<br>2</th>
+                            <th>Sat<br>3</th>
+                            <th>Sun<br>4</th>
+                            <th>Mon<br>5</th>
+                            <th>Tue<br>6</th>
+                            <th>Wed<br>7</th>
+                            <th>Thu<br>8</th>
+                            <th>Fri<br>9</th>
+                            <th>Sat<br>10</th>
+                            <th>Sun<br>11</th>
+                            <th>Mon<br>12</th>
+                            <th>Tue<br>13</th>
+                            <th>Wed<br>14</th>
+                            <th>Thu<br>15</th>
+                            <th>Fri<br>16</th>
+                            <th>Sat<br>17</th>
+                            <th>Sun<br>18</th>
+                            <th>Mon<br>19</th>
+                            <th>Tue<br>20</th>
+                            <th>Wed<br>21</th>
+                            <th>Thu<br>22</th>
+                            <th>Fri<br>23</th>
+                            <th>Sat<br>24</th>
+                            <th>Sun<br>25</th>
+                            <th>Mon<br>26</th>
+                            <th>Tue<br>27</th>
+                            <th>Wed<br>28</th>
+                            <th>Thu<br>29</th>
+                            <th>Fri<br>30</th>
+                            <th>Sat<br>31</th>
+                        </tr>
+                    </thead>
                     <tbody id="scheduleTableBody">
-                        <!-- Populated by JavaScript -->
+                        <!-- Dynamic content will be inserted here -->
                     </tbody>
-                    <tfoot>
-                        <tr>
-                            <td><strong>Pilots</strong></td>
-                            <td id="pilotCount-0">0</td>
-                            <td id="pilotCount-1">0</td>
-                            <td id="pilotCount-2">0</td>
-                            <td id="pilotCount-3">0</td>
-                            <td id="pilotCount-4">0</td>
-                            <td id="pilotCount-5">0</td>
-                            <td id="pilotCount-6">0</td>
-                            <td id="pilotCount-7">0</td>
-                            <td id="pilotCount-8">0</td>
-                            <td id="pilotCount-9">0</td>
-                            <td id="pilotCount-10">0</td>
-                            <td id="pilotCount-11">0</td>
-                            <td id="pilotCount-12">0</td>
-                            <td id="pilotCount-13">0</td>
-                            <td id="pilotCount-14">0</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Servers</strong></td>
-                            <td id="serverCount-0">0</td>
-                            <td id="serverCount-1">0</td>
-                            <td id="serverCount-2">0</td>
-                            <td id="serverCount-3">0</td>
-                            <td id="serverCount-4">0</td>
-                            <td id="serverCount-5">0</td>
-                            <td id="serverCount-6">0</td>
-                            <td id="serverCount-7">0</td>
-                            <td id="serverCount-8">0</td>
-                            <td id="serverCount-9">0</td>
-                            <td id="serverCount-10">0</td>
-                            <td id="serverCount-11">0</td>
-                            <td id="serverCount-12">0</td>
-                            <td id="serverCount-13">0</td>
-                            <td id="serverCount-14">0</td>
-                        </tr>
-                    </tfoot>
                 </table>
             </div>
         </div>
-    </div>
 
-    <!-- Loading Spinner -->
-    <div id="loadingSpinner" class="d-none">
-        <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Loading...</span>
+        <!-- Tooltip for interactive elements -->
+        <div id="tooltip" class="tooltip-custom"></div>
+
+        <!-- Context Menu for role changes -->
+        <div id="contextMenu" class="context-menu">
+            <div class="menu-item" data-role="P">Pilot (P)</div>
+            <div class="menu-item" data-role="S">Second (S)</div>
+            <div class="menu-item" data-role="H">Server (H)</div>
+            <div class="menu-item" data-role="X">Off (X)</div>
+            <div class="menu-item" data-role="V">Vacation (V)</div>
+            <div class="menu-item" data-role="T">Travel (T)</div>
+            <div class="menu-item" data-role="R">Recurrent (R)</div>
+            <div class="menu-item" data-role="I">Incentive (I)</div>
         </div>
     </div>
 
-    <!-- Context Menu for Role Changes -->
-    <div class="context-menu" id="roleMenu">
-        <div onclick="setRole('P')">Pilot (P)</div>
-        <div onclick="setRole('S')">Second (S)</div>
-        <div onclick="setRole('H')">Server (H)</div>
-        <div onclick="setRole('X')">Off (X)</div>
-        <div onclick="setRole('V')">Vacation (V)</div>
-        <div onclick="setRole('T')">Travel (T)</div>
-        <div onclick="setRole('R')">Recurrent (R)</div>
-        <div onclick="setRole('I')">Incentive (I)</div>
-    </div>
-
+    <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
-    <script src="/static/interactive_schedule.js"></script>
-    <script>
-        // FLAPS Commander Dashboard JavaScript
-        document.addEventListener('DOMContentLoaded', async function() {
-            try {
-                const response = await fetch('/api/schedule');
-                
-                if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
-                }
-                
-                const data = await response.json();
-                
-                // Update quick stats
-                const totalCrew = data.length;
-                let activePilots = 0;
-                let onLeave = 0;
-                
-                data.forEach(pilot => {
-                    if (pilot.schedule && pilot.schedule.length > 0) {
-                        const todayStatus = pilot.schedule[0];
-                        if (todayStatus === 'P' || todayStatus === 'S') {
-                            activePilots++;
-                        } else if (todayStatus === 'X') {
-                            onLeave++;
-                        }
-                    }
-                });
-                
-                document.getElementById('totalCrewCount').textContent = totalCrew;
-                document.getElementById('activePilots').textContent = activePilots;
-                document.getElementById('onLeave').textContent = onLeave;
-                
-                // Populate crew performance table
-                updateCrewPerformanceTable(data);
-                
-                // Populate PTO tables with placeholder data
-                updatePTOTables(data);
-                
-                // Generate interactive schedule
-                window.flightSchedule.generateTable(data);
-                
-            } catch (error) {
-                console.error('Error loading schedule data:', error);
-                const container = document.querySelector('.container');
-                const errorDiv = document.createElement('div');
-                errorDiv.className = 'alert alert-danger mt-3';
-                errorDiv.innerHTML = `
-                    <i class="fas fa-exclamation-triangle me-2"></i>
-                    Failed to load schedule data: ${error.message}
-                `;
-                container.insertBefore(errorDiv, container.firstChild);
-            }
-        });
-
-        function updateCrewPerformanceTable(data) {
-            const tableBody = document.getElementById('crewPerformanceTable');
-            tableBody.innerHTML = '';
-            
-            data.forEach(pilot => {
-                const row = document.createElement('tr');
-                
-                // Calculate quarterly day counts (placeholder logic)
-                const q1Days = Math.floor(Math.random() * 30) + 15;
-                const q2Days = Math.floor(Math.random() * 30) + 15;
-                const q3Days = Math.floor(Math.random() * 30) + 15;
-                const q4Days = Math.floor(Math.random() * 30) + 15;
-                const ytdTotal = q1Days + q2Days + q3Days;
-                
-                const currentStatus = pilot.schedule && pilot.schedule.length > 0 ? pilot.schedule[0] : '';
-                let statusText = '';
-                let statusClass = '';
-                
-                switch (currentStatus) {
-                    case 'P':
-                        statusText = 'Active - PIC';
-                        statusClass = 'badge bg-success';
-                        break;
-                    case 'S':
-                        statusText = 'Active - SIC';
-                        statusClass = 'badge bg-warning';
-                        break;
-                    case 'H':
-                        statusText = 'Cabin Server';
-                        statusClass = 'badge bg-info';
-                        break;
-                    case 'X':
-                        statusText = 'Off Duty';
-                        statusClass = 'badge bg-danger';
-                        break;
-                    default:
-                        statusText = 'Available';
-                        statusClass = 'badge bg-secondary';
-                }
-                
-                row.innerHTML = `
-                    <td><strong>${pilot.id}</strong></td>
-                    <td>${pilot.name}</td>
-                    <td>${pilot.role}</td>
-                    <td class="text-center">${q1Days}</td>
-                    <td class="text-center">${q2Days}</td>
-                    <td class="text-center">${q3Days}</td>
-                    <td class="text-center">${q4Days}</td>
-                    <td class="text-center"><strong>${ytdTotal}</strong></td>
-                    <td><span class="${statusClass}">${statusText}</span></td>
-                `;
-                
-                tableBody.appendChild(row);
-            });
-        }
-
-        function updatePTOTables(data) {
-            // PTO Burn Rate Table
-            const ptoBurnBody = document.getElementById('ptoBurnTable');
-            ptoBurnBody.innerHTML = '';
-            
-            // PTO Balance Table
-            const ptoBalanceBody = document.getElementById('ptoBalanceTable');
-            ptoBalanceBody.innerHTML = '';
-            
-            data.forEach(pilot => {
-                // PTO Burn Rate Row
-                const burnRow = document.createElement('tr');
-                const q1Burn = Math.floor(Math.random() * 15) + 5;
-                const q2Burn = Math.floor(Math.random() * 15) + 5;
-                const q3Burn = Math.floor(Math.random() * 15) + 5;
-                const q4Burn = Math.floor(Math.random() * 15) + 5;
-                
-                burnRow.innerHTML = `
-                    <td>${pilot.name}</td>
-                    <td class="text-center">${q1Burn}</td>
-                    <td class="text-center">${q2Burn}</td>
-                    <td class="text-center">${q3Burn}</td>
-                    <td class="text-center">${q4Burn}</td>
-                `;
-                ptoBurnBody.appendChild(burnRow);
-                
-                // PTO Balance Row
-                const balanceRow = document.createElement('tr');
-                const available = Math.floor(Math.random() * 20) + 10;
-                const accrued = Math.floor(Math.random() * 40) + 20;
-                const usedYTD = q1Burn + q2Burn + q3Burn;
-                
-                let balanceClass = '';
-                if (available < 5) balanceClass = 'pto-low';
-                else if (available < 15) balanceClass = 'pto-medium';
-                else balanceClass = 'pto-high';
-                
-                balanceRow.innerHTML = `
-                    <td>${pilot.name}</td>
-                    <td class="text-center ${balanceClass}">${available}</td>
-                    <td class="text-center">${accrued}</td>
-                    <td class="text-center">${usedYTD}</td>
-                `;
-                ptoBalanceBody.appendChild(balanceRow);
-            });
-        }
-    </script>
+    <script src="interactive_schedule.js"></script>
 </body>
 </html>
-
-        function convertScheduleToBlocks(schedule) {
-            console.log('Converting schedule:', schedule);
