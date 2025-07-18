@@ -610,6 +610,10 @@ document.addEventListener('DOMContentLoaded', function() {
             document.querySelectorAll('#scheduleTableBody tr').forEach(row => {
                 row.classList.remove('drag-over');
             });
+        } else if (isResizing && activeBar) {
+            // If we were resizing, update the block length in the data
+            console.log('=== RESIZE END DETECTED ===');
+            updateBlockLength(activeBar);
         }
         isDragging = false;
         isResizing = false;
@@ -1157,6 +1161,25 @@ function updateBlockPosition(bar) {
         
         // Snap to grid visually
         bar.style.left = `${newStartDay * pxPerDay}px`;
+        updateTooltip(bar);
+    }
+}
+
+function updateBlockLength(bar) {
+    const pilotName = bar.dataset.pilot;
+    const blockIndex = parseInt(bar.dataset.blockIndex);
+    const pilot = pilots.find(p => p.name === pilotName);
+    
+    if (pilot && pilot.blocks && pilot.blocks[blockIndex]) {
+        const currentWidth = parseInt(bar.style.width);
+        const newLength = Math.round(currentWidth / pxPerDay);
+        
+        console.log('Updating block length for', pilotName, 'from', pilot.blocks[blockIndex].length, 'days to', newLength, 'days');
+        
+        pilot.blocks[blockIndex].length = newLength;
+        
+        // Snap to grid visually
+        bar.style.width = `${newLength * pxPerDay}px`;
         updateTooltip(bar);
     }
 }
