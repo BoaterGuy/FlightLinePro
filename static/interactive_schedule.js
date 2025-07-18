@@ -3,14 +3,39 @@ let pxPerDay = 40;
 let visibleDays = 31;
 let zoomLevel = 100;
 let currentViewWindow = '1month';
-const scheduleStartDate = new Date(2025, 7, 1); // August 1, 2025
+let scheduleStartDate = new Date(); // Start from today
+let scrollOffset = 0; // For horizontal scrolling
 
-// View window configurations
-const viewConfigs = {
-    '1month': { days: 31, title: 'August 2025' },
-    '2months': { days: 62, title: 'August - September 2025' },
-    'quarter': { days: 92, title: 'Q3 2025 (Jul-Sep)' }
-};
+// Calculate today's position for highlighting
+function getTodayIndex() {
+    const today = new Date();
+    const diffTime = today.getTime() - scheduleStartDate.getTime();
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+    return diffDays;
+}
+
+// Initialize schedule start date to beginning of current month
+function initializeScheduleStartDate() {
+    const today = new Date();
+    scheduleStartDate = new Date(today.getFullYear(), today.getMonth(), 1);
+}
+
+// View window configurations - dynamic based on current date
+function getViewConfigs() {
+    const today = new Date();
+    const currentMonth = today.toLocaleString('default', { month: 'long', year: 'numeric' });
+    const nextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+    const nextMonthName = nextMonth.toLocaleString('default', { month: 'long', year: 'numeric' });
+    
+    const currentYear = today.getFullYear();
+    const currentQuarter = Math.floor(today.getMonth() / 3) + 1;
+    
+    return {
+        '1month': { days: 31, title: currentMonth },
+        '2months': { days: 62, title: `${currentMonth} - ${nextMonthName}` },
+        'quarter': { days: 92, title: `Q${currentQuarter} ${currentYear}` }
+    };
+}
 
 // State
 let pilots = [];
@@ -683,6 +708,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // Public functions
 function loadScheduleData() {
+    // Initialize schedule start date to current month
+    initializeScheduleStartDate();
+    
     // Try to load from API first, fall back to sample data
     fetch('/api/schedule')
         .then(response => response.json())
@@ -1466,6 +1494,7 @@ function updatePTOTable() {
 // View window and zoom functions
 function setViewingWindow(windowType) {
     currentViewWindow = windowType;
+    const viewConfigs = getViewConfigs();
     visibleDays = viewConfigs[windowType].days;
     
     // Update active button
@@ -1562,6 +1591,9 @@ function regenerateScheduleTable() {
     let currentMonth = null;
     let monthDayCount = 0;
     
+    // Get today's index for highlighting
+    const todayIndex = getTodayIndex();
+    
     // Generate headers and track month groups
     for (let i = 0; i < visibleDays; i++) {
         const date = new Date(scheduleStartDate);
@@ -1591,6 +1623,16 @@ function regenerateScheduleTable() {
         // Add weekend styling
         if (dayOfWeek === 0 || dayOfWeek === 6) {
             dayTh.classList.add('weekend');
+        }
+        
+        // Highlight today
+        if (i === todayIndex) {
+            dayTh.classList.add('today');
+            dayTh.style.backgroundColor = '#fbbf24';
+            dayTh.style.color = '#000';
+            dayTh.style.fontWeight = 'bold';
+            dayTh.style.border = '2px solid #f59e0b';
+            dayTh.style.borderRadius = '4px';
         }
         
         // Add month separator class for first day of new month (except first day)
@@ -1724,4 +1766,23 @@ function exportToCSV() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+}
+
+// Navigation functions
+function navigatePrevious() {
+    scheduleStartDate.setMonth(scheduleStartDate.getMonth() - 1);
+    regenerateScheduleTable();
+    renderSchedule();
+}
+
+function navigateNext() {
+    scheduleStartDate.setMonth(scheduleStartDate.getMonth() + 1);
+    regenerateScheduleTable();
+    renderSchedule();
+}
+
+function navigateToday() {
+    initializeScheduleStartDate();
+    regenerateScheduleTable();
+    renderSchedule();
 }

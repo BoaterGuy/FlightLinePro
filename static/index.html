@@ -704,6 +704,12 @@
         /* Scroll enhancements for zoom */
         .scroll-container {
             position: relative;
+            width: 100%;
+            overflow-x: auto;
+            overflow-y: visible;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(107, 114, 128, 0.6) rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
         }
 
         .scroll-container::-webkit-scrollbar {
@@ -722,6 +728,15 @@
 
         .scroll-container::-webkit-scrollbar-thumb:hover {
             background: var(--gradient-secondary);
+        }
+
+        /* Today highlighting */
+        .today {
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%) !important;
+            color: #000 !important;
+            font-weight: bold !important;
+            border: 2px solid #f59e0b !important;
+            border-radius: 4px !important;
         }
 
         /* Mobile-friendly resize handles */
@@ -824,6 +839,17 @@
                 </button>
                 <button class="btn btn-outline-info" onclick="autoFitToWindow(); regenerateScheduleTable(); renderSchedule();" title="Fit to Window">
                     <i class="fas fa-expand-arrows-alt"></i>
+                </button>
+            </div>
+            <div class="navigation-controls">
+                <button class="btn btn-outline-secondary" onclick="navigatePrevious()" title="Previous Month">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                <button class="btn btn-outline-info" onclick="navigateToday()" title="Go to Today">
+                    <i class="fas fa-calendar-day"></i> Today
+                </button>
+                <button class="btn btn-outline-secondary" onclick="navigateNext()" title="Next Month">
+                    <i class="fas fa-chevron-right"></i>
                 </button>
             </div>
             <div class="action-controls">
