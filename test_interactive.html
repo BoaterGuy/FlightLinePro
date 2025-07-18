@@ -4,10 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FLAPS - Interactive Flight Schedule</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --primary-color: #1e3a8a;
-            --secondary-color: #3b82f6;
+            --primary-color: #0f172a;
+            --secondary-color: #1e293b;
             --accent-color: #06b6d4;
             --success-color: #10b981;
             --warning-color: #f59e0b;
@@ -17,6 +18,12 @@
             --dark-gray: #334155;
             --aviation-blue: #0369a1;
             --sky-blue: #0ea5e9;
+            --glass-bg: rgba(255, 255, 255, 0.08);
+            --glass-border: rgba(255, 255, 255, 0.12);
+            --shadow-dark: rgba(0, 0, 0, 0.25);
+            --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-secondary: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --gradient-accent: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
         }
 
         * {
@@ -26,17 +33,35 @@
         }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--light-gray);
-            color: var(--dark-gray);
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
+            color: #e2e8f0;
             line-height: 1.6;
+            min-height: 100vh;
+            overflow-x: auto;
         }
 
         .header {
-            background: linear-gradient(135deg, var(--primary-color), var(--aviation-blue));
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
             color: white;
-            padding: 1rem 2rem;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem 2rem;
+            box-shadow: 0 8px 32px var(--shadow-dark);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--gradient-primary);
+            opacity: 0.1;
+            z-index: -1;
         }
 
         .header h1 {
@@ -66,8 +91,8 @@
 
         .btn {
             padding: 0.75rem 1.5rem;
-            border: none;
-            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
             font-weight: 600;
             cursor: pointer;
             transition: all 0.3s ease;
@@ -75,47 +100,89 @@
             display: inline-flex;
             align-items: center;
             gap: 0.5rem;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            color: #e2e8f0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--gradient-primary);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: -1;
+        }
+
+        .btn:hover::before {
+            opacity: 0.2;
         }
 
         .btn-primary {
-            background: var(--secondary-color);
-            color: white;
+            background: var(--glass-bg);
+            color: #e2e8f0;
         }
 
         .btn-primary:hover {
-            background: var(--primary-color);
             transform: translateY(-2px);
+            box-shadow: 0 8px 25px var(--shadow-dark);
         }
 
         .btn-success {
-            background: var(--success-color);
-            color: white;
+            background: var(--glass-bg);
+            color: #e2e8f0;
+        }
+
+        .btn-success::before {
+            background: var(--gradient-accent);
         }
 
         .btn-success:hover {
-            background: #059669;
             transform: translateY(-2px);
+            box-shadow: 0 8px 25px var(--shadow-dark);
         }
 
         .schedule-container {
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px var(--shadow-dark);
             overflow: hidden;
             margin-bottom: 2rem;
+            position: relative;
+        }
+
+        .schedule-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--gradient-primary);
+            opacity: 0.02;
+            z-index: -1;
         }
 
         .schedule-header {
-            background: var(--light-gray);
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
             padding: 1rem 1.5rem;
-            border-bottom: 1px solid #e2e8f0;
+            border-bottom: 1px solid var(--glass-border);
             display: flex;
             justify-content: space-between;
             align-items: center;
         }
 
         .schedule-header h2 {
-            color: var(--dark-gray);
+            color: #e2e8f0;
             font-size: 1.25rem;
             font-weight: 600;
         }
@@ -133,7 +200,7 @@
 
         .schedule-table th,
         .schedule-table td {
-            border: 1px solid #e2e8f0;
+            border: 1px solid var(--glass-border);
             text-align: center;
             height: 50px;
             position: relative;
@@ -141,17 +208,19 @@
         }
 
         .schedule-table th {
-            background: var(--light-gray);
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
             font-weight: 600;
-            color: var(--dark-gray);
+            color: #e2e8f0;
             padding: 0.5rem;
             font-size: 0.875rem;
         }
 
         .schedule-table td:first-child {
-            background: white;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
             font-weight: 600;
-            color: var(--dark-gray);
+            color: #e2e8f0;
             padding: 0 1rem;
             text-align: left;
             width: 120px;
@@ -159,19 +228,19 @@
             position: sticky;
             left: 0;
             z-index: 10;
-            box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+            box-shadow: 2px 0 10px var(--shadow-dark);
         }
 
         .schedule-table tr:nth-child(even) td:first-child {
-            background: #f8fafc;
+            background: rgba(255, 255, 255, 0.12);
         }
 
         .bar {
             position: absolute;
             top: 50%;
-            height: 24px;
+            height: 28px;
             transform: translateY(-50%);
-            border-radius: 4px;
+            border-radius: 12px;
             cursor: move;
             display: flex;
             align-items: center;
@@ -179,17 +248,19 @@
             font-size: 0.75rem;
             font-weight: 700;
             color: white;
-            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
             border: 1px solid rgba(255, 255, 255, 0.2);
             z-index: 5;
             min-width: 30px;
             user-select: none;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
         }
 
         .bar:hover {
-            transform: translateY(-50%) scale(1.02);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            transform: translateY(-50%) scale(1.05);
+            box-shadow: 0 6px 25px rgba(0, 0, 0, 0.4);
         }
 
         .bar.dragging {
@@ -265,10 +336,11 @@
         .context-menu {
             position: absolute;
             display: none;
-            background: white;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            box-shadow: 0 8px 32px var(--shadow-dark);
             z-index: 1000;
             min-width: 160px;
             padding: 0.5rem 0;
@@ -278,13 +350,14 @@
             padding: 0.75rem 1rem;
             cursor: pointer;
             font-size: 0.875rem;
-            color: var(--dark-gray);
-            transition: background-color 0.2s ease;
+            color: #e2e8f0;
+            transition: all 0.2s ease;
             user-select: none;
         }
 
         .context-menu div:hover {
-            background: var(--light-gray);
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(2px);
         }
 
         /* Legend */
@@ -312,32 +385,54 @@
 
         /* Info Panel */
         .info-panel {
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px var(--shadow-dark);
             padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .info-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--gradient-secondary);
+            opacity: 0.03;
+            z-index: -1;
         }
 
         .info-panel h3 {
-            color: var(--dark-gray);
+            color: #e2e8f0;
             margin-bottom: 1rem;
             font-size: 1.1rem;
+            font-weight: 600;
         }
 
         .info-list {
             list-style: none;
-            space-y: 0.5rem;
+            padding: 0;
         }
 
         .info-list li {
             padding: 0.5rem 0;
-            border-bottom: 1px solid #f1f5f9;
+            border-bottom: 1px solid var(--glass-border);
             display: flex;
-            justify-content: space-between;
+            align-items: center;
         }
 
         .info-list li:last-child {
             border-bottom: none;
+        }
+
+        .info-list li span {
+            color: #cbd5e1;
+            font-size: 0.9rem;
         }
 
         /* Responsive Design */
