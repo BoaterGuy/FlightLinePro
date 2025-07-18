@@ -1,6 +1,7 @@
 // Configuration
 let pxPerDay = 40;
-let visibleDays = 31;
+let visibleDays = 365; // Show full year
+let displayDays = 31; // Days to focus on initially
 let zoomLevel = 100;
 let currentViewWindow = '1month';
 let scheduleStartDate = new Date(); // Start from today
@@ -14,10 +15,10 @@ function getTodayIndex() {
     return diffDays;
 }
 
-// Initialize schedule start date to beginning of current month
+// Initialize schedule start date to beginning of current year
 function initializeScheduleStartDate() {
     const today = new Date();
-    scheduleStartDate = new Date(today.getFullYear(), today.getMonth(), 1);
+    scheduleStartDate = new Date(today.getFullYear(), 0, 1); // January 1st of current year
 }
 
 // View window configurations - dynamic based on current date
