@@ -120,8 +120,8 @@ Preferred communication style: Simple, everyday language.
 
 ### July 18, 2025 - Advanced Interactive Schedule with Complete Copy/Paste System
 - **Homepage Transformation**: Replaced traditional dashboard with interactive schedule as primary interface
-- **Combined Functionality**: Integrated dashboard statistics and performance tables with interactive schedule
-- **Dashboard Statistics**: Added real-time crew count, active pilots, on-leave status, and total assignments
+- **Combined Functionality**: Integrated performance tables with interactive schedule
+- **Clean Interface**: Streamlined UI by removing dashboard statistics boxes for cleaner focus on schedule
 - **Performance Tables**: Crew performance overview with active/off/vacation day counts and current status
 - **PTO Management**: PTO balance tracking showing available and used vacation days
 - **Viewing Window Controls**: 1 Month, 2 Months, and Quarter view options with dynamic date ranges

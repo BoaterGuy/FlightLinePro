@@ -472,7 +472,7 @@ function renderSchedule() {
     document.querySelectorAll('.bar').forEach(updateTooltip);
     
     // Update dashboard stats and tables
-    updateDashboardStats();
+
     updatePerformanceTable();
     updatePTOTable();
     
@@ -1386,31 +1386,7 @@ function setupRowContextMenuListeners() {
 
 
 
-function updateDashboardStats() {
-    const totalCrewElement = document.getElementById('totalCrewCount');
-    const activePilotsElement = document.getElementById('activePilots');
-    const onLeaveElement = document.getElementById('onLeave');
-    const totalAssignmentsElement = document.getElementById('totalAssignments');
-    
-    if (totalCrewElement) totalCrewElement.textContent = pilots.length;
-    if (activePilotsElement) activePilotsElement.textContent = pilots.filter(p => p.role === 'Pilot').length;
-    
-    // Count crew currently on leave (vacation/off)
-    let onLeaveCount = 0;
-    pilots.forEach(pilot => {
-        const todayAssignments = pilot.blocks.filter(block => 
-            block.start <= 17 && block.start + block.length > 17 && // Day 18 (today)
-            (block.role === 'V' || block.role === 'X')
-        );
-        if (todayAssignments.length > 0) onLeaveCount++;
-    });
-    
-    if (onLeaveElement) onLeaveElement.textContent = onLeaveCount;
-    
-    // Count total assignments
-    const totalAssignments = pilots.reduce((sum, pilot) => sum + pilot.blocks.length, 0);
-    if (totalAssignmentsElement) totalAssignmentsElement.textContent = totalAssignments;
-}
+
 
 function updatePerformanceTable() {
     const tbody = document.getElementById('crewPerformanceTable');
