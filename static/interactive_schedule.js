@@ -158,6 +158,7 @@ function addBarEventListeners(bar) {
     bar.addEventListener('contextmenu', function(e) {
         e.preventDefault();
         activeBar = this;
+        console.log('Context menu opened for bar:', this.dataset.pilot, 'Block:', this.dataset.blockIndex);
         const menu = document.getElementById('contextMenu');
         menu.style.left = `${e.pageX}px`;
         menu.style.top = `${e.pageY}px`;
@@ -434,6 +435,7 @@ document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('#contextMenu .menu-item').forEach(item => {
         item.addEventListener('click', function() {
             const role = this.dataset.role;
+            console.log('Context menu item clicked:', role);
             setRole(role);
         });
     });
@@ -486,13 +488,19 @@ function loadScheduleData() {
 }
 
 function setRole(role) {
+    console.log('setRole called with role:', role);
+    console.log('activeBar:', activeBar);
+    
     if (activeBar) {
         const pilotName = activeBar.dataset.pilot;
         const blockIndex = parseInt(activeBar.dataset.blockIndex);
         
+        console.log('Pilot:', pilotName, 'Block Index:', blockIndex);
+        
         // Find the pilot and update the specific block
         const pilot = pilots.find(p => p.name === pilotName);
         if (pilot && pilot.blocks[blockIndex]) {
+            console.log('Found pilot and block, updating from', pilot.blocks[blockIndex].role, 'to', role);
             pilot.blocks[blockIndex].role = role;
             
             // Update the bar visually
@@ -501,9 +509,13 @@ function setRole(role) {
                 activeBar.textContent = role;
             }
             updateTooltip(activeBar);
+        } else {
+            console.log('Could not find pilot or block');
         }
         
         activeBar = null;
+    } else {
+        console.log('No activeBar set');
     }
     document.getElementById('contextMenu').style.display = 'none';
 }
