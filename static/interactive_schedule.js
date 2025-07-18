@@ -745,6 +745,13 @@ function setupContextMenuListeners() {
             console.log('Text content:', this.textContent);
             console.log('All datasets:', this.dataset);
             
+            // Add explicit logging for copy/paste actions
+            if (action === 'copy-block') {
+                console.log('COPY ACTION DETECTED - calling handleBlockAction');
+            } else if (action === 'paste-block') {
+                console.log('PASTE ACTION DETECTED - calling handleBlockAction');
+            }
+            
             if (role) {
                 console.log('Calling setRole with:', role);
                 setRole(role);
@@ -913,6 +920,13 @@ function handleBlockAction(action) {
             copiedBlock.sourcePilot = pilotName;
             copiedBlock.sourceBlockIndex = blockIndex;
             console.log('Stored source info:', copiedBlock.sourcePilot, copiedBlock.sourceBlockIndex);
+            
+            // Show paste option in all context menus
+            const pasteOption = document.getElementById('pasteBlockOption');
+            if (pasteOption) {
+                pasteOption.style.display = 'block';
+                console.log('Made paste option visible');
+            }
             break;
             
         case 'paste-block':
