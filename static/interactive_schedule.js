@@ -154,19 +154,6 @@ function addBarEventListeners(bar) {
         e.preventDefault();
     });
 
-    // Main bar drag - Touch events
-    bar.addEventListener('touchstart', function(e) {
-        if (e.target.classList.contains('resize-handle')) return;
-        
-        const coords = getEventCoordinates(e);
-        isDragging = true;
-        activeBar = this;
-        dragStartX = coords.x;
-        dragStartLeft = parseInt(this.style.left || 0, 10);
-        this.classList.add('dragging');
-        e.preventDefault();
-    });
-
     // Context menu - Mouse
     bar.addEventListener('contextmenu', function(e) {
         e.preventDefault();
@@ -177,12 +164,21 @@ function addBarEventListeners(bar) {
         menu.style.display = 'block';
     });
 
-    // Context menu - Touch (long press)
+    // Touch events with long press support
     let touchTimer;
     bar.addEventListener('touchstart', function(e) {
         if (e.target.classList.contains('resize-handle')) return;
         
         const coords = getEventCoordinates(e);
+        
+        // Set up dragging
+        isDragging = true;
+        activeBar = this;
+        dragStartX = coords.x;
+        dragStartLeft = parseInt(this.style.left || 0, 10);
+        this.classList.add('dragging');
+        
+        // Set up long press for context menu
         touchTimer = setTimeout(() => {
             if (!isDragging) {
                 activeBar = this;
@@ -192,6 +188,8 @@ function addBarEventListeners(bar) {
                 menu.style.display = 'block';
             }
         }, 500); // 500ms long press
+        
+        e.preventDefault();
     });
 
     bar.addEventListener('touchend', function(e) {
