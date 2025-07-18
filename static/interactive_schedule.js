@@ -207,6 +207,11 @@ function addBarEventListeners(bar) {
         menu.style.visibility = 'visible';
         
         console.log('Menu positioned at:', menuX, menuY);
+        
+        // Force refresh context menu listeners to ensure they work
+        setTimeout(() => {
+            setupContextMenuListeners();
+        }, 50);
     });
 
     // Touch events with long press support
@@ -579,6 +584,8 @@ function loadScheduleData() {
 }
 
 function setupContextMenuListeners() {
+    console.log('=== Setting up context menu listeners ===');
+    
     // Remove existing listeners first
     document.querySelectorAll('#contextMenu .menu-item').forEach(item => {
         item.replaceWith(item.cloneNode(true));
@@ -586,6 +593,8 @@ function setupContextMenuListeners() {
     
     // Add fresh listeners
     document.querySelectorAll('#contextMenu .menu-item').forEach(item => {
+        console.log('Adding listener to menu item:', item.textContent, 'role:', item.dataset.role, 'action:', item.dataset.action);
+        
         item.addEventListener('click', function(e) {
             e.preventDefault();
             e.stopPropagation();
@@ -593,6 +602,7 @@ function setupContextMenuListeners() {
             const role = this.dataset.role;
             const action = this.dataset.action;
             
+            console.log('=== MENU ITEM CLICKED ===');
             console.log('Menu item clicked - role:', role, 'action:', action);
             console.log('Element:', this);
             console.log('All datasets:', this.dataset);
@@ -609,6 +619,8 @@ function setupContextMenuListeners() {
             }
         });
     });
+    
+    console.log('Context menu listeners setup complete');
 }
 
 function setRole(role) {
