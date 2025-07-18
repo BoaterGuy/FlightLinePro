@@ -100,10 +100,12 @@ function updateTooltip(bar) {
     const startIndex = Math.round(leftPx / pxPerDay);
     const endIndex = Math.round((leftPx + widthPx) / pxPerDay) - 1;
     
-    const sd = new Date(scheduleStartDate);
-    sd.setDate(sd.getDate() + startIndex);
-    const ed = new Date(scheduleStartDate);
-    ed.setDate(ed.getDate() + endIndex);
+    // Calculate dates based on TODAY (not scheduleStartDate from Jan 1st)
+    const today = new Date();
+    const sd = new Date(today);
+    sd.setDate(today.getDate() + startIndex);
+    const ed = new Date(today);
+    ed.setDate(today.getDate() + endIndex);
     
     const name = bar.dataset.pilot || 'Unknown';
     const role = bar.dataset.role || 'Unknown';
@@ -352,6 +354,12 @@ function renderSchedule() {
     const tbody = document.getElementById('scheduleTableBody');
     tbody.innerHTML = '';
     
+    // Clear all existing weekend classes from all table cells to prevent persistence
+    const allCells = document.querySelectorAll('#scheduleTable th, #scheduleTable td');
+    allCells.forEach(cell => {
+        cell.classList.remove('weekend');
+    });
+    
     pilots.forEach(pilot => {
         const tr = document.createElement('tr');
         
@@ -384,8 +392,9 @@ function renderSchedule() {
             tdRow.dataset.pilot = pilot.name;
             tdRow.dataset.day = day;
             
-            // Add weekend styling - match exactly with header generation
-            const date = new Date(scheduleStartDate.getTime() + (day * 24 * 60 * 60 * 1000));
+            // Add weekend styling - calculate from TODAY, not scheduleStartDate
+            const today = new Date();
+            const date = new Date(today.getTime() + (day * 24 * 60 * 60 * 1000));
             const dayOfWeek = date.getDay();
             if (dayOfWeek === 0 || dayOfWeek === 6) {
                 tdRow.classList.add('weekend');
@@ -1573,9 +1582,10 @@ function regenerateScheduleTable() {
     // Get today's index for highlighting
     const todayIndex = getTodayIndex();
     
-    // Generate headers and track month groups
+    // Generate headers and track month groups - use TODAY as base, not scheduleStartDate
     for (let i = 0; i < visibleDays; i++) {
-        const date = new Date(scheduleStartDate.getTime() + (i * 24 * 60 * 60 * 1000));
+        const today = new Date();
+        const date = new Date(today.getTime() + (i * 24 * 60 * 60 * 1000));
         
         const monthKey = date.toLocaleDateString('en-US', {month: 'long', year: 'numeric'});
         

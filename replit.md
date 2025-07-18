@@ -118,6 +118,16 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
+### July 18, 2025 - Database Infrastructure & Bug Fixes
+- **Database Migration**: Transitioned from JSON file storage to PostgreSQL database for scalability
+- **Data Models**: Created comprehensive models for users, pilots, schedules, duty types, and system configuration
+- **API Transformation**: Updated all endpoints to read from database instead of static JSON files
+- **Seeded Database**: Populated with 4 sample pilots and realistic schedule data
+- **Date Calculation Fixes**: Fixed tooltip hover to show correct dates relative to today instead of January 1st
+- **Weekend Styling Fix**: Resolved weekend column alignment persistence when switching viewing windows
+- **Consistent Date Logic**: Both header and body weekend styling now use today as the base date
+- **Phase 1 Complete**: Database foundation ready for multi-user authentication system
+
 ### July 18, 2025 - Advanced Interactive Schedule with Complete Copy/Paste System
 - **Homepage Transformation**: Replaced traditional dashboard with interactive schedule as primary interface
 - **Combined Functionality**: Integrated performance tables with interactive schedule
