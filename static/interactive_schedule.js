@@ -253,9 +253,15 @@ function renderSchedule() {
             tdRow.style.minWidth = `${pxPerDay}px`;
             tdRow.style.maxWidth = `${pxPerDay}px`;
             
-            // Add month separator class for first day of new month (except first day)
+            // Add weekend styling
             const date = new Date(scheduleStartDate);
             date.setDate(date.getDate() + day);
+            const dayOfWeek = date.getDay();
+            if (dayOfWeek === 0 || dayOfWeek === 6) {
+                tdRow.classList.add('weekend');
+            }
+            
+            // Add month separator class for first day of new month (except first day)
             if (day > 0 && date.getDate() === 1) {
                 tdRow.classList.add('month-separator');
             }
@@ -679,10 +685,17 @@ function regenerateScheduleTable() {
         
         // Create day header
         const dayTh = document.createElement('th');
-        dayTh.innerHTML = `${date.toLocaleDateString('en-US', {weekday: 'short'})}<br>${date.getDate()}`;
+        const dayOfWeek = date.getDay(); // 0 = Sunday, 6 = Saturday
+        const dayLetters = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+        dayTh.innerHTML = `${dayLetters[dayOfWeek]}<br>${date.getDate()}`;
         dayTh.style.width = `${pxPerDay}px`;
         dayTh.style.minWidth = `${pxPerDay}px`;
         dayTh.style.maxWidth = `${pxPerDay}px`;
+        
+        // Add weekend styling
+        if (dayOfWeek === 0 || dayOfWeek === 6) {
+            dayTh.classList.add('weekend');
+        }
         
         // Add month separator class for first day of new month (except first day)
         if (i > 0 && date.getDate() === 1) {
