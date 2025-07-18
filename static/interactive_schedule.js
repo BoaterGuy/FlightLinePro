@@ -1,7 +1,16 @@
 // Configuration
-const pxPerDay = 40;
-const visibleDays = 31;
+let pxPerDay = 40;
+let visibleDays = 31;
+let zoomLevel = 100;
+let currentViewWindow = '1month';
 const scheduleStartDate = new Date(2025, 7, 1); // August 1, 2025
+
+// View window configurations
+const viewConfigs = {
+    '1month': { days: 31, title: 'August 2025' },
+    '2months': { days: 62, title: 'August - September 2025' },
+    'quarter': { days: 92, title: 'Q3 2025 (Jul-Sep)' }
+};
 
 // State
 let pilots = [];
@@ -372,6 +381,19 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('contextMenu').style.display = 'none';
     });
 
+    // Scroll wheel zoom functionality
+    document.addEventListener('wheel', function(e) {
+        if (e.ctrlKey || e.metaKey) {
+            e.preventDefault();
+            
+            if (e.deltaY < 0) {
+                zoomIn();
+            } else if (e.deltaY > 0) {
+                zoomOut();
+            }
+        }
+    }, { passive: false });
+
     // Context menu item listeners
     document.querySelectorAll('#contextMenu .menu-item').forEach(item => {
         item.addEventListener('click', function() {
@@ -379,6 +401,10 @@ document.addEventListener('DOMContentLoaded', function() {
             setRole(role);
         });
     });
+    
+    // Initialize view window and zoom
+    updateZoomDisplay();
+    setViewingWindow('1month');
     
     // Load sample data on page load
     loadScheduleData();
@@ -398,8 +424,9 @@ function loadScheduleData() {
                     blocks: convertScheduleToBlocks(pilot.schedule || [])
                 }));
             } else {
-                // Fall back to sample data
-                pilots = sampleData.map(pilot => ({
+                // Fall back to extended sample data
+                const extendedData = extendScheduleData();
+                pilots = extendedData.map(pilot => ({
                     id: pilot.id,
                     name: pilot.name,
                     role: pilot.role,
@@ -410,8 +437,9 @@ function loadScheduleData() {
         })
         .catch(error => {
             console.log('Using sample data:', error);
-            // Use sample data on error
-            pilots = sampleData.map(pilot => ({
+            // Use extended sample data on error
+            const extendedData = extendScheduleData();
+            pilots = extendedData.map(pilot => ({
                 id: pilot.id,
                 name: pilot.name,
                 role: pilot.role,
@@ -537,6 +565,94 @@ function updatePTOTable() {
         
         tbody.appendChild(tr);
     });
+}
+
+// View window and zoom functions
+function setViewingWindow(windowType) {
+    currentViewWindow = windowType;
+    visibleDays = viewConfigs[windowType].days;
+    
+    // Update active button
+    document.querySelectorAll('.btn-group .btn').forEach(btn => btn.classList.remove('active'));
+    document.getElementById(`view-${windowType}`).classList.add('active');
+    
+    // Update schedule header
+    const headerElement = document.querySelector('.schedule-header h2');
+    headerElement.innerHTML = `<i class="fas fa-calendar-alt me-2"></i>Interactive Flight Schedule - ${viewConfigs[windowType].title}`;
+    
+    // Regenerate schedule with new window
+    regenerateScheduleTable();
+    renderSchedule();
+}
+
+function zoomIn() {
+    if (zoomLevel < 200) {
+        zoomLevel += 25;
+        pxPerDay = Math.round(40 * (zoomLevel / 100));
+        updateZoomDisplay();
+        renderSchedule();
+    }
+}
+
+function zoomOut() {
+    if (zoomLevel > 50) {
+        zoomLevel -= 25;
+        pxPerDay = Math.round(40 * (zoomLevel / 100));
+        updateZoomDisplay();
+        renderSchedule();
+    }
+}
+
+function updateZoomDisplay() {
+    document.getElementById('zoomLevel').textContent = `${zoomLevel}%`;
+    
+    // Update table min-width based on zoom
+    const table = document.getElementById('scheduleTable');
+    if (table) {
+        table.style.minWidth = `${visibleDays * pxPerDay + 120}px`;
+    }
+}
+
+function regenerateScheduleTable() {
+    const table = document.getElementById('scheduleTable');
+    const thead = table.querySelector('thead');
+    const headerRow = thead.querySelector('tr');
+    
+    // Clear existing headers except first column
+    headerRow.innerHTML = '<th>Crew Member</th>';
+    
+    // Generate new headers based on current view
+    for (let i = 0; i < visibleDays; i++) {
+        const date = new Date(scheduleStartDate);
+        date.setDate(date.getDate() + i);
+        
+        const th = document.createElement('th');
+        th.innerHTML = `${date.toLocaleDateString('en-US', {weekday: 'short'})}<br>${date.getDate()}`;
+        headerRow.appendChild(th);
+    }
+    
+    // Update table minimum width
+    table.style.minWidth = `${visibleDays * pxPerDay + 120}px`;
+}
+
+function extendScheduleData() {
+    // Extend sample data for longer periods
+    const extendedSampleData = sampleData.map(pilot => {
+        const originalSchedule = pilot.schedule;
+        let extendedSchedule = [...originalSchedule];
+        
+        // If we need more days, repeat the pattern
+        while (extendedSchedule.length < visibleDays) {
+            extendedSchedule = [...extendedSchedule, ...originalSchedule];
+        }
+        
+        return {
+            ...pilot,
+            schedule: extendedSchedule.slice(0, visibleDays)
+        };
+    });
+    
+    return extendedSampleData;
 }
 
 function exportToCSV() {
