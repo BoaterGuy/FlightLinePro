@@ -1493,6 +1493,9 @@ function setViewingWindow(windowType) {
     const headerElement = document.querySelector('.schedule-header h2');
     headerElement.innerHTML = `<i class="fas fa-calendar-alt me-2"></i>Interactive Flight Schedule - ${viewConfigs[windowType].title}`;
     
+    // Auto-adjust zoom to fit window
+    autoFitToWindow();
+    
     // Regenerate schedule with new window
     regenerateScheduleTable();
     renderSchedule();
@@ -1503,6 +1506,7 @@ function zoomIn() {
         zoomLevel += 25;
         pxPerDay = Math.round(40 * (zoomLevel / 100));
         updateZoomDisplay();
+        autoFitToWindow();
         regenerateScheduleTable();
         renderSchedule();
     }
@@ -1513,6 +1517,7 @@ function zoomOut() {
         zoomLevel -= 25;
         pxPerDay = Math.round(40 * (zoomLevel / 100));
         updateZoomDisplay();
+        autoFitToWindow();
         regenerateScheduleTable();
         renderSchedule();
     }
