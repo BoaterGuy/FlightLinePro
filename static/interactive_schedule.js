@@ -18,6 +18,7 @@ let activeBar = null;
 let isDragging = false;
 let isResizing = false;
 let dragStartX = 0;
+let dragStartY = 0;
 let dragStartLeft = 0;
 let dragStartWidth = 0;
 let resizeMode = '';
@@ -151,8 +152,13 @@ function addBarEventListeners(bar) {
         isDragging = true;
         activeBar = this;
         dragStartX = e.clientX;
+        dragStartY = e.clientY;
         dragStartLeft = parseInt(this.style.left || 0, 10);
         this.classList.add('dragging');
+        
+        // Store original position for potential revert
+        this.dataset.originalLeft = this.style.left;
+        
         e.preventDefault();
     });
 
@@ -222,8 +228,12 @@ function addBarEventListeners(bar) {
         isDragging = true;
         activeBar = this;
         dragStartX = coords.x;
+        dragStartY = coords.y;
         dragStartLeft = parseInt(this.style.left || 0, 10);
         this.classList.add('dragging');
+        
+        // Store original position for potential revert
+        this.dataset.originalLeft = this.style.left;
         
         // Set up long press for context menu
         touchTimer = setTimeout(() => {
@@ -424,6 +434,9 @@ function renderSchedule() {
             // Make the bar draggable across pilot rows
             bar.style.position = 'absolute';
             bar.style.zIndex = '10';
+            
+            // Store original position for potential revert
+            bar.dataset.originalLeft = bar.style.left;
         });
         
         tbody.appendChild(tr);
@@ -501,35 +514,55 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // Common end handler for both mouse and touch
-    function handleEnd() {
+    function handleEnd(e) {
         if (isDragging && activeBar) {
             activeBar.classList.remove('dragging');
             
-            // Check if we're dropping on a different pilot's row
-            const barRect = activeBar.getBoundingClientRect();
-            const barCenterY = barRect.top + barRect.height / 2;
+            // Get the current mouse/touch position for drop detection
+            let dropX, dropY;
+            if (e && e.type) {
+                if (e.type === 'touchend' && e.changedTouches && e.changedTouches.length > 0) {
+                    dropX = e.changedTouches[0].clientX;
+                    dropY = e.changedTouches[0].clientY;
+                } else {
+                    dropX = e.clientX;
+                    dropY = e.clientY;
+                }
+            } else {
+                // Fallback to bar's current position
+                const barRect = activeBar.getBoundingClientRect();
+                dropX = barRect.left + barRect.width / 2;
+                dropY = barRect.top + barRect.height / 2;
+            }
             
-            // Find which pilot row we're over
+            console.log('=== DROP DETECTION ===');
+            console.log('Drop coordinates:', dropX, dropY);
+            
+            // Find which pilot row we're over using the drop coordinates
             const allRows = document.querySelectorAll('#scheduleTableBody tr');
             let targetPilotRow = null;
             let targetPilotName = null;
             
             allRows.forEach(row => {
                 const rowRect = row.getBoundingClientRect();
-                if (barCenterY >= rowRect.top && barCenterY <= rowRect.bottom) {
+                console.log('Row', row.querySelector('td:first-child').textContent, 'bounds:', rowRect);
+                
+                if (dropY >= rowRect.top && dropY <= rowRect.bottom) {
                     targetPilotRow = row;
                     targetPilotName = row.querySelector('td:first-child').textContent;
+                    console.log('Found target row:', targetPilotName);
                 }
             });
             
             const currentPilotName = activeBar.dataset.pilot;
+            console.log('Current pilot:', currentPilotName, 'Target pilot:', targetPilotName);
             
-            // If we're dropping on a different pilot's row, move the block
+            // If we're dropping on a different pilot's row, show confirmation
             if (targetPilotName && targetPilotName !== currentPilotName) {
                 console.log('=== CROSS-PILOT DRAG DETECTED ===');
                 console.log('Moving block from', currentPilotName, 'to', targetPilotName);
                 
-                moveBetweenPilots(currentPilotName, targetPilotName, activeBar);
+                showCrossPilotConfirmation(currentPilotName, targetPilotName, activeBar);
             } else {
                 // Same pilot, just update position within the row
                 updateBlockPosition(activeBar);
@@ -1026,6 +1059,29 @@ function moveBetweenPilots(sourcePilotName, targetPilotName, bar) {
     
     // Re-render the schedule to update all block indices and positions
     renderSchedule();
+}
+
+function showCrossPilotConfirmation(sourcePilotName, targetPilotName, bar) {
+    const blockRole = bar.dataset.role;
+    const blockStart = Math.round(parseInt(bar.style.left) / pxPerDay);
+    const blockLength = Math.round(parseInt(bar.style.width) / pxPerDay);
+    
+    const message = `Move ${blockRole} block (${blockLength} day${blockLength > 1 ? 's' : ''}) from ${sourcePilotName} to ${targetPilotName}?`;
+    
+    if (confirm(message)) {
+        console.log('User confirmed cross-pilot move');
+        moveBetweenPilots(sourcePilotName, targetPilotName, bar);
+    } else {
+        console.log('User cancelled cross-pilot move, reverting position');
+        // Revert the bar position back to its original location
+        const sourcePilot = pilots.find(p => p.name === sourcePilotName);
+        const blockIndex = parseInt(bar.dataset.blockIndex);
+        if (sourcePilot && sourcePilot.blocks && sourcePilot.blocks[blockIndex]) {
+            const originalStart = sourcePilot.blocks[blockIndex].start;
+            bar.style.left = `${originalStart * pxPerDay}px`;
+            console.log('Reverted block position to day', originalStart);
+        }
+    }
 }
 
 // Show row context menu for copy/paste operations
