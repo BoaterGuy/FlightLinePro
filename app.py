@@ -12,8 +12,16 @@ app.secret_key = os.environ.get("SESSION_SECRET", "flaps-dev-secret-key")
 
 @app.route('/')
 def index():
-    """Serve the main dashboard"""
-    return send_from_directory('static', 'index.html')
+    """Serve the main dashboard with cache busting"""
+    with open('static/index.html', 'r') as f:
+        content = f.read()
+    response = make_response(content)
+    response.headers['Content-Type'] = 'text/html'
+    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    response.headers['Pragma'] = 'no-cache'
+    response.headers['Expires'] = '0'
+    response.headers['Last-Modified'] = datetime.now().strftime('%a, %d %b %Y %H:%M:%S GMT')
+    return response
 
 @app.route('/calendar')
 def calendar():
@@ -36,13 +44,34 @@ def get_schedule():
 
 @app.route('/script.js')
 def serve_script():
-    """Serve the main script.js file"""
-    return send_from_directory('static', 'script.js')
+    """Serve the main script.js file with cache busting"""
+    with open('static/script.js', 'r') as f:
+        content = f.read()
+    response = make_response(content)
+    response.headers['Content-Type'] = 'application/javascript'
+    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    response.headers['Pragma'] = 'no-cache'
+    response.headers['Expires'] = '0'
+    response.headers['Last-Modified'] = datetime.now().strftime('%a, %d %b %Y %H:%M:%S GMT')
+    return response
 
 @app.route('/static/calendar/<path:filename>')
 def serve_calendar_static(filename):
     """Serve calendar static files"""
     return send_from_directory('static/calendar', filename)
+
+@app.route('/style.css')
+def serve_style():
+    """Serve the main style.css file with cache busting"""
+    with open('static/style.css', 'r') as f:
+        content = f.read()
+    response = make_response(content)
+    response.headers['Content-Type'] = 'text/css'
+    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    response.headers['Pragma'] = 'no-cache'
+    response.headers['Expires'] = '0'
+    response.headers['Last-Modified'] = datetime.now().strftime('%a, %d %b %Y %H:%M:%S GMT')
+    return response
 
 @app.route('/debug')
 def debug():
