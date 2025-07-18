@@ -246,6 +246,21 @@
             background: rgba(255, 255, 255, 0.3);
         }
 
+        /* Mobile-friendly resize handles */
+        @media (max-width: 768px) {
+            .resize-handle {
+                width: 16px;
+            }
+            
+            .resize-handle.left {
+                left: -8px;
+            }
+            
+            .resize-handle.right {
+                right: -8px;
+            }
+        }
+
         /* Context Menu */
         .context-menu {
             position: absolute;
@@ -470,6 +485,9 @@
                     <span>🖱️ Right-click bars to change role assignments</span>
                 </li>
                 <li>
+                    <span>📱 On mobile: Long-press bars for role menu</span>
+                </li>
+                <li>
                     <span>📊 Export schedule data as CSV for analysis</span>
                 </li>
             </ul>
@@ -614,7 +632,17 @@
         }
 
         function addBarEventListeners(bar) {
-            // Main bar drag
+            // Helper function to get coordinates from mouse or touch event
+            function getEventCoordinates(e) {
+                if (e.touches && e.touches.length > 0) {
+                    return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                } else if (e.changedTouches && e.changedTouches.length > 0) {
+                    return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+                }
+                return { x: e.clientX, y: e.clientY };
+            }
+
+            // Main bar drag - Mouse events
             bar.addEventListener('mousedown', function(e) {
                 if (e.target.classList.contains('resize-handle')) return;
                 
@@ -626,7 +654,20 @@
                 e.preventDefault();
             });
 
-            // Context menu
+            // Main bar drag - Touch events
+            bar.addEventListener('touchstart', function(e) {
+                if (e.target.classList.contains('resize-handle')) return;
+                
+                const coords = getEventCoordinates(e);
+                isDragging = true;
+                activeBar = this;
+                dragStartX = coords.x;
+                dragStartLeft = parseInt(this.style.left || 0, 10);
+                this.classList.add('dragging');
+                e.preventDefault();
+            });
+
+            // Context menu - Mouse
             bar.addEventListener('contextmenu', function(e) {
                 e.preventDefault();
                 activeBar = this;
@@ -636,7 +677,32 @@
                 menu.style.display = 'block';
             });
 
-            // Resize handles
+            // Context menu - Touch (long press)
+            let touchTimer;
+            bar.addEventListener('touchstart', function(e) {
+                if (e.target.classList.contains('resize-handle')) return;
+                
+                const coords = getEventCoordinates(e);
+                touchTimer = setTimeout(() => {
+                    if (!isDragging) {
+                        activeBar = this;
+                        const menu = document.getElementById('roleMenu');
+                        menu.style.left = `${coords.x}px`;
+                        menu.style.top = `${coords.y}px`;
+                        menu.style.display = 'block';
+                    }
+                }, 500); // 500ms long press
+            });
+
+            bar.addEventListener('touchend', function(e) {
+                clearTimeout(touchTimer);
+            });
+
+            bar.addEventListener('touchmove', function(e) {
+                clearTimeout(touchTimer);
+            });
+
+            // Resize handles - Mouse events
             const handles = bar.querySelectorAll('.resize-handle');
             handles.forEach(handle => {
                 handle.addEventListener('mousedown', function(e) {
@@ -649,10 +715,28 @@
                     e.preventDefault();
                     e.stopPropagation();
                 });
+
+                // Resize handles - Touch events
+                handle.addEventListener('touchstart', function(e) {
+                    const coords = getEventCoordinates(e);
+                    isResizing = true;
+                    activeBar = bar;
+                    dragStartX = coords.x;
+                    dragStartLeft = parseInt(bar.style.left || 0, 10);
+                    dragStartWidth = parseInt(bar.style.width || 0, 10);
+                    resizeMode = this.classList.contains('left') ? 'left' : 'right';
+                    e.preventDefault();
+                    e.stopPropagation();
+                });
             });
 
             // Hover effects
             bar.addEventListener('mouseenter', function() {
+                updateTooltip(this);
+            });
+
+            // Touch equivalent of hover
+            bar.addEventListener('touchstart', function() {
                 updateTooltip(this);
             });
         }
@@ -724,10 +808,22 @@
         document.addEventListener('DOMContentLoaded', function() {
             generateHeader();
             
-            // Mouse move handler
-            document.addEventListener('mousemove', function(e) {
+            // Helper function to get coordinates from mouse or touch event
+            function getEventCoordinates(e) {
+                if (e.touches && e.touches.length > 0) {
+                    return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                } else if (e.changedTouches && e.changedTouches.length > 0) {
+                    return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+                }
+                return { x: e.clientX, y: e.clientY };
+            }
+
+            // Common move handler for both mouse and touch
+            function handleMove(e) {
+                const coords = getEventCoordinates(e);
+                
                 if (isDragging && activeBar) {
-                    const deltaX = e.clientX - dragStartX;
+                    const deltaX = coords.x - dragStartX;
                     let newLeft = dragStartLeft + deltaX;
                     newLeft = snapToGrid(newLeft);
                     
@@ -738,7 +834,7 @@
                     activeBar.style.left = `${newLeft}px`;
                     updateTooltip(activeBar);
                 } else if (isResizing && activeBar) {
-                    const deltaX = e.clientX - dragStartX;
+                    const deltaX = coords.x - dragStartX;
                     const currentLeft = parseInt(activeBar.style.left || 0, 10);
                     
                     if (resizeMode === 'right') {
@@ -764,10 +860,10 @@
                     }
                     updateTooltip(activeBar);
                 }
-            });
-            
-            // Mouse up handler
-            document.addEventListener('mouseup', function() {
+            }
+
+            // Common end handler for both mouse and touch
+            function handleEnd() {
                 if (isDragging && activeBar) {
                     activeBar.classList.remove('dragging');
                 }
@@ -775,10 +871,31 @@
                 isResizing = false;
                 activeBar = null;
                 resizeMode = '';
+            }
+            
+            // Mouse move handler
+            document.addEventListener('mousemove', handleMove);
+            
+            // Touch move handler
+            document.addEventListener('touchmove', function(e) {
+                if (isDragging || isResizing) {
+                    e.preventDefault(); // Prevent scrolling while dragging
+                    handleMove(e);
+                }
             });
             
-            // Hide context menu
+            // Mouse up handler
+            document.addEventListener('mouseup', handleEnd);
+            
+            // Touch end handler
+            document.addEventListener('touchend', handleEnd);
+            
+            // Hide context menu on click/touch
             document.addEventListener('click', function() {
+                document.getElementById('roleMenu').style.display = 'none';
+            });
+            
+            document.addEventListener('touchstart', function() {
                 document.getElementById('roleMenu').style.display = 'none';
             });
         });
