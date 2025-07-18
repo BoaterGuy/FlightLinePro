@@ -246,6 +246,8 @@ function renderSchedule() {
         // Schedule cells with month grouping
         for (let day = 0; day < visibleDays; day++) {
             const tdRow = document.createElement('td');
+            tdRow.style.minWidth = `${pxPerDay}px`;
+            tdRow.style.width = `${pxPerDay}px`;
             
             // Add month separator class for first day of new month (except first day)
             const date = new Date(scheduleStartDate);
@@ -598,6 +600,7 @@ function zoomIn() {
         zoomLevel += 25;
         pxPerDay = Math.round(40 * (zoomLevel / 100));
         updateZoomDisplay();
+        regenerateScheduleTable();
         renderSchedule();
     }
 }
@@ -607,6 +610,7 @@ function zoomOut() {
         zoomLevel -= 25;
         pxPerDay = Math.round(40 * (zoomLevel / 100));
         updateZoomDisplay();
+        regenerateScheduleTable();
         renderSchedule();
     }
 }
@@ -618,6 +622,13 @@ function updateZoomDisplay() {
     const table = document.getElementById('scheduleTable');
     if (table) {
         table.style.minWidth = `${visibleDays * pxPerDay + 120}px`;
+        
+        // Update all table cells to match new width
+        const cells = table.querySelectorAll('th:not(:first-child), td:not(:first-child)');
+        cells.forEach(cell => {
+            cell.style.minWidth = `${pxPerDay}px`;
+            cell.style.width = `${pxPerDay}px`;
+        });
     }
 }
 
@@ -661,6 +672,8 @@ function regenerateScheduleTable() {
         // Create day header
         const dayTh = document.createElement('th');
         dayTh.innerHTML = `${date.toLocaleDateString('en-US', {weekday: 'short'})}<br>${date.getDate()}`;
+        dayTh.style.minWidth = `${pxPerDay}px`;
+        dayTh.style.width = `${pxPerDay}px`;
         
         // Add month separator class for first day of new month (except first day)
         if (i > 0 && date.getDate() === 1) {
@@ -681,6 +694,8 @@ function regenerateScheduleTable() {
         monthTh.className = 'month-header';
         monthTh.colSpan = dayCount;
         monthTh.textContent = monthName;
+        monthTh.style.minWidth = `${dayCount * pxPerDay}px`;
+        monthTh.style.width = `${dayCount * pxPerDay}px`;
         
         // Add specific month styling
         const monthLower = monthName.toLowerCase();
