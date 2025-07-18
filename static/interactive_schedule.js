@@ -243,9 +243,17 @@ function renderSchedule() {
         tdName.textContent = pilot.name;
         tr.appendChild(tdName);
         
-        // Schedule cells
+        // Schedule cells with month grouping
         for (let day = 0; day < visibleDays; day++) {
             const tdRow = document.createElement('td');
+            
+            // Add month separator class for first day of new month (except first day)
+            const date = new Date(scheduleStartDate);
+            date.setDate(date.getDate() + day);
+            if (day > 0 && date.getDate() === 1) {
+                tdRow.classList.add('month-separator');
+            }
+            
             tr.appendChild(tdRow);
         }
         
@@ -616,20 +624,82 @@ function updateZoomDisplay() {
 function regenerateScheduleTable() {
     const table = document.getElementById('scheduleTable');
     const thead = table.querySelector('thead');
-    const headerRow = thead.querySelector('tr');
     
-    // Clear existing headers except first column
-    headerRow.innerHTML = '<th>Crew Member</th>';
+    // Clear existing headers
+    thead.innerHTML = '';
     
-    // Generate new headers based on current view
+    // Create month header row
+    const monthHeaderRow = document.createElement('tr');
+    monthHeaderRow.innerHTML = '<th class="month-header">Month</th>';
+    
+    // Create day header row
+    const dayHeaderRow = document.createElement('tr');
+    dayHeaderRow.innerHTML = '<th>Crew Member</th>';
+    
+    // Track months and their day counts
+    const monthGroups = {};
+    let currentMonth = null;
+    let monthDayCount = 0;
+    
+    // Generate headers and track month groups
     for (let i = 0; i < visibleDays; i++) {
         const date = new Date(scheduleStartDate);
         date.setDate(date.getDate() + i);
         
-        const th = document.createElement('th');
-        th.innerHTML = `${date.toLocaleDateString('en-US', {weekday: 'short'})}<br>${date.getDate()}`;
-        headerRow.appendChild(th);
+        const monthKey = date.toLocaleDateString('en-US', {month: 'long', year: 'numeric'});
+        
+        if (currentMonth !== monthKey) {
+            if (currentMonth) {
+                monthGroups[currentMonth] = monthDayCount;
+            }
+            currentMonth = monthKey;
+            monthDayCount = 1;
+        } else {
+            monthDayCount++;
+        }
+        
+        // Create day header
+        const dayTh = document.createElement('th');
+        dayTh.innerHTML = `${date.toLocaleDateString('en-US', {weekday: 'short'})}<br>${date.getDate()}`;
+        
+        // Add month separator class for first day of new month (except first day)
+        if (i > 0 && date.getDate() === 1) {
+            dayTh.classList.add('month-separator');
+        }
+        
+        dayHeaderRow.appendChild(dayTh);
     }
+    
+    // Add final month
+    if (currentMonth) {
+        monthGroups[currentMonth] = monthDayCount;
+    }
+    
+    // Create month header cells
+    for (const [monthName, dayCount] of Object.entries(monthGroups)) {
+        const monthTh = document.createElement('th');
+        monthTh.className = 'month-header';
+        monthTh.colSpan = dayCount;
+        monthTh.textContent = monthName;
+        
+        // Add specific month styling
+        const monthLower = monthName.toLowerCase();
+        if (monthLower.includes('august')) {
+            monthTh.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+        } else if (monthLower.includes('september')) {
+            monthTh.style.background = 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)';
+        } else if (monthLower.includes('october')) {
+            monthTh.style.background = 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)';
+        } else if (monthLower.includes('july')) {
+            monthTh.style.background = 'linear-gradient(135deg, #10b981 0%, #059669 100%)';
+        }
+        
+        monthHeaderRow.appendChild(monthTh);
+    }
+    
+    // Add both header rows to thead
+    thead.appendChild(monthHeaderRow);
+    thead.appendChild(dayHeaderRow);
     
     // Update table minimum width
     table.style.minWidth = `${visibleDays * pxPerDay + 120}px`;

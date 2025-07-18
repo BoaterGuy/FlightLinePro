@@ -118,13 +118,16 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
-### July 18, 2025 - Interactive Schedule as Main Dashboard
+### July 18, 2025 - Advanced Interactive Schedule with Month Grouping
 - **Homepage Transformation**: Replaced traditional dashboard with interactive schedule as primary interface
 - **Combined Functionality**: Integrated dashboard statistics and performance tables with interactive schedule
 - **Dashboard Statistics**: Added real-time crew count, active pilots, on-leave status, and total assignments
 - **Performance Tables**: Crew performance overview with active/off/vacation day counts and current status
 - **PTO Management**: PTO balance tracking showing available and used vacation days
-- **Complete Integration**: Maintains all original dashboard functionality while featuring interactive scheduling
+- **Viewing Window Controls**: 1 Month, 2 Months, and Quarter view options with dynamic date ranges
+- **Variable Zoom**: Zoom controls (50%-200%) with mouse wheel support for detailed viewing
+- **Month Grouping**: Visual month separation with colored headers and boundary indicators
+- **Enhanced UX**: Month headers with gradient colors, separators, and improved navigation
 - **Modern Dark Theme**: Glassmorphism effects with gradient backgrounds and professional Inter typography
 - **Mobile Compatibility**: Touch-friendly drag/drop with long-press menus and optimized touch targets
 

@@ -297,6 +297,67 @@
             font-size: 0.875rem;
         }
 
+        /* Month grouping styles */
+        .month-header {
+            position: relative;
+            background: var(--gradient-primary);
+            color: white;
+            text-align: center;
+            font-weight: 700;
+            font-size: 1rem;
+            padding: 0.75rem;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .month-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, transparent 50%, rgba(255, 255, 255, 0.1) 100%);
+            pointer-events: none;
+        }
+
+        .month-group {
+            position: relative;
+        }
+
+        .month-group::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border: 2px solid rgba(103, 126, 234, 0.3);
+            border-radius: 8px;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .month-group.august::before {
+            border-color: rgba(103, 126, 234, 0.4);
+            box-shadow: 0 0 20px rgba(103, 126, 234, 0.2);
+        }
+
+        .month-group.september::before {
+            border-color: rgba(245, 158, 11, 0.4);
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.2);
+        }
+
+        .month-group.october::before {
+            border-color: rgba(239, 68, 68, 0.4);
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.2);
+        }
+
+        .month-separator {
+            border-left: 3px solid rgba(255, 255, 255, 0.3) !important;
+            box-shadow: -3px 0 10px rgba(0, 0, 0, 0.2);
+        }
+
         .schedule-table td:first-child {
             background: rgba(255, 255, 255, 0.08);
             backdrop-filter: blur(10px);
