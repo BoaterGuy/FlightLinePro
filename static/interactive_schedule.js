@@ -1493,8 +1493,6 @@ function setViewingWindow(windowType) {
     const headerElement = document.querySelector('.schedule-header h2');
     headerElement.innerHTML = `<i class="fas fa-calendar-alt me-2"></i>Interactive Flight Schedule - ${viewConfigs[windowType].title}`;
     
-
-    
     // Regenerate schedule with new window
     regenerateScheduleTable();
     renderSchedule();
