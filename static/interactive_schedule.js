@@ -278,6 +278,19 @@ function renderSchedule() {
             bar.style.left = `${block.start * pxPerDay}px`;
             bar.style.width = `${block.length * pxPerDay}px`;
             
+            // Add zoom-based thickness class
+            if (zoomLevel <= 40) {
+                bar.classList.add('zoom-tiny');
+            } else if (zoomLevel <= 60) {
+                bar.classList.add('zoom-small');
+            } else if (zoomLevel <= 80) {
+                bar.classList.add('zoom-medium');
+            } else if (zoomLevel <= 120) {
+                bar.classList.add('zoom-large');
+            } else {
+                bar.classList.add('zoom-huge');
+            }
+            
             // Show role letter if bar is wide enough
             if (block.length * pxPerDay >= 60) {
                 bar.textContent = block.role;
@@ -630,6 +643,26 @@ function zoomOut() {
 
 function updateZoomDisplay() {
     document.getElementById('zoomLevel').textContent = `${zoomLevel}%`;
+    
+    // Update bar thickness classes based on zoom level
+    const bars = document.querySelectorAll('.bar');
+    bars.forEach(bar => {
+        // Remove existing zoom classes
+        bar.classList.remove('zoom-tiny', 'zoom-small', 'zoom-medium', 'zoom-large', 'zoom-huge');
+        
+        // Add appropriate zoom class based on zoom level
+        if (zoomLevel <= 40) {
+            bar.classList.add('zoom-tiny');
+        } else if (zoomLevel <= 60) {
+            bar.classList.add('zoom-small');
+        } else if (zoomLevel <= 80) {
+            bar.classList.add('zoom-medium');
+        } else if (zoomLevel <= 120) {
+            bar.classList.add('zoom-large');
+        } else {
+            bar.classList.add('zoom-huge');
+        }
+    });
 }
 
 function regenerateScheduleTable() {
