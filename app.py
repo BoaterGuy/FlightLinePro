@@ -68,5 +68,10 @@ def interactive_new():
     """Cache-busted route for updated interactive schedule"""
     return send_from_directory('.', 'test_interactive.html')
 
+@app.route('/modern_schedule.html')
+def modern_schedule():
+    """Modern design preview"""
+    return send_from_directory('.', 'modern_schedule.html')
+
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
