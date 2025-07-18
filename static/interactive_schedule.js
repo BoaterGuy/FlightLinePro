@@ -241,13 +241,17 @@ function renderSchedule() {
         // Pilot name cell
         const tdName = document.createElement('td');
         tdName.textContent = pilot.name;
+        tdName.style.width = '120px';
+        tdName.style.minWidth = '120px';
+        tdName.style.maxWidth = '120px';
         tr.appendChild(tdName);
         
         // Schedule cells with month grouping
         for (let day = 0; day < visibleDays; day++) {
             const tdRow = document.createElement('td');
-            tdRow.style.minWidth = `${pxPerDay}px`;
             tdRow.style.width = `${pxPerDay}px`;
+            tdRow.style.minWidth = `${pxPerDay}px`;
+            tdRow.style.maxWidth = `${pxPerDay}px`;
             
             // Add month separator class for first day of new month (except first day)
             const date = new Date(scheduleStartDate);
@@ -620,31 +624,6 @@ function zoomOut() {
 
 function updateZoomDisplay() {
     document.getElementById('zoomLevel').textContent = `${zoomLevel}%`;
-    
-    // Calculate if we need to fit to window
-    const container = document.querySelector('.table-container');
-    const containerWidth = container ? container.clientWidth : window.innerWidth - 40;
-    const totalRequiredWidth = visibleDays * pxPerDay + 120;
-    
-    // Update table min-width based on zoom
-    const table = document.getElementById('scheduleTable');
-    if (table) {
-        // If content is smaller than container, use full width
-        if (totalRequiredWidth <= containerWidth) {
-            table.style.minWidth = `${containerWidth}px`;
-            table.style.width = `${containerWidth}px`;
-        } else {
-            table.style.minWidth = `${totalRequiredWidth}px`;
-            table.style.width = `${totalRequiredWidth}px`;
-        }
-        
-        // Update all table cells to match new width
-        const cells = table.querySelectorAll('th:not(:first-child), td:not(:first-child)');
-        cells.forEach(cell => {
-            cell.style.minWidth = `${pxPerDay}px`;
-            cell.style.width = `${pxPerDay}px`;
-        });
-    }
 }
 
 function regenerateScheduleTable() {
@@ -654,13 +633,27 @@ function regenerateScheduleTable() {
     // Clear existing headers
     thead.innerHTML = '';
     
+    // Calculate total width and set table width
+    const totalWidth = visibleDays * pxPerDay + 120;
+    table.style.width = `${totalWidth}px`;
+    table.style.minWidth = `${totalWidth}px`;
+    
     // Create month header row
     const monthHeaderRow = document.createElement('tr');
-    monthHeaderRow.innerHTML = '<th class="month-header">Month</th>';
+    const crewHeaderCell = document.createElement('th');
+    crewHeaderCell.className = 'month-header';
+    crewHeaderCell.textContent = 'Month';
+    crewHeaderCell.style.width = '120px';
+    crewHeaderCell.style.minWidth = '120px';
+    monthHeaderRow.appendChild(crewHeaderCell);
     
     // Create day header row
     const dayHeaderRow = document.createElement('tr');
-    dayHeaderRow.innerHTML = '<th>Crew Member</th>';
+    const crewDayHeaderCell = document.createElement('th');
+    crewDayHeaderCell.textContent = 'Crew Member';
+    crewDayHeaderCell.style.width = '120px';
+    crewDayHeaderCell.style.minWidth = '120px';
+    dayHeaderRow.appendChild(crewDayHeaderCell);
     
     // Track months and their day counts
     const monthGroups = {};
@@ -687,8 +680,9 @@ function regenerateScheduleTable() {
         // Create day header
         const dayTh = document.createElement('th');
         dayTh.innerHTML = `${date.toLocaleDateString('en-US', {weekday: 'short'})}<br>${date.getDate()}`;
-        dayTh.style.minWidth = `${pxPerDay}px`;
         dayTh.style.width = `${pxPerDay}px`;
+        dayTh.style.minWidth = `${pxPerDay}px`;
+        dayTh.style.maxWidth = `${pxPerDay}px`;
         
         // Add month separator class for first day of new month (except first day)
         if (i > 0 && date.getDate() === 1) {
@@ -709,8 +703,9 @@ function regenerateScheduleTable() {
         monthTh.className = 'month-header';
         monthTh.colSpan = dayCount;
         monthTh.textContent = monthName;
-        monthTh.style.minWidth = `${dayCount * pxPerDay}px`;
         monthTh.style.width = `${dayCount * pxPerDay}px`;
+        monthTh.style.minWidth = `${dayCount * pxPerDay}px`;
+        monthTh.style.maxWidth = `${dayCount * pxPerDay}px`;
         
         // Add specific month styling
         const monthLower = monthName.toLowerCase();
@@ -730,9 +725,6 @@ function regenerateScheduleTable() {
     // Add both header rows to thead
     thead.appendChild(monthHeaderRow);
     thead.appendChild(dayHeaderRow);
-    
-    // Update table minimum width
-    table.style.minWidth = `${visibleDays * pxPerDay + 120}px`;
 }
 
 function autoFitToWindow() {
