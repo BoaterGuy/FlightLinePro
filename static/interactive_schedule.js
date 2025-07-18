@@ -6,6 +6,7 @@ let zoomLevel = 100;
 let currentViewWindow = '1month';
 let scheduleStartDate = new Date(); // Start from today
 let scrollOffset = 0; // For horizontal scrolling
+let aircraftCount = 2; // Number of aircraft to schedule for (2 pilots per plane)
 
 // Calculate today's position for highlighting
 function getTodayIndex() {
@@ -50,6 +51,98 @@ let dragStartWidth = 0;
 let resizeMode = '';
 let copiedSchedule = null;
 let copiedBlock = null;
+
+// Overlap detection and conflict resolution
+function checkSameRowOverlap(pilotId, startDay, endDay, newRole) {
+    const pilot = pilots.find(p => p.id === pilotId);
+    if (!pilot) return { conflict: false, overwrites: [] };
+    
+    const conflicts = [];
+    const overwrites = [];
+    const workingRoles = ['P', 'S', 'I', 'T', 'R'];
+    
+    pilot.blocks.forEach(block => {
+        const blockEnd = block.start + block.length;
+        
+        // Check if blocks overlap
+        if (block.start < endDay && blockEnd > startDay) {
+            const overlapStart = Math.max(block.start, startDay);
+            const overlapEnd = Math.min(blockEnd, endDay);
+            
+            if (workingRoles.includes(block.role) && workingRoles.includes(newRole)) {
+                // Hard conflict - working roles cannot overlap
+                conflicts.push({
+                    type: 'hard_conflict',
+                    existingRole: block.role,
+                    overlapStart,
+                    overlapEnd
+                });
+            } else if (block.role === 'X' && workingRoles.includes(newRole)) {
+                // Soft overwrite - can overwrite X but should highlight
+                overwrites.push({
+                    type: 'overwrite_x',
+                    overlapStart,
+                    overlapEnd
+                });
+            } else if (block.role === 'V' && workingRoles.includes(newRole)) {
+                // Vacation overwrite - requires confirmation
+                overwrites.push({
+                    type: 'overwrite_vacation',
+                    overlapStart,
+                    overlapEnd
+                });
+            }
+        }
+    });
+    
+    return {
+        conflict: conflicts.length > 0,
+        conflicts,
+        overwrites
+    };
+}
+
+function checkSameColumnOverlap(dayIndex) {
+    const pilotCounts = { P: 0, S: 0, I: 0, T: 0, R: 0 };
+    
+    pilots.forEach(pilot => {
+        pilot.blocks.forEach(block => {
+            if (block.start <= dayIndex && block.start + block.length > dayIndex) {
+                if (pilotCounts.hasOwnProperty(block.role)) {
+                    pilotCounts[block.role]++;
+                }
+            }
+        });
+    });
+    
+    const totalPilots = pilotCounts.P + pilotCounts.S + pilotCounts.I;
+    const maxPilots = aircraftCount * 2;
+    
+    return {
+        overCapacity: totalPilots > maxPilots,
+        currentCount: totalPilots,
+        maxCount: maxPilots,
+        breakdown: pilotCounts
+    };
+}
+
+function markOverwrittenDays(pilotId, overwrites) {
+    const pilot = pilots.find(p => p.id === pilotId);
+    if (!pilot) return;
+    
+    // Add overwritten days to pilot data for visual highlighting
+    if (!pilot.overwrittenDays) {
+        pilot.overwrittenDays = [];
+    }
+    
+    overwrites.forEach(overwrite => {
+        for (let day = overwrite.overlapStart; day < overwrite.overlapEnd; day++) {
+            if (!pilot.overwrittenDays.includes(day)) {
+                pilot.overwrittenDays.push(day);
+            }
+        }
+    });
+}
 
 // Sample data
 const sampleData = [
@@ -406,6 +499,13 @@ function renderSchedule() {
             // Add month separator class for first day of new month (except first day)
             if (day > 0 && date.getDate() === 1) {
                 tdRow.classList.add('month-separator');
+            }
+            
+            // Check for column overlaps and highlight if over capacity
+            const columnCheck = checkSameColumnOverlap(day);
+            if (columnCheck.overCapacity) {
+                tdRow.classList.add('column-overlap');
+                tdRow.title = `Over capacity: ${columnCheck.currentCount}/${columnCheck.maxCount} pilots assigned`;
             }
             
             // Add right-click context menu for empty cells
@@ -1194,14 +1294,51 @@ function updateBlockPosition(bar) {
     if (pilot && pilot.blocks && pilot.blocks[blockIndex]) {
         const currentLeft = parseInt(bar.style.left);
         const newStartDay = Math.round(currentLeft / pxPerDay);
+        const blockLength = pilot.blocks[blockIndex].length;
+        const newEndDay = newStartDay + blockLength;
+        const newRole = pilot.blocks[blockIndex].role;
         
         console.log('Updating block position for', pilotName, 'from day', pilot.blocks[blockIndex].start, 'to day', newStartDay);
         
+        // Check for same-row overlaps
+        const overlapCheck = checkSameRowOverlap(pilot.id, newStartDay, newEndDay, newRole);
+        
+        if (overlapCheck.conflict) {
+            // Hard conflict - block the move
+            console.log('Hard conflict detected, blocking move');
+            alert(`Cannot move block: ${newRole} conflicts with existing ${overlapCheck.conflicts[0].existingRole} assignment`);
+            
+            // Snap back to original position
+            bar.style.left = `${pilot.blocks[blockIndex].start * pxPerDay}px`;
+            return;
+        }
+        
+        // Handle vacation overwrites
+        const vacationOverwrites = overlapCheck.overwrites.filter(o => o.type === 'overwrite_vacation');
+        if (vacationOverwrites.length > 0) {
+            const confirmed = confirm(`This will overwrite vacation time from day ${vacationOverwrites[0].overlapStart} to ${vacationOverwrites[0].overlapEnd}. Continue?`);
+            if (!confirmed) {
+                // Snap back to original position
+                bar.style.left = `${pilot.blocks[blockIndex].start * pxPerDay}px`;
+                return;
+            }
+        }
+        
+        // Update position
         pilot.blocks[blockIndex].start = newStartDay;
         
         // Snap to grid visually
         bar.style.left = `${newStartDay * pxPerDay}px`;
         updateTooltip(bar);
+        
+        // Handle X overwrites - mark overwritten days
+        const xOverwrites = overlapCheck.overwrites.filter(o => o.type === 'overwrite_x');
+        if (xOverwrites.length > 0) {
+            markOverwrittenDays(pilot.id, xOverwrites);
+        }
+        
+        // Re-render to update any column overlap highlighting
+        renderSchedule();
     }
 }
 
@@ -1809,5 +1946,13 @@ function navigateNext() {
 function navigateToday() {
     initializeScheduleStartDate();
     regenerateScheduleTable();
+    renderSchedule();
+}
+
+function updateAircraftCount(count) {
+    aircraftCount = parseInt(count);
+    console.log('Updated aircraft count to:', aircraftCount);
+    
+    // Re-render to update column overlap highlighting
     renderSchedule();
 }
