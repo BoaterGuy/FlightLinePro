@@ -143,6 +143,10 @@ Preferred communication style: Simple, everyday language.
   - R (Recurrent) → Deep purple with schoolhouse icon
   - I (Incentive) → Dark green with money bag icon
 - **Copy/Paste Fix**: Fixed block copy/paste to preserve original block length and only update role/duration at target position
+- **Critical Data Sync Fix**: Resolved issue where visual resize operations weren't updating underlying data structure
+  - Added `updateBlockLength()` function to sync block length changes with data model
+  - Fixed copy/paste operations reverting to original static data lengths
+  - Visual resizing now properly persists through copy/paste operations
 
 ### July 17, 2025 - Enhanced Interactive Scheduler Implementation
 - **Native JavaScript Interactivity**: Removed interact.js dependency, implemented custom drag/resize with native mouse events
