@@ -487,85 +487,396 @@
         <div onclick="setRole('R')">📚 Recurrent (R)</div>
         <div onclick="setRole('I')">🎯 Incentive (I)</div>
     </div>
-  <script>
-    const pxPerDay = 40;
-    const startDate = new Date(2025,7,1);
-    let activeBar = null;
+    <script>
+        // Configuration
+        const pxPerDay = 40;
+        const visibleDays = 31;
+        const scheduleStartDate = new Date(2025, 7, 1); // August 1, 2025
+        
+        // State
+        let pilots = [];
+        let activeBar = null;
+        let isDragging = false;
+        let isResizing = false;
+        let dragStartX = 0;
+        let dragStartLeft = 0;
+        let dragStartWidth = 0;
+        let resizeMode = '';
 
-    function updateTooltip(bar) {
-      const leftPx = parseInt(bar.style.left || 0,10);
-      const widthPx = parseInt(bar.style.width || 0,10);
-      const startIndex = Math.round(leftPx/pxPerDay);
-      const count = Math.round(widthPx/pxPerDay);
-      const endIndex = startIndex + count -1;
-      const sd = new Date(startDate);
-      sd.setDate(sd.getDate()+startIndex);
-      const ed = new Date(startDate);
-      ed.setDate(ed.getDate()+endIndex);
-      const fmt = d=>`${d.toLocaleString('en-US',{month:'short'})} ${d.getDate()}`;
-      const name = bar.id.replace('bar-','').toUpperCase();
-      bar.title=`${name}: ${fmt(sd)}–${fmt(ed)}`;
-    }
+        // Sample data
+        const sampleData = [
+            {
+                id: "MMOT",
+                name: "Mike Motsis",
+                role: "Pilot",
+                schedule: ["P", "P", "S", "S", "X", "H", "P", "P", "S", "P", "P", "S", "X", "X", "V", "V", "V", "P", "P", "S", "H", "P", "P", "S", "S", "X", "X", "P", "P", "S", "H"]
+            },
+            {
+                id: "BOOH",
+                name: "Dylan Booher", 
+                role: "Pilot",
+                schedule: ["S", "S", "P", "P", "X", "H", "S", "S", "P", "S", "S", "P", "X", "X", "T", "T", "T", "S", "S", "P", "H", "S", "S", "P", "P", "X", "X", "S", "S", "P", "H"]
+            },
+            {
+                id: "JOHN",
+                name: "John Smith",
+                role: "Pilot", 
+                schedule: ["H", "H", "X", "X", "P", "P", "S", "S", "P", "H", "H", "X", "P", "P", "S", "S", "P", "H", "H", "X", "X", "P", "P", "S", "S", "P", "H", "H", "X", "X", "P"]
+            }
+        ];
 
-    interact('.bar')
-      .draggable({
-        modifiers:[
-          interact.modifiers.snap({targets:[interact.snappers.grid({x:pxPerDay})],range:pxPerDay/2,relativePoints:[{x:0,y:0}]}),
-          interact.modifiers.restrictRect({restriction:'parent'})
-        ],
-        listeners:{
-          move(event){
-            const bar=event.target;
-            let left=parseInt(bar.style.left||0,10)+event.dx;
-            left=Math.round(left/pxPerDay)*pxPerDay;
-            bar.style.left=`${left}px`;
-            updateTooltip(bar);
-          }
+        // Utility functions
+        function snapToGrid(value) {
+            return Math.round(value / pxPerDay) * pxPerDay;
         }
-      })
-      .resizable({
-        edges:{left:true,right:true},
-        modifiers:[
-          interact.modifiers.snapSize({targets:[interact.snappers.grid({width:pxPerDay})]}),
-          interact.modifiers.restrictEdges({outer:'parent'}),
-          interact.modifiers.restrictSize({min:{width:pxPerDay}})
-        ],
-        listeners:{
-          move(event){
-            const bar=event.target;
-            let left=parseInt(bar.style.left||0,10)+event.deltaRect.left;
-            let w=Math.round(event.rect.width/pxPerDay)*pxPerDay;
-            left=Math.round(left/pxPerDay)*pxPerDay;
-            bar.style.left=`${left}px`;
-            bar.style.width=`${w}px`;
-            updateTooltip(bar);
-          }
+
+        function formatDate(d) {
+            return `${d.toLocaleString('en-US', {month: 'short'})} ${d.getDate()}`;
         }
-      });
 
-    document.querySelectorAll('.bar').forEach(updateTooltip);
+        function generateHeader() {
+            const headerRow = document.getElementById('headerRow');
+            headerRow.innerHTML = '<th>Pilot</th>';
+            
+            for (let i = 0; i < visibleDays; i++) {
+                const d = new Date(scheduleStartDate);
+                d.setDate(d.getDate() + i);
+                const th = document.createElement('th');
+                th.innerHTML = `${d.getDate()}<br><small>${d.toLocaleDateString('en-US', {weekday: 'short'})}</small>`;
+                headerRow.appendChild(th);
+            }
+        }
 
-    function showContextMenu(e,bar){
-      e.preventDefault();activeBar=bar;
-      const m=document.getElementById('roleMenu');
-      m.style.left=`${e.pageX}px`;m.style.top=`${e.pageY}px`;m.style.display='block';
-    }
-    function setRole(r){if(activeBar){activeBar.dataset.role=r;updateTooltip(activeBar);activeBar=null;} document.getElementById('roleMenu').style.display='none';}
-    window.onclick=()=>document.getElementById('roleMenu').style.display='none';
+        function updateTooltip(bar) {
+            const leftPx = parseInt(bar.style.left || 0, 10);
+            const widthPx = parseInt(bar.style.width || 0, 10);
+            const startIndex = Math.round(leftPx / pxPerDay);
+            const endIndex = Math.round((leftPx + widthPx) / pxPerDay) - 1;
+            
+            const sd = new Date(scheduleStartDate);
+            sd.setDate(sd.getDate() + startIndex);
+            const ed = new Date(scheduleStartDate);
+            ed.setDate(ed.getDate() + endIndex);
+            
+            const name = bar.dataset.pilot || 'Unknown';
+            const role = bar.dataset.role || 'Unknown';
+            const roleNames = {
+                'P': 'Pilot', 'S': 'Second', 'H': 'Server', 'X': 'Off',
+                'V': 'Vacation', 'T': 'Travel', 'R': 'Recurrent', 'I': 'Incentive'
+            };
+            
+            bar.title = `${name} - ${roleNames[role] || role}: ${formatDate(sd)} – ${formatDate(ed)}`;
+        }
 
-    function exportToCSV(){
-      let csv='Pilot,Left,Width,Role\n';
-      document.querySelectorAll('.bar').forEach(bar=>{
-        const p=bar.id.replace('bar-','');
-        const l=bar.style.left;
-        const w=parseInt(bar.style.width,10);
-        const r=bar.dataset.role;
-        csv+=`${p},${l},${w},${r}\n`;
-      });
-      const b=new Blob([csv],{type:'text/csv'});
-      const u=URL.createObjectURL(b);
-      const a=document.createElement('a');a.href=u;a.download='schedule.csv';a.click();URL.revokeObjectURL(u);
-    }
-  </script>
+        function createResizeHandles() {
+            const leftHandle = document.createElement('div');
+            leftHandle.className = 'resize-handle left';
+            
+            const rightHandle = document.createElement('div');
+            rightHandle.className = 'resize-handle right';
+            
+            return { leftHandle, rightHandle };
+        }
+
+        function convertScheduleToBlocks(schedule) {
+            const blocks = [];
+            let currentBlock = null;
+            
+            for (let day = 0; day < Math.min(schedule.length, visibleDays); day++) {
+                const status = schedule[day] || '';
+                
+                if (status && status !== '') {
+                    if (!currentBlock || currentBlock.role !== status) {
+                        if (currentBlock) {
+                            blocks.push(currentBlock);
+                        }
+                        currentBlock = {
+                            start: day,
+                            length: 1,
+                            role: status
+                        };
+                    } else {
+                        currentBlock.length++;
+                    }
+                } else {
+                    if (currentBlock) {
+                        blocks.push(currentBlock);
+                        currentBlock = null;
+                    }
+                }
+            }
+            
+            if (currentBlock) {
+                blocks.push(currentBlock);
+            }
+            
+            return blocks;
+        }
+
+        function addBarEventListeners(bar) {
+            // Main bar drag
+            bar.addEventListener('mousedown', function(e) {
+                if (e.target.classList.contains('resize-handle')) return;
+                
+                isDragging = true;
+                activeBar = this;
+                dragStartX = e.clientX;
+                dragStartLeft = parseInt(this.style.left || 0, 10);
+                this.classList.add('dragging');
+                e.preventDefault();
+            });
+
+            // Context menu
+            bar.addEventListener('contextmenu', function(e) {
+                e.preventDefault();
+                activeBar = this;
+                const menu = document.getElementById('roleMenu');
+                menu.style.left = `${e.pageX}px`;
+                menu.style.top = `${e.pageY}px`;
+                menu.style.display = 'block';
+            });
+
+            // Resize handles
+            const handles = bar.querySelectorAll('.resize-handle');
+            handles.forEach(handle => {
+                handle.addEventListener('mousedown', function(e) {
+                    isResizing = true;
+                    activeBar = bar;
+                    dragStartX = e.clientX;
+                    dragStartLeft = parseInt(bar.style.left || 0, 10);
+                    dragStartWidth = parseInt(bar.style.width || 0, 10);
+                    resizeMode = this.classList.contains('left') ? 'left' : 'right';
+                    e.preventDefault();
+                    e.stopPropagation();
+                });
+            });
+
+            // Hover effects
+            bar.addEventListener('mouseenter', function() {
+                updateTooltip(this);
+            });
+        }
+
+        function renderSchedule() {
+            const tbody = document.getElementById('scheduleTableBody');
+            tbody.innerHTML = '';
+            
+            pilots.forEach(pilot => {
+                const tr = document.createElement('tr');
+                
+                // Pilot name cell
+                const tdLabel = document.createElement('td');
+                tdLabel.textContent = pilot.name || pilot.id;
+                tr.appendChild(tdLabel);
+                
+                // Schedule cell
+                const tdRow = document.createElement('td');
+                tdRow.colSpan = visibleDays;
+                tdRow.style.position = 'relative';
+                
+                pilot.blocks.forEach((block, idx) => {
+                    const bar = document.createElement('div');
+                    bar.className = 'bar';
+                    bar.dataset.role = block.role;
+                    bar.dataset.pilot = pilot.id;
+                    bar.dataset.blockIndex = idx;
+                    bar.id = `bar-${pilot.id}-${idx}`;
+                    
+                    // Position and size
+                    const left = snapToGrid(block.start * pxPerDay);
+                    const width = Math.max(pxPerDay, block.length * pxPerDay);
+                    bar.style.left = `${left}px`;
+                    bar.style.width = `${width}px`;
+                    
+                    // Add content
+                    if (width >= 60) {
+                        bar.textContent = block.role;
+                    }
+                    
+                    // Add resize handles
+                    const { leftHandle, rightHandle } = createResizeHandles();
+                    bar.appendChild(leftHandle);
+                    bar.appendChild(rightHandle);
+                    
+                    // Add event listeners
+                    addBarEventListeners(bar);
+                    
+                    tdRow.appendChild(bar);
+                });
+                
+                tr.appendChild(tdRow);
+                tbody.appendChild(tr);
+            });
+            
+            // Update tooltips
+            document.querySelectorAll('.bar').forEach(updateTooltip);
+            updateStats();
+        }
+
+        function updateStats() {
+            const statsElement = document.getElementById('scheduleStats');
+            const totalBars = document.querySelectorAll('.bar').length;
+            const totalPilots = pilots.length;
+            statsElement.textContent = `${totalPilots} pilots, ${totalBars} assignments`;
+        }
+
+        // Global event handlers
+        document.addEventListener('DOMContentLoaded', function() {
+            generateHeader();
+            
+            // Mouse move handler
+            document.addEventListener('mousemove', function(e) {
+                if (isDragging && activeBar) {
+                    const deltaX = e.clientX - dragStartX;
+                    let newLeft = dragStartLeft + deltaX;
+                    newLeft = snapToGrid(newLeft);
+                    
+                    // Constrain to boundaries
+                    const maxLeft = (visibleDays - 1) * pxPerDay;
+                    newLeft = Math.max(0, Math.min(newLeft, maxLeft));
+                    
+                    activeBar.style.left = `${newLeft}px`;
+                    updateTooltip(activeBar);
+                } else if (isResizing && activeBar) {
+                    const deltaX = e.clientX - dragStartX;
+                    const currentLeft = parseInt(activeBar.style.left || 0, 10);
+                    
+                    if (resizeMode === 'right') {
+                        let newWidth = dragStartWidth + deltaX;
+                        newWidth = snapToGrid(newWidth);
+                        newWidth = Math.max(pxPerDay, newWidth);
+                        
+                        // Constrain to table boundary
+                        const maxWidth = (visibleDays * pxPerDay) - currentLeft;
+                        newWidth = Math.min(newWidth, maxWidth);
+                        
+                        activeBar.style.width = `${newWidth}px`;
+                    } else if (resizeMode === 'left') {
+                        let newLeft = dragStartLeft + deltaX;
+                        newLeft = snapToGrid(newLeft);
+                        newLeft = Math.max(0, newLeft);
+                        
+                        let newWidth = dragStartWidth + (dragStartLeft - newLeft);
+                        newWidth = Math.max(pxPerDay, newWidth);
+                        
+                        activeBar.style.left = `${newLeft}px`;
+                        activeBar.style.width = `${newWidth}px`;
+                    }
+                    updateTooltip(activeBar);
+                }
+            });
+            
+            // Mouse up handler
+            document.addEventListener('mouseup', function() {
+                if (isDragging && activeBar) {
+                    activeBar.classList.remove('dragging');
+                }
+                isDragging = false;
+                isResizing = false;
+                activeBar = null;
+                resizeMode = '';
+            });
+            
+            // Hide context menu
+            document.addEventListener('click', function() {
+                document.getElementById('roleMenu').style.display = 'none';
+            });
+        });
+
+        // Public functions
+        function loadSampleData() {
+            pilots = sampleData.map(pilot => ({
+                id: pilot.id,
+                name: pilot.name,
+                role: pilot.role,
+                blocks: convertScheduleToBlocks(pilot.schedule || [])
+            }));
+            
+            renderSchedule();
+        }
+
+        function setRole(role) {
+            if (activeBar) {
+                activeBar.dataset.role = role;
+                if (parseInt(activeBar.style.width) >= 60) {
+                    activeBar.textContent = role;
+                }
+                updateTooltip(activeBar);
+                activeBar = null;
+            }
+            document.getElementById('roleMenu').style.display = 'none';
+        }
+
+        function exportToCSV() {
+            if (pilots.length === 0) {
+                alert('No data to export. Please load sample data first.');
+                return;
+            }
+            
+            let csv = 'Pilot,Name,Start Date,End Date,Duration (Days),Role\n';
+            
+            pilots.forEach(pilot => {
+                pilot.blocks.forEach(block => {
+                    const startDate = new Date(scheduleStartDate);
+                    startDate.setDate(startDate.getDate() + block.start);
+                    const endDate = new Date(scheduleStartDate);
+                    endDate.setDate(endDate.getDate() + block.start + block.length - 1);
+                    
+                    csv += `${pilot.id},"${pilot.name}",${startDate.toISOString().split('T')[0]},${endDate.toISOString().split('T')[0]},${block.length},${block.role}\n`;
+                });
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `flight-schedule-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function addPilot() {
+            const name = prompt('Enter pilot name:');
+            if (name) {
+                const id = name.toUpperCase().replace(/[^A-Z]/g, '').substring(0, 4);
+                const newPilot = {
+                    id: id,
+                    name: name,
+                    role: 'Pilot',
+                    blocks: []
+                };
+                pilots.push(newPilot);
+                renderSchedule();
+            }
+        }
+
+        function addAssignment() {
+            if (pilots.length === 0) {
+                alert('Please load sample data or add pilots first.');
+                return;
+            }
+            
+            const pilotId = prompt('Enter pilot ID (e.g., MMOT):');
+            const pilot = pilots.find(p => p.id === pilotId);
+            
+            if (!pilot) {
+                alert('Pilot not found.');
+                return;
+            }
+            
+            const startDay = parseInt(prompt('Enter start day (1-31):') || '1') - 1;
+            const length = parseInt(prompt('Enter duration in days:') || '1');
+            const role = prompt('Enter role (P/S/H/X/V/T/R/I):') || 'P';
+            
+            if (startDay >= 0 && startDay < visibleDays && length > 0) {
+                pilot.blocks.push({
+                    start: startDay,
+                    length: Math.min(length, visibleDays - startDay),
+                    role: role
+                });
+                renderSchedule();
+            }
+        }
+    </script>
 </body>
 </html>
