@@ -160,12 +160,16 @@ function addBarEventListeners(bar) {
     bar.addEventListener('contextmenu', function(e) {
         e.preventDefault();
         activeBar = this;
-        console.log('Context menu opened for bar:', this.dataset.pilot, 'Block:', this.dataset.blockIndex);
+        console.log('=== CONTEXT MENU OPENED ===');
+        console.log('Bar pilot:', this.dataset.pilot);
+        console.log('Bar block index:', this.dataset.blockIndex);
+        console.log('Bar element:', this);
+        
         const menu = document.getElementById('contextMenu');
         const pasteBlockOption = document.getElementById('pasteBlockOption');
         
         // Show/hide paste block option based on whether we have copied block
-        console.log('Checking copiedBlock:', copiedBlock);
+        console.log('Current copiedBlock:', copiedBlock);
         if (copiedBlock) {
             pasteBlockOption.style.display = 'block';
             console.log('Showing paste option');
@@ -201,6 +205,8 @@ function addBarEventListeners(bar) {
         menu.style.left = `${menuX}px`;
         menu.style.top = `${menuY}px`;
         menu.style.visibility = 'visible';
+        
+        console.log('Menu positioned at:', menuX, menuY);
     });
 
     // Touch events with long press support
@@ -589,15 +595,17 @@ function setupContextMenuListeners() {
             
             console.log('Menu item clicked - role:', role, 'action:', action);
             console.log('Element:', this);
+            console.log('All datasets:', this.dataset);
             
             if (role) {
-                console.log('Context menu item clicked:', role);
+                console.log('Calling setRole with:', role);
                 setRole(role);
             } else if (action) {
-                console.log('Context menu action clicked:', action);
+                console.log('Calling handleBlockAction with:', action);
                 handleBlockAction(action);
             } else {
                 console.log('No role or action found on element');
+                console.log('Available datasets:', Object.keys(this.dataset));
             }
         });
     });
@@ -652,69 +660,81 @@ function setRole(role) {
 }
 
 function handleBlockAction(action) {
-    console.log('handleBlockAction called with action:', action);
+    console.log('=== handleBlockAction START ===');
+    console.log('Action:', action);
     console.log('activeBar:', activeBar);
+    
+    // Store activeBar reference before hiding menu
+    const currentActiveBar = activeBar;
     
     // Hide menu immediately
     document.getElementById('contextMenu').style.display = 'none';
     
-    if (!activeBar) {
+    if (!currentActiveBar) {
         console.log('No activeBar, returning');
         return;
     }
     
-    const pilotName = activeBar.dataset.pilot;
-    const blockIndex = parseInt(activeBar.dataset.blockIndex);
+    const pilotName = currentActiveBar.dataset.pilot;
+    const blockIndex = parseInt(currentActiveBar.dataset.blockIndex);
     const pilot = pilots.find(p => p.name === pilotName);
     
-    console.log('Found pilot:', pilot, 'blockIndex:', blockIndex);
-    console.log('Pilot blocks:', pilot?.blocks);
+    console.log('Pilot name:', pilotName);
+    console.log('Block index:', blockIndex);
+    console.log('Found pilot:', pilot?.name);
+    console.log('Pilot blocks count:', pilot?.blocks?.length);
     
     if (!pilot) {
-        console.log('Pilot not found');
+        console.log('ERROR: Pilot not found');
         activeBar = null;
         return;
     }
     
-    if (!pilot.blocks || !pilot.blocks[blockIndex]) {
-        console.log('Block not found at index', blockIndex);
+    if (!pilot.blocks || pilot.blocks.length <= blockIndex || blockIndex < 0) {
+        console.log('ERROR: Block not found at index', blockIndex);
+        console.log('Available blocks:', pilot.blocks?.length || 0);
         activeBar = null;
         return;
     }
     
     const block = pilot.blocks[blockIndex];
-    console.log('Working with block:', block);
+    console.log('Working with block:', JSON.stringify(block));
     
     switch (action) {
         case 'copy-block':
             copiedBlock = JSON.parse(JSON.stringify(block)); // Deep copy
-            console.log('Successfully copied block:', copiedBlock, 'from', pilotName);
-            console.log('copiedBlock is now:', copiedBlock);
+            console.log('SUCCESS: Copied block from', pilotName);
+            console.log('Copied block data:', JSON.stringify(copiedBlock));
             break;
             
         case 'paste-block':
             if (copiedBlock) {
-                // Replace the current block with the copied one
+                const oldBlock = JSON.stringify(pilot.blocks[blockIndex]);
                 pilot.blocks[blockIndex] = JSON.parse(JSON.stringify(copiedBlock));
-                console.log('Successfully pasted block to', pilotName, 'at index', blockIndex);
+                console.log('SUCCESS: Pasted block to', pilotName, 'at index', blockIndex);
+                console.log('Old block:', oldBlock);
+                console.log('New block:', JSON.stringify(pilot.blocks[blockIndex]));
                 renderSchedule();
             } else {
-                console.log('No copied block to paste');
+                console.log('ERROR: No copied block to paste');
             }
             break;
             
         case 'delete-block':
-            // Remove the block from the pilot's schedule
+            const deletedBlock = JSON.stringify(pilot.blocks[blockIndex]);
             pilot.blocks.splice(blockIndex, 1);
-            console.log('Successfully deleted block from', pilotName, 'at index', blockIndex);
+            console.log('SUCCESS: Deleted block from', pilotName);
+            console.log('Deleted block:', deletedBlock);
+            console.log('Remaining blocks:', pilot.blocks.length);
             renderSchedule();
             break;
             
         default:
-            console.log('Unknown action:', action);
+            console.log('ERROR: Unknown action:', action);
     }
     
     activeBar = null;
+    console.log('=== handleBlockAction END ===');
 }
 
 // Show row context menu for copy/paste operations
