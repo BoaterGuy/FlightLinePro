@@ -21,7 +21,6 @@ let dragStartX = 0;
 let dragStartLeft = 0;
 let dragStartWidth = 0;
 let resizeMode = '';
-let selectedCell = null;
 
 // Sample data
 const sampleData = [
@@ -271,11 +270,12 @@ function renderSchedule() {
         }
         
         // Add bars for each block
-        pilot.blocks.forEach(block => {
+        pilot.blocks.forEach((block, blockIndex) => {
             const bar = document.createElement('div');
             bar.className = 'bar';
             bar.dataset.pilot = pilot.name;
             bar.dataset.role = block.role;
+            bar.dataset.blockIndex = blockIndex; // Add unique identifier for this block
             bar.style.left = `${block.start * pxPerDay}px`;
             bar.style.width = `${block.length * pxPerDay}px`;
             
@@ -292,17 +292,15 @@ function renderSchedule() {
                 bar.classList.add('zoom-huge');
             }
             
-            // Show role letter if bar is wide enough, or always show for single-day events
-            if (block.length * pxPerDay >= 60 || block.length === 1) {
+            // Show role letter if bar is wide enough
+            if (block.length * pxPerDay >= 60) {
                 bar.textContent = block.role;
             }
             
-            // Add resize handles (not for single-day events)
-            if (block.length > 1) {
-                const { leftHandle, rightHandle } = createResizeHandles();
-                bar.appendChild(leftHandle);
-                bar.appendChild(rightHandle);
-            }
+            // Add resize handles
+            const { leftHandle, rightHandle } = createResizeHandles();
+            bar.appendChild(leftHandle);
+            bar.appendChild(rightHandle);
             
             // Add event listeners
             addBarEventListeners(bar);
@@ -311,19 +309,6 @@ function renderSchedule() {
             const tdRow = tr.children[1];
             tdRow.appendChild(bar);
         });
-        
-        // Add right-click functionality to empty cells
-        for (let day = 0; day < visibleDays; day++) {
-            const tdRow = tr.children[day + 1];
-            tdRow.addEventListener('contextmenu', function(e) {
-                e.preventDefault();
-                selectedCell = { dayIndex: day, pilotName: pilot.name };
-                const menu = document.getElementById('emptyCellMenu');
-                menu.style.left = `${e.pageX}px`;
-                menu.style.top = `${e.pageY}px`;
-                menu.style.display = 'block';
-            });
-        }
         
         tbody.appendChild(tr);
     });
@@ -425,14 +410,12 @@ document.addEventListener('DOMContentLoaded', function() {
     document.addEventListener('click', function(e) {
         if (!e.target.closest('.context-menu')) {
             document.getElementById('contextMenu').style.display = 'none';
-            document.getElementById('emptyCellMenu').style.display = 'none';
         }
     });
     
     document.addEventListener('touchstart', function(e) {
         if (!e.target.closest('.context-menu')) {
             document.getElementById('contextMenu').style.display = 'none';
-            document.getElementById('emptyCellMenu').style.display = 'none';
         }
     });
 
@@ -453,24 +436,7 @@ document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('#contextMenu .menu-item').forEach(item => {
         item.addEventListener('click', function() {
             const role = this.dataset.role;
-            if (this.classList.contains('single-day')) {
-                setSingleDayRole(role);
-            } else {
-                setRole(role);
-            }
-        });
-    });
-
-    // Empty cell context menu listeners
-    document.querySelectorAll('#emptyCellMenu .menu-item').forEach(item => {
-        item.addEventListener('click', function() {
-            const role = this.dataset.role;
-            if (this.classList.contains('single-day')) {
-                setSingleDayRole(role);
-            } else {
-                // For multi-day assignments, create 3-day default
-                createMultiDayEvent(selectedCell.dayIndex, role, selectedCell.pilotName, 3);
-            }
+            setRole(role);
         });
     });
     
@@ -523,89 +489,28 @@ function loadScheduleData() {
 
 function setRole(role) {
     if (activeBar) {
-        activeBar.dataset.role = role;
-        if (parseInt(activeBar.style.width) >= 60) {
-            activeBar.textContent = role;
-        }
-        updateTooltip(activeBar);
-        activeBar = null;
-    }
-    document.getElementById('contextMenu').style.display = 'none';
-    document.getElementById('emptyCellMenu').style.display = 'none';
-}
-
-// Helper function to create multi-day events
-function createMultiDayEvent(dayIndex, role, pilotName, length) {
-    const pilot = pilots.find(p => p.name === pilotName);
-    if (!pilot) return;
-    
-    // Remove any existing assignments that overlap with this range
-    pilot.blocks = pilot.blocks.filter(block => {
-        const blockEnd = block.start + block.length - 1;
-        const newEventEnd = dayIndex + length - 1;
-        return !(dayIndex <= blockEnd && newEventEnd >= block.start);
-    });
-    
-    // Add new multi-day block
-    pilot.blocks.push({
-        start: dayIndex,
-        length: length,
-        role: role
-    });
-    
-    // Sort blocks by start day
-    pilot.blocks.sort((a, b) => a.start - b.start);
-    
-    // Re-render the schedule
-    renderSchedule();
-}
-
-// Helper function to create single-day events
-function createSingleDayEvent(dayIndex, role, pilotName) {
-    const pilot = pilots.find(p => p.name === pilotName);
-    if (!pilot) return;
-    
-    // Remove any existing assignment on this day
-    pilot.blocks = pilot.blocks.filter(block => {
-        const blockEnd = block.start + block.length - 1;
-        return !(dayIndex >= block.start && dayIndex <= blockEnd);
-    });
-    
-    // Add new single-day block
-    pilot.blocks.push({
-        start: dayIndex,
-        length: 1,
-        role: role
-    });
-    
-    // Sort blocks by start day
-    pilot.blocks.sort((a, b) => a.start - b.start);
-    
-    // Re-render the schedule
-    renderSchedule();
-}
-
-// Enhanced setRole function to handle single-day events
-function setSingleDayRole(role) {
-    if (activeBar) {
-        // Convert existing bar to single day
-        const leftPx = parseInt(activeBar.style.left || 0, 10);
-        const dayIndex = Math.round(leftPx / pxPerDay);
         const pilotName = activeBar.dataset.pilot;
+        const blockIndex = parseInt(activeBar.dataset.blockIndex);
         
-        createSingleDayEvent(dayIndex, role, pilotName);
+        // Find the pilot and update the specific block
+        const pilot = pilots.find(p => p.name === pilotName);
+        if (pilot && pilot.blocks[blockIndex]) {
+            pilot.blocks[blockIndex].role = role;
+            
+            // Update the bar visually
+            activeBar.dataset.role = role;
+            if (parseInt(activeBar.style.width) >= 60) {
+                activeBar.textContent = role;
+            }
+            updateTooltip(activeBar);
+        }
+        
         activeBar = null;
-    } else if (selectedCell) {
-        // Create new single-day event in empty cell
-        const dayIndex = selectedCell.dayIndex;
-        const pilotName = selectedCell.pilotName;
-        
-        createSingleDayEvent(dayIndex, role, pilotName);
-        selectedCell = null;
     }
     document.getElementById('contextMenu').style.display = 'none';
-    document.getElementById('emptyCellMenu').style.display = 'none';
 }
+
+
 
 function updateDashboardStats() {
     const totalCrewElement = document.getElementById('totalCrewCount');
