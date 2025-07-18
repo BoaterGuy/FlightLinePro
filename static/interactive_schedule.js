@@ -578,6 +578,8 @@ function setupContextMenuListeners() {
             const role = this.dataset.role;
             const action = this.dataset.action;
             
+            console.log('Menu item clicked - role:', role, 'action:', action);
+            
             if (role) {
                 console.log('Context menu item clicked:', role);
                 setRole(role);
@@ -638,15 +640,27 @@ function setRole(role) {
 }
 
 function handleBlockAction(action) {
-    if (!activeBar) return;
+    console.log('handleBlockAction called with action:', action);
+    console.log('activeBar:', activeBar);
+    
+    if (!activeBar) {
+        console.log('No activeBar, returning');
+        return;
+    }
     
     const pilotName = activeBar.dataset.pilot;
     const blockIndex = parseInt(activeBar.dataset.blockIndex);
     const pilot = pilots.find(p => p.name === pilotName);
     
-    if (!pilot || !pilot.blocks[blockIndex]) return;
+    console.log('Found pilot:', pilot, 'blockIndex:', blockIndex);
+    
+    if (!pilot || !pilot.blocks[blockIndex]) {
+        console.log('Pilot or block not found');
+        return;
+    }
     
     const block = pilot.blocks[blockIndex];
+    console.log('Working with block:', block);
     
     switch (action) {
         case 'copy-block':
@@ -660,6 +674,8 @@ function handleBlockAction(action) {
                 pilot.blocks[blockIndex] = JSON.parse(JSON.stringify(copiedBlock));
                 console.log('Pasted block to', pilotName, 'at index', blockIndex);
                 renderSchedule();
+            } else {
+                console.log('No copied block to paste');
             }
             break;
             
