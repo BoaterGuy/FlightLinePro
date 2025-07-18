@@ -104,8 +104,17 @@ body {
     color: #e2e8f0;
 }
 
+.card-body h1,
+.card-body h2,
+.card-body h3,
+.card-body h4,
+.card-body h5,
+.card-body h6 {
+    color: #e2e8f0 !important;
+}
+
 .card-title {
-    color: #e2e8f0;
+    color: #e2e8f0 !important;
 }
 
 .card-text {
@@ -193,6 +202,28 @@ body {
 .form-label {
     color: #cbd5e1;
     font-weight: 500;
+}
+
+/* Text Color Overrides */
+h1, h2, h3, h4, h5, h6 {
+    color: #e2e8f0 !important;
+}
+
+p, span, div {
+    color: #cbd5e1;
+}
+
+strong {
+    color: #e2e8f0 !important;
+}
+
+/* Specific text elements */
+.text-dark {
+    color: #e2e8f0 !important;
+}
+
+.text-muted {
+    color: #94a3b8 !important;
 }
 
 /* Table */
