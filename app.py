@@ -56,18 +56,33 @@ def test():
 
 @app.route('/test_interactive.html')
 def test_interactive():
-    """Test interactive draggable bars"""
-    return send_from_directory('.', 'test_interactive.html')
+    """Test interactive draggable bars with cache busting"""
+    response = make_response(send_from_directory('.', 'test_interactive.html'))
+    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    response.headers['Pragma'] = 'no-cache'
+    response.headers['Expires'] = '0'
+    response.headers['Last-Modified'] = datetime.now().strftime('%a, %d %b %Y %H:%M:%S GMT')
+    return response
 
 @app.route('/interactive')
 def interactive():
-    """Alternative route for interactive schedule"""
-    return send_from_directory('.', 'test_interactive.html')
+    """Alternative route for interactive schedule with cache busting"""
+    response = make_response(send_from_directory('.', 'test_interactive.html'))
+    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    response.headers['Pragma'] = 'no-cache'
+    response.headers['Expires'] = '0'
+    response.headers['Last-Modified'] = datetime.now().strftime('%a, %d %b %Y %H:%M:%S GMT')
+    return response
 
 @app.route('/interactive-new')
 def interactive_new():
     """Cache-busted route for updated interactive schedule"""
-    return send_from_directory('.', 'test_interactive.html')
+    response = make_response(send_from_directory('.', 'test_interactive.html'))
+    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    response.headers['Pragma'] = 'no-cache'
+    response.headers['Expires'] = '0'
+    response.headers['Last-Modified'] = datetime.now().strftime('%a, %d %b %Y %H:%M:%S GMT')
+    return response
 
 @app.route('/modern_schedule.html')
 def modern_schedule():
