@@ -574,11 +574,15 @@ function setupContextMenuListeners() {
     
     // Add fresh listeners
     document.querySelectorAll('#contextMenu .menu-item').forEach(item => {
-        item.addEventListener('click', function() {
+        item.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            
             const role = this.dataset.role;
             const action = this.dataset.action;
             
             console.log('Menu item clicked - role:', role, 'action:', action);
+            console.log('Element:', this);
             
             if (role) {
                 console.log('Context menu item clicked:', role);
@@ -586,6 +590,8 @@ function setupContextMenuListeners() {
             } else if (action) {
                 console.log('Context menu action clicked:', action);
                 handleBlockAction(action);
+            } else {
+                console.log('No role or action found on element');
             }
         });
     });
@@ -653,9 +659,15 @@ function handleBlockAction(action) {
     const pilot = pilots.find(p => p.name === pilotName);
     
     console.log('Found pilot:', pilot, 'blockIndex:', blockIndex);
+    console.log('Pilot blocks:', pilot?.blocks);
     
-    if (!pilot || !pilot.blocks[blockIndex]) {
-        console.log('Pilot or block not found');
+    if (!pilot) {
+        console.log('Pilot not found');
+        return;
+    }
+    
+    if (!pilot.blocks || !pilot.blocks[blockIndex]) {
+        console.log('Block not found at index', blockIndex);
         return;
     }
     
@@ -665,26 +677,33 @@ function handleBlockAction(action) {
     switch (action) {
         case 'copy-block':
             copiedBlock = JSON.parse(JSON.stringify(block)); // Deep copy
-            console.log('Copied block:', copiedBlock, 'from', pilotName);
+            console.log('Successfully copied block:', copiedBlock, 'from', pilotName);
+            alert('Block copied successfully!');
             break;
             
         case 'paste-block':
             if (copiedBlock) {
                 // Replace the current block with the copied one
                 pilot.blocks[blockIndex] = JSON.parse(JSON.stringify(copiedBlock));
-                console.log('Pasted block to', pilotName, 'at index', blockIndex);
+                console.log('Successfully pasted block to', pilotName, 'at index', blockIndex);
+                alert('Block pasted successfully!');
                 renderSchedule();
             } else {
                 console.log('No copied block to paste');
+                alert('No block to paste. Copy a block first.');
             }
             break;
             
         case 'delete-block':
             // Remove the block from the pilot's schedule
             pilot.blocks.splice(blockIndex, 1);
-            console.log('Deleted block from', pilotName, 'at index', blockIndex);
+            console.log('Successfully deleted block from', pilotName, 'at index', blockIndex);
+            alert('Block deleted successfully!');
             renderSchedule();
             break;
+            
+        default:
+            console.log('Unknown action:', action);
     }
     
     activeBar = null;
