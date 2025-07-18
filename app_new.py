@@ -1,0 +1,60 @@
+import os
+import logging
+
+from flask import Flask
+from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy.orm import DeclarativeBase
+from werkzeug.middleware.proxy_fix import ProxyFix
+
+# Configure logging
+logging.basicConfig(level=logging.DEBUG)
+
+class Base(DeclarativeBase):
+    pass
+
+# Initialize database
+db = SQLAlchemy(model_class=Base)
+
+# Create the app
+app = Flask(__name__)
+app.secret_key = os.environ.get("SESSION_SECRET", "flaps-dev-secret-key")
+app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
+
+# Configure the database
+app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL")
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+    "pool_recycle": 300,
+    "pool_pre_ping": True,
+}
+
+# Initialize the app with the extension
+db.init_app(app)
+
+# Create tables and seed initial data
+with app.app_context():
+    # Import models to ensure they're registered
+    import models
+    
+    # Create all tables
+    db.create_all()
+    logging.info("Database tables created successfully")
+    
+    # Seed initial duty types if they don't exist
+    if models.DutyType.query.count() == 0:
+        duty_types = [
+            models.DutyType(code='P', name='PIC', description='Pilot in Command', color='#1e3a8a'),
+            models.DutyType(code='S', name='SIC', description='Second in Command', color='#87ceeb'),
+            models.DutyType(code='H', name='CS', description='Cabin Server', color='#f39c12'),
+            models.DutyType(code='X', name='Off', description='Off Duty', color='#95a5a6'),
+            models.DutyType(code='V', name='Vacation', description='Vacation Time', color='#f1c40f'),
+            models.DutyType(code='T', name='Travel', description='Travel Day', color='#9b59b6'),
+            models.DutyType(code='R', name='Recurrent', description='Recurrent Training', color='#663399'),
+            models.DutyType(code='I', name='Incentive', description='Incentive Pay', color='#27ae60'),
+        ]
+        
+        for duty_type in duty_types:
+            db.session.add(duty_type)
+        
+        db.session.commit()
+        logging.info("Initial duty types seeded successfully")

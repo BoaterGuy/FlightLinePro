@@ -1,0 +1,115 @@
+from datetime import datetime
+from app_new import db
+from flask_login import UserMixin
+from sqlalchemy import UniqueConstraint
+
+
+# User model for authentication and role management
+class User(UserMixin, db.Model):
+    __tablename__ = 'users'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(80), unique=True, nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)
+    password_hash = db.Column(db.String(256), nullable=False)
+    first_name = db.Column(db.String(50), nullable=True)
+    last_name = db.Column(db.String(50), nullable=True)
+    role = db.Column(db.String(20), nullable=False, default='pilot')  # admin, manager, pilot, crew
+    is_active = db.Column(db.Boolean, default=True)
+    employee_id = db.Column(db.String(20), unique=True, nullable=True)
+    
+    # Relationships
+    pilot_schedules = db.relationship('PilotSchedule', backref='user', lazy=True)
+    schedule_blocks = db.relationship('ScheduleBlock', foreign_keys='ScheduleBlock.user_id', backref='pilot_user', lazy=True)
+    created_blocks = db.relationship('ScheduleBlock', foreign_keys='ScheduleBlock.created_by', backref='creator', lazy=True)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def __repr__(self):
+        return f'<User {self.username}>'
+
+
+# Pilot profile information (extends User)
+class PilotSchedule(db.Model):
+    __tablename__ = 'pilot_schedules'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    pilot_position = db.Column(db.String(20), nullable=False)  # PIC, SIC, CS
+    base_location = db.Column(db.String(50), nullable=True)
+    aircraft_type = db.Column(db.String(50), nullable=True)
+    
+    # PTO tracking
+    pto_balance = db.Column(db.Integer, default=0)  # Days available
+    pto_used = db.Column(db.Integer, default=0)     # Days used this year
+    
+    # Relationships
+    schedule_blocks = db.relationship('ScheduleBlock', backref='pilot_schedule', lazy=True)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def __repr__(self):
+        return f'<PilotSchedule {self.user.username} - {self.pilot_position}>'
+
+
+# Individual schedule blocks/assignments
+class ScheduleBlock(db.Model):
+    __tablename__ = 'schedule_blocks'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    pilot_schedule_id = db.Column(db.Integer, db.ForeignKey('pilot_schedules.id'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)  # For quick lookups
+    
+    # Schedule details
+    start_date = db.Column(db.Date, nullable=False)
+    end_date = db.Column(db.Date, nullable=False)
+    duty_type = db.Column(db.String(10), nullable=False)  # P, S, H, X, V, T, R, I
+    
+    # Additional details
+    flight_number = db.Column(db.String(20), nullable=True)
+    aircraft_tail = db.Column(db.String(20), nullable=True)
+    departure_time = db.Column(db.Time, nullable=True)
+    arrival_time = db.Column(db.Time, nullable=True)
+    notes = db.Column(db.Text, nullable=True)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+
+    def __repr__(self):
+        return f'<ScheduleBlock {self.pilot_user.username} {self.start_date}-{self.end_date} {self.duty_type}>'
+
+
+# Duty type definitions
+class DutyType(db.Model):
+    __tablename__ = 'duty_types'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    code = db.Column(db.String(10), unique=True, nullable=False)  # P, S, H, etc.
+    name = db.Column(db.String(50), nullable=False)  # PIC, SIC, Cabin Server, etc.
+    description = db.Column(db.String(200), nullable=True)
+    color = db.Column(db.String(20), nullable=True)  # CSS color for display
+    is_active = db.Column(db.Boolean, default=True)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def __repr__(self):
+        return f'<DutyType {self.code} - {self.name}>'
+
+
+# System configuration and settings
+class SystemConfig(db.Model):
+    __tablename__ = 'system_config'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    key = db.Column(db.String(100), unique=True, nullable=False)
+    value = db.Column(db.Text, nullable=False)
+    description = db.Column(db.String(200), nullable=True)
+    
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+
+    def __repr__(self):
+        return f'<SystemConfig {self.key}>'

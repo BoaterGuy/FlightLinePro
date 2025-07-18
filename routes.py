@@ -1,0 +1,244 @@
+import json
+import logging
+from datetime import datetime, date
+from flask import jsonify, make_response, send_from_directory, request
+from app_new import app, db
+from models import User, PilotSchedule, ScheduleBlock, DutyType
+
+
+@app.route('/')
+def index():
+    """Serve the main dashboard with cache busting"""
+    with open('static/index.html', 'r') as f:
+        content = f.read()
+    response = make_response(content)
+    response.headers['Content-Type'] = 'text/html'
+    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    response.headers['Pragma'] = 'no-cache'
+    response.headers['Expires'] = '0'
+    response.headers['Last-Modified'] = datetime.now().strftime('%a, %d %b %Y %H:%M:%S GMT')
+    return response
+
+
+@app.route('/calendar')
+def calendar():
+    """Serve the calendar view"""
+    return send_from_directory('static/calendar', 'index.html')
+
+
+@app.route('/api/schedule')
+def get_schedule():
+    """API endpoint to return pilot schedule data from database"""
+    try:
+        # Get all pilots with their schedules
+        pilots = User.query.filter_by(role='pilot').all()
+        pilots_data = []
+        
+        for pilot in pilots:
+            # Get pilot's schedule blocks
+            schedule_blocks = ScheduleBlock.query.filter_by(user_id=pilot.id).all()
+            
+            # Convert blocks to the expected JSON format (starts from today)
+            schedule_array = [''] * 365  # Initialize with empty days for a year
+            today = date.today()
+            
+            for block in schedule_blocks:
+                # Calculate days from today (index 0 = today)
+                start_day = (block.start_date - today).days
+                end_day = (block.end_date - today).days
+                
+                # Fill the schedule array for this block's duration
+                if start_day <= 364:  # Only if the block starts within our 365-day window
+                    for day in range(max(0, start_day), min(365, end_day + 1)):
+                        if day >= 0:
+                            schedule_array[day] = block.duty_type
+            
+            # Get pilot schedule info
+            pilot_schedule = PilotSchedule.query.filter_by(user_id=pilot.id).first()
+            
+            pilot_data = {
+                'id': pilot.employee_id or str(pilot.id),
+                'name': f"{pilot.first_name} {pilot.last_name}" if pilot.first_name and pilot.last_name else pilot.username,
+                'role': pilot_schedule.pilot_position if pilot_schedule else 'Pilot',
+                'schedule': schedule_array
+            }
+            pilots_data.append(pilot_data)
+        
+        # If no pilots in database, return sample data for development
+        if not pilots_data:
+            logging.info("No pilots found in database, returning sample data")
+            return get_sample_schedule_data()
+        
+        return jsonify(pilots_data)
+        
+    except Exception as e:
+        logging.error(f"Error fetching schedule data: {e}")
+        # Fallback to sample data if database query fails
+        return get_sample_schedule_data()
+
+
+def get_sample_schedule_data():
+    """Return sample data for development purposes"""
+    try:
+        with open('data/pilots.json', 'r') as f:
+            return jsonify(json.load(f))
+    except FileNotFoundError:
+        logging.warning("No sample data file found")
+        return jsonify([])
+
+
+@app.route('/api/pilots', methods=['GET'])
+def get_pilots():
+    """Get all pilots"""
+    pilots = User.query.filter_by(role='pilot').all()
+    pilots_data = []
+    
+    for pilot in pilots:
+        pilot_schedule = PilotSchedule.query.filter_by(user_id=pilot.id).first()
+        pilot_data = {
+            'id': pilot.id,
+            'username': pilot.username,
+            'email': pilot.email,
+            'first_name': pilot.first_name,
+            'last_name': pilot.last_name,
+            'employee_id': pilot.employee_id,
+            'pilot_position': pilot_schedule.pilot_position if pilot_schedule else None,
+            'base_location': pilot_schedule.base_location if pilot_schedule else None,
+            'pto_balance': pilot_schedule.pto_balance if pilot_schedule else 0,
+            'pto_used': pilot_schedule.pto_used if pilot_schedule else 0,
+            'is_active': pilot.is_active
+        }
+        pilots_data.append(pilot_data)
+    
+    return jsonify(pilots_data)
+
+
+@app.route('/api/pilots', methods=['POST'])
+def create_pilot():
+    """Create a new pilot"""
+    data = request.json
+    
+    try:
+        # Create user
+        user = User(
+            username=data['username'],
+            email=data['email'],
+            first_name=data.get('first_name'),
+            last_name=data.get('last_name'),
+            employee_id=data.get('employee_id'),
+            role='pilot',
+            password_hash='temp_hash'  # TODO: Implement proper password hashing
+        )
+        db.session.add(user)
+        db.session.flush()  # Get the user ID
+        
+        # Create pilot schedule
+        pilot_schedule = PilotSchedule(
+            user_id=user.id,
+            pilot_position=data.get('pilot_position', 'PIC'),
+            base_location=data.get('base_location'),
+            pto_balance=data.get('pto_balance', 30),
+            pto_used=data.get('pto_used', 0)
+        )
+        db.session.add(pilot_schedule)
+        
+        db.session.commit()
+        
+        return jsonify({'message': 'Pilot created successfully', 'id': user.id}), 201
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error creating pilot: {e}")
+        return jsonify({'error': 'Failed to create pilot'}), 500
+
+
+@app.route('/api/duty-types', methods=['GET'])
+def get_duty_types():
+    """Get all duty types"""
+    duty_types = DutyType.query.filter_by(is_active=True).all()
+    duty_types_data = [
+        {
+            'code': dt.code,
+            'name': dt.name,
+            'description': dt.description,
+            'color': dt.color
+        }
+        for dt in duty_types
+    ]
+    return jsonify(duty_types_data)
+
+
+@app.route('/api/schedule-blocks', methods=['POST'])
+def create_schedule_block():
+    """Create a new schedule block"""
+    data = request.json
+    
+    try:
+        schedule_block = ScheduleBlock(
+            pilot_schedule_id=data['pilot_schedule_id'],
+            user_id=data['user_id'],
+            start_date=datetime.strptime(data['start_date'], '%Y-%m-%d').date(),
+            end_date=datetime.strptime(data['end_date'], '%Y-%m-%d').date(),
+            duty_type=data['duty_type'],
+            flight_number=data.get('flight_number'),
+            aircraft_tail=data.get('aircraft_tail'),
+            notes=data.get('notes')
+        )
+        db.session.add(schedule_block)
+        db.session.commit()
+        
+        return jsonify({'message': 'Schedule block created successfully', 'id': schedule_block.id}), 201
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error creating schedule block: {e}")
+        return jsonify({'error': 'Failed to create schedule block'}), 500
+
+
+# Static file serving routes (for development)
+@app.route('/script.js')
+def serve_script():
+    """Serve the main script.js file with cache busting"""
+    with open('static/script.js', 'r') as f:
+        content = f.read()
+    response = make_response(content)
+    response.headers['Content-Type'] = 'application/javascript'
+    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    response.headers['Pragma'] = 'no-cache'
+    response.headers['Expires'] = '0'
+    response.headers['Last-Modified'] = datetime.now().strftime('%a, %d %b %Y %H:%M:%S GMT')
+    return response
+
+
+@app.route('/interactive_schedule.js')
+def serve_interactive_script():
+    """Serve the interactive_schedule.js file with cache busting"""
+    with open('static/interactive_schedule.js', 'r') as f:
+        content = f.read()
+    response = make_response(content)
+    response.headers['Content-Type'] = 'application/javascript'
+    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    response.headers['Pragma'] = 'no-cache'
+    response.headers['Expires'] = '0'
+    response.headers['Last-Modified'] = datetime.now().strftime('%a, %d %b %Y %H:%M:%S GMT')
+    return response
+
+
+@app.route('/style.css')
+def serve_style():
+    """Serve the main style.css file with cache busting"""
+    with open('static/style.css', 'r') as f:
+        content = f.read()
+    response = make_response(content)
+    response.headers['Content-Type'] = 'text/css'
+    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    response.headers['Pragma'] = 'no-cache'
+    response.headers['Expires'] = '0'
+    response.headers['Last-Modified'] = datetime.now().strftime('%a, %d %b %Y %H:%M:%S GMT')
+    return response
+
+
+@app.route('/static/calendar/<path:filename>')
+def serve_calendar_static(filename):
+    """Serve calendar static files"""
+    return send_from_directory('static/calendar', filename)
