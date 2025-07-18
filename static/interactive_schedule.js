@@ -1408,41 +1408,68 @@ function updatePerformanceTable() {
     pilots.forEach(pilot => {
         const tr = document.createElement('tr');
         
-        // Count different types of days
-        let activeDays = 0;
-        let offDays = 0;
-        let vacationDays = 0;
+        // Calculate quarter dates (Q3 2025: Jul 1 - Sep 30)
+        const quarterStart = 0; // Start of July (day 0)
+        const quarterEnd = 92; // End of September (approximately)
+        
+        // Count different types of days for QTR and Annual
+        let daysWorkedQtr = 0;
+        let daysWorkedAnnual = 0;
+        let daysOffQtr = 0;
+        let daysOffAnnual = 0;
+        let incentiveQtr = 0;
+        let incentiveAnnual = 0;
         
         pilot.blocks.forEach(block => {
-            if (block.role === 'P' || block.role === 'S' || block.role === 'H') {
-                activeDays += block.length;
-            } else if (block.role === 'X') {
-                offDays += block.length;
-            } else if (block.role === 'V') {
-                vacationDays += block.length;
+            const blockStart = block.start;
+            const blockEnd = block.start + block.length;
+            
+            // Count days worked (P, S, V, T, R)
+            if (['P', 'S', 'V', 'T', 'R'].includes(block.role)) {
+                daysWorkedAnnual += block.length;
+                
+                // Check if any part of the block falls within Q3
+                if (blockStart <= quarterEnd && blockEnd > quarterStart) {
+                    const overlapStart = Math.max(blockStart, quarterStart);
+                    const overlapEnd = Math.min(blockEnd, quarterEnd);
+                    daysWorkedQtr += Math.max(0, overlapEnd - overlapStart);
+                }
+            }
+            
+            // Count days off (X)
+            if (block.role === 'X') {
+                daysOffAnnual += block.length;
+                
+                // Check if any part of the block falls within Q3
+                if (blockStart <= quarterEnd && blockEnd > quarterStart) {
+                    const overlapStart = Math.max(blockStart, quarterStart);
+                    const overlapEnd = Math.min(blockEnd, quarterEnd);
+                    daysOffQtr += Math.max(0, overlapEnd - overlapStart);
+                }
+            }
+            
+            // Count incentive days (I)
+            if (block.role === 'I') {
+                incentiveAnnual += block.length;
+                
+                // Check if any part of the block falls within Q3
+                if (blockStart <= quarterEnd && blockEnd > quarterStart) {
+                    const overlapStart = Math.max(blockStart, quarterStart);
+                    const overlapEnd = Math.min(blockEnd, quarterEnd);
+                    incentiveQtr += Math.max(0, overlapEnd - overlapStart);
+                }
             }
         });
         
-        // Determine status
-        let status = 'Active';
-        const todayAssignments = pilot.blocks.filter(block => 
-            block.start <= 17 && block.start + block.length > 17 // Day 18 (today)
-        );
-        if (todayAssignments.length > 0) {
-            const todayRole = todayAssignments[0].role;
-            if (todayRole === 'V') status = 'On Vacation';
-            else if (todayRole === 'X') status = 'Off Duty';
-            else if (todayRole === 'T') status = 'Travel';
-            else if (todayRole === 'R') status = 'Recurrent Training';
-        }
+        // Convert role to display format
+        const roleDisplay = pilot.role === 'PIC' ? 'Pilot' : pilot.role === 'SIC' ? 'Pilot' : 'Cabin Server';
         
         tr.innerHTML = `
-            <td style="color: #e2e8f0;">${pilot.name}</td>
-            <td style="color: #e2e8f0;">${pilot.role}</td>
-            <td style="color: #10b981;">${activeDays}</td>
-            <td style="color: #ef4444;">${offDays}</td>
-            <td style="color: #8b5cf6;">${vacationDays}</td>
-            <td style="color: #e2e8f0;"><span class="badge bg-${status === 'Active' ? 'success' : status.includes('Vacation') ? 'warning' : 'secondary'}">${status}</span></td>
+            <td style="color: #e2e8f0; text-align: center;">${pilot.name}</td>
+            <td style="color: #e2e8f0; text-align: center;">${roleDisplay}</td>
+            <td style="color: #10b981; text-align: center;">${daysWorkedQtr} / ${daysWorkedAnnual}</td>
+            <td style="color: #ef4444; text-align: center;">${daysOffQtr} / ${daysOffAnnual}</td>
+            <td style="color: #27ae60; text-align: center;">${incentiveQtr} / ${incentiveAnnual}</td>
         `;
         
         tbody.appendChild(tr);
