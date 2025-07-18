@@ -941,11 +941,22 @@ function handleBlockAction(action) {
                 console.log('BEFORE PASTE - Copied block start:', copiedBlock.start);
                 console.log('BEFORE PASTE - All pilot blocks:', JSON.stringify(pilot.blocks));
                 
-                pilot.blocks[blockIndex] = {
+                // Create a completely new block object to avoid any reference issues
+                const newBlockData = {
                     start: currentStart,
                     length: currentLength,
                     role: copiedBlock.role
                 };
+                
+                // Store the original block lengths for all pilots to compare later
+                const originalBlockLengths = {};
+                pilots.forEach(p => {
+                    originalBlockLengths[p.name] = p.blocks.map(b => ({start: b.start, length: b.length, role: b.role}));
+                });
+                
+                // Replace the block
+                pilot.blocks[blockIndex] = newBlockData;
+                
                 console.log('SUCCESS: Pasted block to', pilotName, 'at index', blockIndex);
                 console.log('Old block:', oldBlock);
                 console.log('New block:', JSON.stringify(pilot.blocks[blockIndex]));
@@ -977,6 +988,28 @@ function handleBlockAction(action) {
                         console.log('AFTER RENDER - Source block data:', JSON.stringify(sourcePilot.blocks[copiedBlock.sourceBlockIndex]));
                     }
                 }
+                
+                // Check if ANY blocks changed unexpectedly
+                console.log('DEBUGGING: Checking for unexpected block changes...');
+                pilots.forEach(p => {
+                    const originalBlocks = originalBlockLengths[p.name] || [];
+                    const currentBlocks = p.blocks;
+                    console.log(`Pilot ${p.name} - Original: ${originalBlocks.map(b => `${b.role}:${b.length}d`).join(', ')}`);
+                    console.log(`Pilot ${p.name} - Current: ${currentBlocks.map(b => `${b.role}:${b.length}d`).join(', ')}`);
+                    
+                    // Check if blocks were unexpectedly modified
+                    if (originalBlocks.length === currentBlocks.length) {
+                        for (let i = 0; i < originalBlocks.length; i++) {
+                            if (p.name === pilotName && i === blockIndex) {
+                                // Skip the target block since we intentionally changed it
+                                continue;
+                            }
+                            if (originalBlocks[i].length !== currentBlocks[i].length) {
+                                console.error(`UNEXPECTED CHANGE: ${p.name} block ${i} changed from ${originalBlocks[i].length} to ${currentBlocks[i].length} days`);
+                            }
+                        }
+                    }
+                });
             } else {
                 console.log('ERROR: No copied block to paste');
             }
