@@ -326,6 +326,7 @@ function renderSchedule() {
         tdName.style.minWidth = '120px';
         tdName.style.maxWidth = '120px';
         tdName.style.cursor = 'pointer';
+        tdName.style.position = 'relative'; // Allow for drop zone highlighting
         
         // Add right-click context menu for pilot name
         tdName.addEventListener('contextmenu', function(e) {
@@ -341,6 +342,7 @@ function renderSchedule() {
             tdRow.style.width = `${pxPerDay}px`;
             tdRow.style.minWidth = `${pxPerDay}px`;
             tdRow.style.maxWidth = `${pxPerDay}px`;
+            tdRow.style.position = 'relative'; // Allow for absolute positioning of bars
             
             // Add data attributes for creating new blocks
             tdRow.dataset.pilot = pilot.name;
@@ -418,6 +420,10 @@ function renderSchedule() {
             // Add to the first schedule cell (day 0)
             const tdRow = tr.children[1];
             tdRow.appendChild(bar);
+            
+            // Make the bar draggable across pilot rows
+            bar.style.position = 'absolute';
+            bar.style.zIndex = '10';
         });
         
         tbody.appendChild(tr);
@@ -498,6 +504,36 @@ document.addEventListener('DOMContentLoaded', function() {
     function handleEnd() {
         if (isDragging && activeBar) {
             activeBar.classList.remove('dragging');
+            
+            // Check if we're dropping on a different pilot's row
+            const barRect = activeBar.getBoundingClientRect();
+            const barCenterY = barRect.top + barRect.height / 2;
+            
+            // Find which pilot row we're over
+            const allRows = document.querySelectorAll('#scheduleTableBody tr');
+            let targetPilotRow = null;
+            let targetPilotName = null;
+            
+            allRows.forEach(row => {
+                const rowRect = row.getBoundingClientRect();
+                if (barCenterY >= rowRect.top && barCenterY <= rowRect.bottom) {
+                    targetPilotRow = row;
+                    targetPilotName = row.querySelector('td:first-child').textContent;
+                }
+            });
+            
+            const currentPilotName = activeBar.dataset.pilot;
+            
+            // If we're dropping on a different pilot's row, move the block
+            if (targetPilotName && targetPilotName !== currentPilotName) {
+                console.log('=== CROSS-PILOT DRAG DETECTED ===');
+                console.log('Moving block from', currentPilotName, 'to', targetPilotName);
+                
+                moveBetweenPilots(currentPilotName, targetPilotName, activeBar);
+            } else {
+                // Same pilot, just update position within the row
+                updateBlockPosition(activeBar);
+            }
         }
         isDragging = false;
         isResizing = false;
@@ -934,6 +970,62 @@ function handleEmptyCellAction(action, role) {
     
     contextMenuTarget = null;
     console.log('=== handleEmptyCellAction END ===');
+}
+
+function updateBlockPosition(bar) {
+    const pilotName = bar.dataset.pilot;
+    const blockIndex = parseInt(bar.dataset.blockIndex);
+    const pilot = pilots.find(p => p.name === pilotName);
+    
+    if (pilot && pilot.blocks && pilot.blocks[blockIndex]) {
+        const currentLeft = parseInt(bar.style.left);
+        const newStartDay = Math.round(currentLeft / pxPerDay);
+        
+        console.log('Updating block position for', pilotName, 'from day', pilot.blocks[blockIndex].start, 'to day', newStartDay);
+        
+        pilot.blocks[blockIndex].start = newStartDay;
+        
+        // Snap to grid visually
+        bar.style.left = `${newStartDay * pxPerDay}px`;
+        updateTooltip(bar);
+    }
+}
+
+function moveBetweenPilots(sourcePilotName, targetPilotName, bar) {
+    const sourcePilot = pilots.find(p => p.name === sourcePilotName);
+    const targetPilot = pilots.find(p => p.name === targetPilotName);
+    const blockIndex = parseInt(bar.dataset.blockIndex);
+    
+    if (!sourcePilot || !targetPilot || !sourcePilot.blocks || !sourcePilot.blocks[blockIndex]) {
+        console.log('ERROR: Could not find source or target pilot for cross-pilot move');
+        return;
+    }
+    
+    // Get the block data
+    const blockToMove = sourcePilot.blocks[blockIndex];
+    
+    // Calculate new position based on bar's current position
+    const currentLeft = parseInt(bar.style.left);
+    const newStartDay = Math.round(currentLeft / pxPerDay);
+    
+    // Create new block for target pilot
+    const newBlock = {
+        start: newStartDay,
+        length: blockToMove.length,
+        role: blockToMove.role
+    };
+    
+    // Add to target pilot
+    targetPilot.blocks.push(newBlock);
+    
+    // Remove from source pilot
+    sourcePilot.blocks.splice(blockIndex, 1);
+    
+    console.log('SUCCESS: Moved block from', sourcePilotName, 'to', targetPilotName);
+    console.log('Block data:', newBlock);
+    
+    // Re-render the schedule to update all block indices and positions
+    renderSchedule();
 }
 
 // Show row context menu for copy/paste operations
