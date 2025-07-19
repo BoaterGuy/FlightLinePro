@@ -143,7 +143,7 @@ function renderSchedule() {
     // Date headers with proper formatting
     for (let i = 0; i < visibleDays; i++) {
         const date = new Date();
-        date.setDate(date.getDate() + i);
+        date.setDate(date.getDate() + i + currentOffset);
         const dayNum = date.getDate();
         const weekday = date.toLocaleDateString('en-US', {weekday: 'narrow'});
         
@@ -161,7 +161,7 @@ function renderSchedule() {
         // Add month boundary indication
         if (i > 0) {
             const prevDate = new Date();
-            prevDate.setDate(prevDate.getDate() + i - 1);
+            prevDate.setDate(prevDate.getDate() + i - 1 + currentOffset);
             if (date.getMonth() !== prevDate.getMonth()) {
                 th.style.borderLeft = '4px solid rgba(59, 130, 246, 0.8)';
                 th.style.paddingLeft = '6px';
@@ -334,10 +334,13 @@ function addMonthHeaders() {
     monthRow.className = 'month-header-row';
     monthRow.style.cssText = `
         display: flex;
-        margin-bottom: 5px;
+        margin-bottom: 0;
         padding-left: 120px;
         gap: 0;
         align-items: stretch;
+        position: sticky;
+        left: 0;
+        z-index: 20;
     `;
     
     // Color variations for different months
@@ -360,7 +363,7 @@ function addMonthHeaders() {
     // First pass: identify all month segments
     for (let i = 0; i < visibleDays; i++) {
         const date = new Date(today);
-        date.setDate(date.getDate() + i);
+        date.setDate(date.getDate() + i + currentOffset);
         const month = date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
         
         if (month !== currentMonth) {
@@ -455,9 +458,9 @@ function addMonthSeparators() {
     // Find month boundaries and add separators
     for (let i = 1; i < visibleDays; i++) {
         const prevDate = new Date(today);
-        prevDate.setDate(prevDate.getDate() + i - 1);
+        prevDate.setDate(prevDate.getDate() + i - 1 + currentOffset);
         const currDate = new Date(today);
-        currDate.setDate(currDate.getDate() + i);
+        currDate.setDate(currDate.getDate() + i + currentOffset);
         
         const prevMonth = prevDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
         const currMonth = currDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
@@ -468,7 +471,7 @@ function addMonthSeparators() {
             separator.style.cssText = `
                 position: absolute;
                 left: ${120 + i * pxPerDay - 2}px;
-                top: 60px;
+                top: 35px;
                 bottom: 0;
                 width: 3px;
                 background: linear-gradient(180deg, 
@@ -1364,6 +1367,63 @@ function hideTooltip() {
     }
 }
 
+// Zoom functionality
+let currentZoom = 100;
+
+function zoomIn() {
+    if (currentZoom < 200) {
+        currentZoom += 25;
+        applyZoom();
+    }
+}
+
+function zoomOut() {
+    if (currentZoom > 50) {
+        currentZoom -= 25;
+        applyZoom();
+    }
+}
+
+function zoomReset() {
+    currentZoom = 100;
+    applyZoom();
+}
+
+function applyZoom() {
+    const container = document.querySelector('.scroll-container');
+    if (container) {
+        container.style.transform = `scale(${currentZoom / 100})`;
+        container.style.transformOrigin = 'top left';
+    }
+    
+    // Update zoom display
+    const zoomDisplay = document.getElementById('zoom-level');
+    if (zoomDisplay) {
+        zoomDisplay.textContent = `${currentZoom}%`;
+    }
+}
+
+// Navigation functionality
+let currentOffset = 0;
+
+function goToToday() {
+    currentOffset = 0;
+    renderSchedule();
+    addMonthHeaders();
+}
+
+function goToPrevious() {
+    currentOffset -= Math.floor(visibleDays / 2);
+    renderSchedule();
+    addMonthHeaders();
+}
+
+function goToNext() {
+    currentOffset += Math.floor(visibleDays / 2);
+    renderSchedule();
+    addMonthHeaders();
+}
+
 // Initialize on DOM ready
 document.addEventListener('DOMContentLoaded', function() {
     console.log('Minimal schedule initializing...');
@@ -1383,7 +1443,25 @@ document.addEventListener('DOMContentLoaded', function() {
     if (view2monthsBtn) view2monthsBtn.addEventListener('click', () => setViewWindow(62));
     if (viewQuarterBtn) viewQuarterBtn.addEventListener('click', () => setViewWindow(92));
     
-    console.log('View buttons hooked up');
+    // Hook up zoom controls
+    const zoomInBtn = document.getElementById('zoom-in');
+    const zoomOutBtn = document.getElementById('zoom-out');
+    const zoomResetBtn = document.getElementById('zoom-reset');
+    
+    if (zoomInBtn) zoomInBtn.addEventListener('click', zoomIn);
+    if (zoomOutBtn) zoomOutBtn.addEventListener('click', zoomOut);
+    if (zoomResetBtn) zoomResetBtn.addEventListener('click', zoomReset);
+    
+    // Hook up navigation controls
+    const todayBtn = document.getElementById('go-today');
+    const prevBtn = document.getElementById('go-prev');
+    const nextBtn = document.getElementById('go-next');
+    
+    if (todayBtn) todayBtn.addEventListener('click', goToToday);
+    if (prevBtn) prevBtn.addEventListener('click', goToPrevious);
+    if (nextBtn) nextBtn.addEventListener('click', goToNext);
+    
+    console.log('All controls hooked up');
     
     // Try to load real data after a delay
     setTimeout(loadScheduleData, 1000);
