@@ -130,7 +130,15 @@ Preferred communication style: Simple, everyday language.
 - **PTO Balance Tracking**: Real vacation time tracking with available vs used calculations
 - **Database Integration**: All performance metrics calculated from actual schedule data
 
-### July 19, 2025 - True Compression Zoom & Seamless Navigation (Incomplete)
+### July 19, 2025 - View Switching Data Loss Fix & Complete System Debugging  
+- **Data Loss Protection**: Added backup/restore mechanism to prevent pilots data loss during view switches
+- **Comprehensive Debug Logging**: Enhanced all view switching functions with detailed state tracking
+- **Dynamic Compression**: Fixed 2-month view to use proper compression calculation instead of fixed 40px
+- **Automatic Recovery**: System now detects and recovers from data loss with database reload fallback
+- **Enhanced Performance Counting**: Fixed crew performance calculations to include all work types (P, S, R, T, H)
+- **Visual Column Dividers**: Added week separators and enhanced column borders for better readability
+
+### July 19, 2025 - True Compression Zoom & Seamless Navigation (Previous Issue)
 - **Smart Compression System**: View buttons now properly expand data range (31/62/92 days) and compress to fit viewport
 - **Viewport-Fitted Display**: All view modes automatically calculate compression to show entire period in one window
 - **Seamless Year Navigation**: Previous/Next buttons move by half-window for continuous data access with overlap

@@ -255,9 +255,12 @@ function renderSchedule() {
     // Clear and rebuild the entire table
     table.innerHTML = '';
 
-    // Set consistent pixel per day - don't change based on viewport
-    // This ensures consistent spacing regardless of zoom level
-    pxPerDay = 40;
+    // Use compression calculation instead of fixed 40px
+    // This ensures view window fits properly
+    if (!pxPerDay || pxPerDay < 2) {
+        pxPerDay = calculatePxPerDay();
+    }
+    console.log(`Using ${pxPerDay}px per day for ${visibleDays} days`);
 
     // Build header
     const thead = document.createElement('thead');
@@ -461,7 +464,10 @@ function calculatePxPerDay() {
 
 function setViewWindow(days) {
     console.log(`=== SETTING VIEW WINDOW TO ${days} DAYS ===`);
-    console.log(`Current pilots data:`, pilots.length, 'pilots available');
+    console.log(`Pilots before view change: ${pilots ? pilots.length : 'NONE'}`);
+    
+    // Backup current pilots data to prevent loss
+    const backupPilots = pilots ? [...pilots] : null;
     
     // Set the exact day range for this view
     visibleDays = days;
@@ -474,21 +480,31 @@ function setViewWindow(days) {
     
     // Auto-compress to fit entire period in viewport
     pxPerDay = calculatePxPerDay();
-    console.log(`View: ${currentViewMode} | Days: ${days} | Start: ${currentViewStart} | Compression: ${pxPerDay}px/day | Total width: ${days * pxPerDay}px`);
+    console.log(`View: ${currentViewMode} | Days: ${days} | Start: ${currentViewStart} | Compression: ${pxPerDay}px/day`);
     
-    // Verify pilots data is still available before rendering
+    // Ensure pilots data hasn't been lost
     if (!pilots || pilots.length === 0) {
-        console.error('CRITICAL: Pilots data lost during view switch! Reloading...');
-        loadScheduleData().then(() => {
-            renderSchedule(); 
-            addMonthHeaders(); 
-            addMonthSeparators(); 
-            updateViewButtons();
-            updateZoomDisplay();
-        });
-        return;
+        console.warn('Pilots data lost during view change, restoring from backup');
+        if (backupPilots && backupPilots.length > 0) {
+            pilots = backupPilots;
+            console.log('Restored pilots from backup:', pilots.length);
+        } else {
+            console.error('No backup available, reloading from database');
+            loadScheduleData().then(() => {
+                if (pilots && pilots.length > 0) {
+                    renderSchedule(); 
+                    addMonthHeaders(); 
+                    addMonthSeparators(); 
+                    updateViewButtons();
+                    updateZoomDisplay();
+                }
+            });
+            return;
+        }
     }
     
+    // Proceed with rendering
+    console.log(`Rendering with ${pilots.length} pilots`);
     renderSchedule(); 
     addMonthHeaders(); 
     addMonthSeparators(); 
@@ -1901,9 +1917,12 @@ document.addEventListener('DOMContentLoaded', async function() {
         console.log('1 Month view: 31 days auto-compressed');
     });
     if (view2monthsBtn) view2monthsBtn.addEventListener('click', () => {
+        console.log('=== 2 MONTH VIEW BUTTON CLICKED ===');
+        console.log('Current pilots before view change:', pilots ? pilots.length : 'NONE');
         zoomLevel = 1.0; // Reset zoom when changing view  
         setViewWindow(62);  // Show exactly 62 days compressed to fit viewport
         console.log('2 Months view: 62 days auto-compressed');
+        console.log('Pilots after setViewWindow:', pilots ? pilots.length : 'NONE');
     });
     if (viewQuarterBtn) viewQuarterBtn.addEventListener('click', () => {
         zoomLevel = 1.0; // Reset zoom when changing view
