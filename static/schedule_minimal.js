@@ -536,7 +536,7 @@ async function refreshScheduleFromDatabase() {
             renderSchedule();
             addMonthHeaders();
             addMonthSeparators();
-            updateCrewCountRow();
+            updateCrewCounts();
             displayPilotPerformance();
             
         }
@@ -563,7 +563,7 @@ function loadScheduleData() {
                 console.log('Converted pilots:', pilots);
                 pilotsData = data; // Store original data for performance calculations
                 renderSchedule();
-                updateCrewCountRow();
+                updateCrewCounts();
                 displayPilotPerformance();
             }
         })
@@ -2144,14 +2144,22 @@ function calculatePTOStats(pilot) {
     };
 }
 
+// Update crew counts and highlighting
+function updateCrewCounts() {
+    const scheduleTable = document.getElementById('scheduleTable');
+    if (scheduleTable) {
+        addCrewCountRow(scheduleTable);
+        highlightOverlaps();
+    }
+}
+
 // Add crew count row with simplified visual system
 function addCrewCountRow(table) {
     const tbody = table.querySelector('tbody');
     if (!tbody) return;
     
-    // Get aircraft count from configuration
-    const aircraftCountInput = document.getElementById('aircraftCount');
-    const aircraftCount = aircraftCountInput ? parseInt(aircraftCountInput.value) : 1;
+    // Fixed aircraft count
+    const aircraftCount = 2;
     
     // Calculate required crew per day
     const requiredPilots = aircraftCount * 2; // 2 pilots per aircraft
@@ -2258,9 +2266,8 @@ function applyOverlapHashPatterns(overlapDays) {
         existingMarkers.forEach(marker => marker.remove());
     });
     
-    // Get aircraft count for calculations
-    const aircraftCountInput = document.getElementById('aircraftCount');
-    const aircraftCount = aircraftCountInput ? parseInt(aircraftCountInput.value) : 1;
+    // Fixed aircraft count
+    const aircraftCount = 2;
     const maxPilotsPerAircraft = 2;
     const maxCabinServersPerAircraft = 1;
     
