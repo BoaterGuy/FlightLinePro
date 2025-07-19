@@ -2063,15 +2063,29 @@ function highlightToday() {
 
 // Crew Performance Functions
 function populateCrewPerformanceTable() {
+    console.log('=== CREW PERFORMANCE TABLE DEBUG ===');
     const tbody = document.getElementById('crewPerformanceTable');
-    if (!tbody) return;
+    if (!tbody) {
+        console.error('crewPerformanceTable tbody not found!');
+        return;
+    }
+    
+    console.log('Current pilots data:', pilots);
+    console.log('Number of pilots:', pilots ? pilots.length : 0);
     
     tbody.innerHTML = '';
     
-    pilots.forEach(pilot => {
+    if (!pilots || pilots.length === 0) {
+        console.error('No pilots data available for performance table');
+        return;
+    }
+    
+    pilots.forEach((pilot, index) => {
+        console.log(`Processing pilot ${index + 1}:`, pilot);
         const row = document.createElement('tr');
         
         const stats = calculatePilotStats(pilot);
+        console.log(`Stats for ${pilot.name}:`, stats);
         
         row.innerHTML = `
             <td style="text-align: center; color: #e2e8f0;">${pilot.name}</td>
@@ -2083,6 +2097,8 @@ function populateCrewPerformanceTable() {
         
         tbody.appendChild(row);
     });
+    
+    console.log('Performance table populated with', pilots.length, 'rows');
 }
 
 function populatePTOBalanceTable() {
@@ -2713,6 +2729,13 @@ function displayPilotPerformance() {
     }
     
     console.log('Using current pilots data for performance:', currentPilotsData);
+    console.log('Global pilots variable before performance update:', pilots);
+    
+    // Make sure global pilots variable is updated
+    if (currentPilotsData && currentPilotsData.length > 0) {
+        pilots = currentPilotsData;
+        console.log('Updated global pilots variable:', pilots);
+    }
     
     populateCrewPerformanceTable();
     populatePTOBalanceTable();
