@@ -2075,7 +2075,7 @@ function populateCrewPerformanceTable() {
         
         row.innerHTML = `
             <td style="text-align: center; color: #e2e8f0;">${pilot.name}</td>
-            <td style="text-align: center; color: #06b6d4; font-weight: bold;">${pilot.crew_role || pilot.role}</td>
+            <td style="text-align: center; color: #06b6d4; font-weight: bold;">${pilot.crew_role || pilot.role || 'Pilot'}</td>
             <td style="text-align: center; color: #10b981;">${stats.workedDaysQtr} / ${stats.workedDaysYear}</td>
             <td style="text-align: center; color: #f59e0b;">${stats.offDaysQtr} / ${stats.offDaysYear}</td>
             <td style="text-align: center; color: #8b5cf6;">${stats.incentiveDaysQtr} / ${stats.incentiveDaysYear}</td>
@@ -2138,11 +2138,11 @@ function calculatePilotStats(pilot) {
             const blockEndFromToday = block.start + block.length - 1;
             
             for (let dayIndex = blockStartFromToday; dayIndex <= blockEndFromToday; dayIndex++) {
-                // Only count past and present days (dayIndex <= 0, where 0 is today)
-                if (dayIndex <= 0) {
-                    const scheduleDate = new Date(today);
-                    scheduleDate.setDate(scheduleDate.getDate() + dayIndex);
-                    
+                const scheduleDate = new Date(today);
+                scheduleDate.setDate(scheduleDate.getDate() + dayIndex);
+                
+                // Only count past and present days (not future)
+                if (scheduleDate <= today) {
                     // Count for annual (year to date)
                     if (scheduleDate >= yearStartDate) {
                         if (block.role === 'P' || block.role === 'S' || block.role === 'H') {
@@ -2174,11 +2174,11 @@ function calculatePilotStats(pilot) {
         pilot.schedule.forEach((duty, dayIndex) => {
             if (!duty) return;
             
-            // Only count past and present days (dayIndex <= 0, where 0 is today)
-            if (dayIndex <= 0) {
-                const scheduleDate = new Date(today);
-                scheduleDate.setDate(scheduleDate.getDate() + dayIndex);
-                
+            const scheduleDate = new Date(today);
+            scheduleDate.setDate(scheduleDate.getDate() + dayIndex);
+            
+            // Only count past and present days (not future)
+            if (scheduleDate <= today) {
                 // Count for annual (year to date)
                 if (scheduleDate >= yearStartDate) {
                     if (duty === 'P' || duty === 'S' || duty === 'H') {
