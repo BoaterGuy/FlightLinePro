@@ -357,8 +357,11 @@ function renderSchedule() {
                 const bar = document.createElement('div');
                 bar.className = 'schedule-bar';
                 bar.textContent = block.role;
-                bar.dataset.pilot = pilot.id;
+                bar.dataset.pilot = pilots.indexOf(pilot);
+                bar.dataset.block = pilot.blocks.indexOf(block);
                 bar.dataset.role = block.role;
+                bar.dataset.startDay = block.start;
+                bar.dataset.length = block.length;
                 
                 // Position block within visible view window
                 const startX = visibleStart * pxPerDay;
@@ -2058,30 +2061,41 @@ function calculatePTOStats(pilot) {
     };
 }
 
-// Add crew count row at bottom of schedule with heatmap + icons
+// Add crew count row with simplified visual system
 function addCrewCountRow(table) {
     const tbody = table.querySelector('tbody');
     if (!tbody) return;
     
     // Get aircraft count from configuration
     const aircraftCountInput = document.getElementById('aircraftCount');
-    const aircraftCount = aircraftCountInput ? parseInt(aircraftCountInput.value) : 2;
+    const aircraftCount = aircraftCountInput ? parseInt(aircraftCountInput.value) : 1;
     
     // Calculate required crew per day
     const requiredPilots = aircraftCount * 2; // 2 pilots per aircraft
     const requiredCabinServers = aircraftCount * 1; // 1 cabin server per aircraft
     
-    // Create crew count row
+    // Analyze overlaps and apply hash patterns to schedule bars
+    const overlapDays = detectOverlapDays();
+    applyOverlapHashPatterns(overlapDays);
+    
+    // Check if we need to show crew count row (only for shortages)
+    const needsCountRow = checkForShortages(requiredPilots, requiredCabinServers);
+    
+    if (!needsCountRow) {
+        return; // Hide row when fully staffed
+    }
+    
+    // Create crew count row for shortages only
     const countRow = document.createElement('tr');
     countRow.style.cssText = `
         background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
-        border-top: 2px solid rgba(59, 130, 246, 0.3);
+        border-top: 2px solid rgba(239, 68, 68, 0.3);
         font-weight: bold;
     `;
     
     // Label cell
     const labelCell = document.createElement('td');
-    labelCell.textContent = 'Crew Count';
+    labelCell.textContent = 'Crew Shortage';
     labelCell.style.cssText = `
         width: 120px;
         position: sticky;
@@ -2089,64 +2103,116 @@ function addCrewCountRow(table) {
         background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
         font-weight: bold;
         z-index: 10;
-        border-right: 2px solid rgba(59, 130, 246, 0.3);
-        color: #fbbf24;
+        border-right: 2px solid rgba(239, 68, 68, 0.3);
+        color: #ef4444;
         padding: 8px 12px;
         box-shadow: 2px 0 8px rgba(0, 0, 0, 0.3);
         text-align: center;
     `;
     countRow.appendChild(labelCell);
     
-    // Analyze overlaps across all days first
-    const overlapDays = detectOverlapDays();
-    
-    // Count cells for each visible day
+    // Count cells - only show shortages
     for (let dayIndex = 0; dayIndex < visibleDays; dayIndex++) {
         const actualDayIndex = currentViewStart + dayIndex;
         const countCell = document.createElement('td');
         
-        // Count active crew for this day
         const crewCount = getCrewCountForDay(actualDayIndex);
         const pilotCount = crewCount.pilots;
         const cabinServerCount = crewCount.cabinServers;
         
-        // Determine status
-        const status = determineCrewStatus(
-            pilotCount, cabinServerCount, 
-            requiredPilots, requiredCabinServers, 
-            overlapDays.has(actualDayIndex)
-        );
+        const hasShortage = pilotCount < requiredPilots || cabinServerCount < requiredCabinServers;
         
-        // Create visual display
-        const { icon, color, bgColor, displayText } = getCrewStatusVisuals(
-            status, pilotCount, cabinServerCount, requiredPilots, requiredCabinServers
-        );
-        
-        countCell.innerHTML = `
-            <div style="display: flex; align-items: center; justify-content: center; gap: 2px; font-size: 0.8em;">
-                <span style="font-size: 0.9em;">${icon}</span>
-                <span style="color: ${color}; font-weight: bold;">${displayText}</span>
-            </div>
-        `;
-        
-        countCell.style.cssText = `
-            text-align: center;
-            padding: 6px 2px;
-            background: ${bgColor};
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            width: ${pxPerDay}px;
-            min-width: ${pxPerDay}px;
-            max-width: ${pxPerDay}px;
-            position: relative;
-        `;
-        
-        // Add tooltip for detailed info
-        countCell.title = getCrewTooltip(status, pilotCount, cabinServerCount, requiredPilots, requiredCabinServers);
+        if (hasShortage) {
+            countCell.textContent = `${pilotCount}/${cabinServerCount}`;
+            countCell.style.cssText = `
+                text-align: center;
+                padding: 6px 2px;
+                background: rgba(239, 68, 68, 0.2);
+                border: 1px solid rgba(239, 68, 68, 0.3);
+                color: #ef4444;
+                font-weight: bold;
+                font-size: 0.85em;
+                width: ${pxPerDay}px;
+                min-width: ${pxPerDay}px;
+                max-width: ${pxPerDay}px;
+            `;
+            countCell.title = `SHORTAGE: Need ${requiredPilots} pilots and ${requiredCabinServers} cabin servers`;
+        } else {
+            countCell.style.cssText = `
+                width: ${pxPerDay}px;
+                min-width: ${pxPerDay}px;
+                max-width: ${pxPerDay}px;
+                border: 1px solid rgba(255, 255, 255, 0.1);
+            `;
+        }
         
         countRow.appendChild(countCell);
     }
     
     tbody.appendChild(countRow);
+}
+
+// Check if any days have crew shortages
+function checkForShortages(requiredPilots, requiredCabinServers) {
+    for (let dayIndex = 0; dayIndex < visibleDays; dayIndex++) {
+        const actualDayIndex = currentViewStart + dayIndex;
+        const crewCount = getCrewCountForDay(actualDayIndex);
+        
+        if (crewCount.pilots < requiredPilots || crewCount.cabinServers < requiredCabinServers) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Apply hash/stripe pattern to overlapping schedule bars
+function applyOverlapHashPatterns(overlapDays) {
+    // Clear any existing hash patterns first
+    const allBars = document.querySelectorAll('.schedule-bar');
+    allBars.forEach(bar => {
+        bar.style.backgroundImage = '';
+        bar.classList.remove('overlap-hashed');
+    });
+    
+    // Apply hash pattern to bars that overlap on specific days
+    pilots.forEach((pilot, pilotIndex) => {
+        if (!pilot.blocks) return;
+        
+        pilot.blocks.forEach((block, blockIndex) => {
+            const blockStart = block.start;
+            const blockEnd = block.start + block.length;
+            
+            // Check if this block has any overlap days
+            let hasOverlap = false;
+            for (let day = blockStart; day < blockEnd; day++) {
+                if (overlapDays.has(day)) {
+                    hasOverlap = true;
+                    break;
+                }
+            }
+            
+            if (hasOverlap) {
+                // Find the DOM element for this block
+                const barSelector = `[data-pilot="${pilotIndex}"][data-block="${blockIndex}"]`;
+                const barElement = document.querySelector(barSelector);
+                
+                if (barElement) {
+                    // Apply diagonal stripe pattern
+                    barElement.style.backgroundImage = `
+                        repeating-linear-gradient(
+                            45deg,
+                            transparent,
+                            transparent 2px,
+                            rgba(255, 255, 255, 0.2) 2px,
+                            rgba(255, 255, 255, 0.2) 4px
+                        )
+                    `;
+                    barElement.classList.add('overlap-hashed');
+                    barElement.title = (barElement.title || '') + ' [OVERLAP]';
+                }
+            }
+        });
+    });
 }
 
 // Get crew count for specific day
