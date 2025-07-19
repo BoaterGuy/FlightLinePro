@@ -223,6 +223,9 @@ function renderSchedule() {
             });
         }
         
+        // Add empty cell context menu for creating new blocks
+        addEmptyCellContextMenu(scheduleCell, pilot.id);
+        
         row.appendChild(scheduleCell);
         tbody.appendChild(row);
     });
@@ -439,16 +442,21 @@ function addDragFunctionality(bar, pilotId, block) {
             const currentWidth = parseInt(bar.style.width) || pxPerDay;
             const currentLeft = parseInt(bar.style.left) || 0;
             
-            if (resizeHandle === rightHandle) {
-                const snappedWidth = Math.round((currentWidth + deltaX) / pxPerDay) * pxPerDay;
-                const newWidth = Math.max(pxPerDay, snappedWidth);
+            // Only resize if moved at least half a day width to reduce sensitivity
+            const threshold = pxPerDay / 2;
+            
+            if (resizeHandle === rightHandle && Math.abs(deltaX) > threshold) {
+                const daysDelta = Math.round(deltaX / pxPerDay);
+                const newWidth = Math.max(pxPerDay, currentWidth + (daysDelta * pxPerDay));
                 bar.style.width = `${newWidth}px`;
-            } else if (resizeHandle === leftHandle) {
-                const snappedDelta = Math.round(deltaX / pxPerDay) * pxPerDay;
-                const newLeft = Math.max(0, currentLeft + snappedDelta);
-                const newWidth = Math.max(pxPerDay, currentWidth - snappedDelta);
+                startX = e.clientX; // Reset start position
+            } else if (resizeHandle === leftHandle && Math.abs(deltaX) > threshold) {
+                const daysDelta = Math.round(deltaX / pxPerDay);
+                const newLeft = Math.max(0, currentLeft + (daysDelta * pxPerDay));
+                const newWidth = Math.max(pxPerDay, currentWidth - (daysDelta * pxPerDay));
                 bar.style.left = `${newLeft}px`;
                 bar.style.width = `${newWidth}px`;
+                startX = e.clientX; // Reset start position
             }
         }
     }
@@ -570,6 +578,63 @@ function showContextMenu(x, y, bar, pilotId, block) {
     `;
     menu.appendChild(separator);
     
+    // Copy block option
+    const copyItem = document.createElement('div');
+    copyItem.textContent = 'Copy Block';
+    copyItem.style.cssText = `
+        padding: 8px 16px;
+        cursor: pointer;
+        color: #10b981;
+        transition: background-color 0.2s;
+    `;
+    
+    copyItem.addEventListener('mouseenter', () => {
+        copyItem.style.background = 'rgba(16, 185, 129, 0.2)';
+    });
+    
+    copyItem.addEventListener('mouseleave', () => {
+        copyItem.style.background = 'transparent';
+    });
+    
+    copyItem.addEventListener('click', () => {
+        copyBlock(block);
+        menu.remove();
+    });
+    
+    menu.appendChild(copyItem);
+    
+    // Paste block option (if clipboard has data)
+    if (window.clipboardBlock) {
+        const pasteItem = document.createElement('div');
+        pasteItem.textContent = 'Paste Block Here';
+        pasteItem.style.cssText = `
+            padding: 8px 16px;
+            cursor: pointer;
+            color: #8b5cf6;
+            transition: background-color 0.2s;
+        `;
+        
+        pasteItem.addEventListener('mouseenter', () => {
+            pasteItem.style.background = 'rgba(139, 92, 246, 0.2)';
+        });
+        
+        pasteItem.addEventListener('mouseleave', () => {
+            pasteItem.style.background = 'transparent';
+        });
+        
+        pasteItem.addEventListener('click', () => {
+            pasteBlock(bar, pilotId, block);
+            menu.remove();
+        });
+        
+        menu.appendChild(pasteItem);
+    }
+    
+    // Add another separator
+    const separator2 = document.createElement('div');
+    separator2.style.cssText = separator.style.cssText;
+    menu.appendChild(separator2);
+    
     // Delete option
     const deleteItem = document.createElement('div');
     deleteItem.textContent = 'Delete Block';
@@ -629,6 +694,242 @@ function deleteBlock(bar, pilotId, block) {
             pilot.blocks.splice(index, 1);
             bar.remove();
             console.log(`Deleted block for ${pilotId}`);
+        }
+    }
+}
+
+// Copy/Paste functionality
+function copyBlock(block) {
+    window.clipboardBlock = {
+        role: block.role,
+        length: block.length
+    };
+    console.log(`Copied block: ${block.role} (${block.length} days)`);
+    
+    // Show visual feedback
+    showNotification('Block copied to clipboard');
+}
+
+function pasteBlock(targetBar, pilotId, targetBlock) {
+    if (window.clipboardBlock) {
+        // Update the target block with clipboard data
+        targetBlock.role = window.clipboardBlock.role;
+        targetBlock.length = window.clipboardBlock.length;
+        
+        // Update the visual bar
+        targetBar.textContent = targetBlock.role;
+        targetBar.dataset.role = targetBlock.role;
+        targetBar.style.width = `${targetBlock.length * pxPerDay}px`;
+        
+        // Update styling
+        const newStyles = getBarStyles(targetBlock.role);
+        applyStyles(targetBar, newStyles);
+        
+        console.log(`Pasted block: ${targetBlock.role} (${targetBlock.length} days) to ${pilotId}`);
+        showNotification('Block pasted successfully');
+    }
+}
+
+// Show notification function
+function showNotification(message) {
+    const notification = document.createElement('div');
+    notification.textContent = message;
+    notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: rgba(16, 185, 129, 0.9);
+        color: white;
+        padding: 12px 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        z-index: 2000;
+        font-weight: bold;
+        backdrop-filter: blur(10px);
+    `;
+    
+    document.body.appendChild(notification);
+    
+    // Auto remove after 2 seconds
+    setTimeout(() => {
+        notification.style.opacity = '0';
+        notification.style.transform = 'translateX(100%)';
+        notification.style.transition = 'all 0.3s ease';
+        setTimeout(() => notification.remove(), 300);
+    }, 2000);
+}
+
+// Add right-click to empty cells for creating new blocks
+function addEmptyCellContextMenu(scheduleCell, pilotId) {
+    scheduleCell.addEventListener('contextmenu', function(e) {
+        // Only show menu if clicking on empty space (not on a bar)
+        if (e.target === scheduleCell) {
+            e.preventDefault();
+            showEmptyCellContextMenu(e.clientX, e.clientY, scheduleCell, pilotId, e.offsetX);
+        }
+    });
+}
+
+function showEmptyCellContextMenu(x, y, scheduleCell, pilotId, offsetX) {
+    // Remove existing menu
+    const existingMenu = document.querySelector('.context-menu-active');
+    if (existingMenu) existingMenu.remove();
+    
+    const menu = document.createElement('div');
+    menu.className = 'context-menu-active';
+    menu.style.cssText = `
+        position: fixed;
+        top: ${y}px;
+        left: ${x}px;
+        background: rgba(30, 41, 59, 0.95);
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        border-radius: 8px;
+        padding: 8px 0;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        backdrop-filter: blur(10px);
+        z-index: 1000;
+        font-size: 0.9rem;
+        min-width: 150px;
+    `;
+    
+    // Create new block options
+    const roles = [
+        { code: 'P', name: 'Create PIC Block', color: '#1e3a8a' },
+        { code: 'S', name: 'Create SIC Block', color: '#4682b4' },
+        { code: 'H', name: 'Create CS Block', color: '#f39c12' },
+        { code: 'X', name: 'Create Off Block', color: '#95a5a6' },
+        { code: 'V', name: 'Create Vacation', color: '#f1c40f' }
+    ];
+    
+    roles.forEach(role => {
+        const item = document.createElement('div');
+        item.style.cssText = `
+            padding: 8px 16px;
+            cursor: pointer;
+            color: white;
+            transition: background-color 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        `;
+        
+        const colorDot = document.createElement('div');
+        colorDot.style.cssText = `
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: ${role.color};
+        `;
+        
+        item.appendChild(colorDot);
+        item.appendChild(document.createTextNode(role.name));
+        
+        item.addEventListener('mouseenter', () => {
+            item.style.background = 'rgba(59, 130, 246, 0.3)';
+        });
+        
+        item.addEventListener('mouseleave', () => {
+            item.style.background = 'transparent';
+        });
+        
+        item.addEventListener('click', () => {
+            createNewBlock(scheduleCell, pilotId, offsetX, role.code);
+            menu.remove();
+        });
+        
+        menu.appendChild(item);
+    });
+    
+    // Paste option if clipboard has data
+    if (window.clipboardBlock) {
+        const separator = document.createElement('div');
+        separator.style.cssText = `
+            height: 1px;
+            background: rgba(148, 163, 184, 0.3);
+            margin: 4px 0;
+        `;
+        menu.appendChild(separator);
+        
+        const pasteItem = document.createElement('div');
+        pasteItem.textContent = 'Paste Block Here';
+        pasteItem.style.cssText = `
+            padding: 8px 16px;
+            cursor: pointer;
+            color: #8b5cf6;
+            transition: background-color 0.2s;
+        `;
+        
+        pasteItem.addEventListener('mouseenter', () => {
+            pasteItem.style.background = 'rgba(139, 92, 246, 0.2)';
+        });
+        
+        pasteItem.addEventListener('mouseleave', () => {
+            pasteItem.style.background = 'transparent';
+        });
+        
+        pasteItem.addEventListener('click', () => {
+            createNewBlockFromClipboard(scheduleCell, pilotId, offsetX);
+            menu.remove();
+        });
+        
+        menu.appendChild(pasteItem);
+    }
+    
+    document.body.appendChild(menu);
+    
+    // Close menu on outside click
+    setTimeout(() => {
+        document.addEventListener('click', function closeMenu(e) {
+            if (!menu.contains(e.target)) {
+                menu.remove();
+                document.removeEventListener('click', closeMenu);
+            }
+        });
+    }, 100);
+}
+
+function createNewBlock(scheduleCell, pilotId, offsetX, role) {
+    const dayIndex = Math.floor(offsetX / pxPerDay);
+    const pilot = pilots.find(p => p.id === pilotId);
+    
+    if (pilot) {
+        const newBlock = {
+            start: dayIndex,
+            length: 1,
+            role: role
+        };
+        
+        pilot.blocks.push(newBlock);
+        
+        // Re-render the schedule to show the new block
+        renderSchedule();
+        addMonthHeaders();
+        
+        console.log(`Created new ${role} block for ${pilotId} at day ${dayIndex}`);
+        showNotification(`Created new ${role} block`);
+    }
+}
+
+function createNewBlockFromClipboard(scheduleCell, pilotId, offsetX) {
+    if (window.clipboardBlock) {
+        const dayIndex = Math.floor(offsetX / pxPerDay);
+        const pilot = pilots.find(p => p.id === pilotId);
+        
+        if (pilot) {
+            const newBlock = {
+                start: dayIndex,
+                length: window.clipboardBlock.length,
+                role: window.clipboardBlock.role
+            };
+            
+            pilot.blocks.push(newBlock);
+            
+            // Re-render the schedule to show the new block
+            renderSchedule();
+            addMonthHeaders();
+            
+            console.log(`Pasted new ${newBlock.role} block for ${pilotId} at day ${dayIndex}`);
+            showNotification('Block pasted from clipboard');
         }
     }
 }
