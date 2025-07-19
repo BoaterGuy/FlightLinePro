@@ -333,17 +333,26 @@ function renderSchedule() {
         scheduleCell.style.width = `${visibleDays * pxPerDay}px`;
         scheduleCell.style.minWidth = `${visibleDays * pxPerDay}px`;
         
-        // Add blocks - render all blocks that intersect with current view window
-        if (pilot.blocks) {
+        // Add blocks - render blocks within current view window
+        if (pilot.blocks && pilot.blocks.length > 0) {
             pilot.blocks.forEach(block => {
-                // Adjust block position relative to current view start
-                const adjustedStart = block.start - currentViewStart;
-                const adjustedEnd = adjustedStart + block.length;
+                // Calculate actual position relative to current view window
+                const blockStart = block.start;
+                const blockEnd = block.start + block.length;
+                const viewStart = currentViewStart;
+                const viewEnd = currentViewStart + visibleDays;
                 
-                // Only render blocks that intersect with current visible window
-                if (adjustedEnd <= 0 || adjustedStart >= visibleDays) {
-                    return; // Skip blocks outside current view
+                // Check if block intersects with current view window
+                if (blockEnd <= viewStart || blockStart >= viewEnd) {
+                    return; // Skip blocks completely outside view window
                 }
+                
+                // Calculate visible portion of block within view window
+                const visibleStart = Math.max(0, blockStart - viewStart);
+                const visibleEnd = Math.min(visibleDays, blockEnd - viewStart);
+                const visibleLength = visibleEnd - visibleStart;
+                
+                if (visibleLength <= 0) return; // Skip if no visible portion
                 
                 const bar = document.createElement('div');
                 bar.className = 'schedule-bar';
@@ -351,10 +360,9 @@ function renderSchedule() {
                 bar.dataset.pilot = pilot.id;
                 bar.dataset.role = block.role;
                 
-                // Calculate position and size within current view window
-                const startX = Math.max(0, adjustedStart) * pxPerDay;
-                const endX = Math.min(visibleDays, adjustedEnd) * pxPerDay;
-                const width = endX - startX;
+                // Position block within visible view window
+                const startX = visibleStart * pxPerDay;
+                const width = visibleLength * pxPerDay;
                 
                 bar.style.left = `${startX}px`;
                 bar.style.width = `${width}px`;
@@ -430,7 +438,7 @@ function setViewWindow(days) {
     // Update view mode for compression calculations
     currentViewMode = days === 31 ? '1month' : days === 62 ? '2months' : 'quarter';
     
-    // Reset current view start to beginning (or keep current position)
+    // Keep current position but ensure it's valid for new view size
     currentViewStart = Math.max(0, Math.min(currentViewStart, totalDays - visibleDays));
     
     // Auto-compress to fit entire period in viewport
@@ -445,40 +453,41 @@ function setViewWindow(days) {
     updateZoomDisplay();
 }
 
-// Navigation functions for year access
-function navigateToPrevious() {
-    const moveBy = currentViewMode === 'quarter' ? 92 : 
-                   currentViewMode === '2months' ? 62 : 31;
-    
+// Navigation functions for seamless year access
+function goToPrevious() {
+    const moveBy = Math.floor(visibleDays / 2); // Move by half window for overlap
     currentViewStart = Math.max(0, currentViewStart - moveBy);
-    console.log(`Navigated to previous period, start: ${currentViewStart}`);
+    console.log(`Navigated backward: window start now ${currentViewStart}`);
     
     renderSchedule();
     addMonthHeaders();
     addMonthSeparators();
-    updateNavigationButtons();
 }
 
-function navigateToNext() {
-    const moveBy = currentViewMode === 'quarter' ? 92 : 
-                   currentViewMode === '2months' ? 62 : 31;
-    
-    const maxStart = totalDays - visibleDays;
+function goToNext() {
+    const moveBy = Math.floor(visibleDays / 2); // Move by half window for overlap
+    const maxStart = Math.max(0, totalDays - visibleDays);
     currentViewStart = Math.min(maxStart, currentViewStart + moveBy);
-    console.log(`Navigated to next period, start: ${currentViewStart}`);
+    console.log(`Navigated forward: window start now ${currentViewStart}`);
     
     renderSchedule();
     addMonthHeaders();
     addMonthSeparators();
-    updateNavigationButtons();
 }
 
-function updateNavigationButtons() {
-    const prevBtn = document.getElementById('nav-prev');
-    const nextBtn = document.getElementById('nav-next');
+function goToToday() {
+    const today = new Date();
+    const daysSinceStart = Math.floor((today - startDate) / (24 * 60 * 60 * 1000));
     
-    if (prevBtn) prevBtn.disabled = currentViewStart <= 0;
-    if (nextBtn) nextBtn.disabled = currentViewStart >= (totalDays - visibleDays);
+    // Center today in current view window
+    currentViewStart = Math.max(0, daysSinceStart - Math.floor(visibleDays / 2));
+    currentViewStart = Math.min(totalDays - visibleDays, currentViewStart);
+    
+    console.log(`Navigated to today: day ${daysSinceStart}, window start ${currentViewStart}`);
+    
+    renderSchedule();
+    addMonthHeaders();
+    addMonthSeparators();
 }
 
 function updateViewButtons() {
@@ -1701,11 +1710,11 @@ document.addEventListener('DOMContentLoaded', async function() {
     addMonthHeaders(); // Add month headers
     addMonthSeparators(); // Add month separators
     
-    // Initialize with 1 month view showing 31 days
-    setViewWindow(31);
+    // Initialize with today centered in view
+    goToToday();
     
-    // Center on today initially
-    scrollToToday();
+    // Set initial 1 month view (31 days)
+    setViewWindow(31);
     
     // No complex virtual scrolling - just smooth CSS-based scrolling
     
