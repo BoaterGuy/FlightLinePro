@@ -26,6 +26,30 @@ def calendar():
     return send_from_directory('static/calendar', 'index.html')
 
 
+@app.route('/schedule_minimal.js')
+def schedule_minimal_js():
+    """Serve the minimal schedule JavaScript file"""
+    return send_from_directory('static', 'schedule_minimal.js', mimetype='application/javascript')
+
+
+@app.route('/interactive_schedule.js')
+def interactive_schedule_js():
+    """Serve the interactive schedule JavaScript file"""
+    return send_from_directory('static', 'interactive_schedule.js', mimetype='application/javascript')
+
+
+@app.route('/style.css')
+def style_css():
+    """Serve the main stylesheet"""
+    return send_from_directory('static', 'style.css', mimetype='text/css')
+
+
+@app.route('/schedule_table.css')
+def schedule_table_css():
+    """Serve the schedule table stylesheet"""
+    return send_from_directory('static', 'schedule_table.css', mimetype='text/css')
+
+
 @app.route('/api/schedule')
 def get_schedule():
     """API endpoint to return pilot schedule data from database"""
