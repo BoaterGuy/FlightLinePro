@@ -405,6 +405,10 @@ function renderSchedule() {
     });
     
     table.appendChild(tbody);
+    
+    // Add crew count row at bottom
+    addCrewCountRow(table);
+    
     console.log('Schedule rendered successfully');
     
     // Populate performance tables after rendering schedule
@@ -2052,4 +2056,87 @@ function calculatePTOStats(pilot) {
         available: annualPTO,
         used: vacationDaysUsed
     };
+}
+
+// Add crew count row at bottom of schedule
+function addCrewCountRow(table) {
+    const tbody = table.querySelector('tbody');
+    if (!tbody) return;
+    
+    // Create crew count row
+    const countRow = document.createElement('tr');
+    countRow.style.cssText = `
+        background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+        border-top: 2px solid rgba(59, 130, 246, 0.3);
+        font-weight: bold;
+    `;
+    
+    // Label cell
+    const labelCell = document.createElement('td');
+    labelCell.textContent = 'Crew Count';
+    labelCell.style.cssText = `
+        width: 120px;
+        position: sticky;
+        left: 0;
+        background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+        font-weight: bold;
+        z-index: 10;
+        border-right: 2px solid rgba(59, 130, 246, 0.3);
+        color: #fbbf24;
+        padding: 8px 12px;
+        box-shadow: 2px 0 8px rgba(0, 0, 0, 0.3);
+        text-align: center;
+    `;
+    countRow.appendChild(labelCell);
+    
+    // Count cells for each visible day
+    for (let dayIndex = 0; dayIndex < visibleDays; dayIndex++) {
+        const actualDayIndex = currentViewStart + dayIndex;
+        const countCell = document.createElement('td');
+        
+        // Count P+S (pilots) and H (cabin server) for this day
+        let pilotCount = 0;
+        let cabinServerCount = 0;
+        
+        pilots.forEach(pilot => {
+            if (pilot.blocks) {
+                pilot.blocks.forEach(block => {
+                    const blockStart = block.start;
+                    const blockEnd = block.start + block.length;
+                    
+                    // Check if this day falls within the block
+                    if (actualDayIndex >= blockStart && actualDayIndex < blockEnd) {
+                        if (block.role === 'P' || block.role === 'S') {
+                            pilotCount++;
+                        } else if (block.role === 'H') {
+                            cabinServerCount++;
+                        }
+                    }
+                });
+            }
+        });
+        
+        // Display format: "P+S/H" (e.g., "4/2")
+        const displayText = `${pilotCount}/${cabinServerCount}`;
+        countCell.textContent = displayText;
+        
+        // Style based on crew adequacy (assuming 2 aircraft = need 4 pilots + 2 cabin servers)
+        const isAdequate = pilotCount >= 4 && cabinServerCount >= 2;
+        countCell.style.cssText = `
+            text-align: center;
+            padding: 8px 4px;
+            font-size: 0.85em;
+            font-weight: bold;
+            color: ${isAdequate ? '#10b981' : '#ef4444'};
+            background: ${isAdequate ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)'};
+            border: 1px solid ${isAdequate ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)'};
+            width: ${pxPerDay}px;
+            min-width: ${pxPerDay}px;
+            max-width: ${pxPerDay}px;
+        `;
+        
+        countRow.appendChild(countCell);
+    }
+    
+    tbody.appendChild(countRow);
 }
