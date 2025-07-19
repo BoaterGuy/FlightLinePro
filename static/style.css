@@ -827,3 +827,21 @@ strong {
     margin-bottom: 1rem;
     opacity: 0.5;
 }
+
+/* Overlap highlight for schedule cells */
+.overlap-highlight {
+    position: relative;
+}
+
+.overlap-highlight::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border: 2px solid rgba(255, 193, 7, 0.4);
+    border-radius: 4px;
+    pointer-events: none;
+    z-index: 5;
+}

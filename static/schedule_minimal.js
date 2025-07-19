@@ -370,8 +370,9 @@ function renderSchedule() {
                 bar.style.left = `${startX}px`;
                 bar.style.width = `${width}px`;
                 
-                // Apply role-based styling
-                applyStyles(bar, getBarStyles(block.role));
+                // Apply role-based styling - preserve colors at all times
+                const barStyles = getBarStyles(block.role);
+                applyStyles(bar, barStyles);
                 
                 // Add interactive features
                 bar.addEventListener('mouseenter', function(e) {
@@ -2165,53 +2166,56 @@ function checkForShortages(requiredPilots, requiredCabinServers) {
     return false;
 }
 
-// Apply hash/stripe pattern to overlapping schedule bars
+// Apply highlighting to overlapping schedule cells
 function applyOverlapHashPatterns(overlapDays) {
-    // Clear any existing hash patterns first
-    const allBars = document.querySelectorAll('.schedule-bar');
-    allBars.forEach(bar => {
-        bar.style.backgroundImage = '';
-        bar.classList.remove('overlap-hashed');
+    // Clear any existing overlap styling first
+    const allCells = document.querySelectorAll('td');
+    allCells.forEach(cell => {
+        cell.classList.remove('overlap-highlight');
+        if (cell.style.boxShadow && cell.style.boxShadow.includes('rgba(255, 193, 7')) {
+            cell.style.boxShadow = '';
+        }
     });
     
-    // Apply hash pattern to bars that overlap on specific days
-    pilots.forEach((pilot, pilotIndex) => {
-        if (!pilot.blocks) return;
+    // Apply cell highlighting to overlap days
+    overlapDays.forEach(dayIndex => {
+        // Find which column this day corresponds to in current view
+        const columnIndex = dayIndex - currentViewStart;
         
-        pilot.blocks.forEach((block, blockIndex) => {
-            const blockStart = block.start;
-            const blockEnd = block.start + block.length;
-            
-            // Check if this block has any overlap days
-            let hasOverlap = false;
-            for (let day = blockStart; day < blockEnd; day++) {
-                if (overlapDays.has(day)) {
-                    hasOverlap = true;
-                    break;
-                }
-            }
-            
-            if (hasOverlap) {
-                // Find the DOM element for this block
-                const barSelector = `[data-pilot="${pilotIndex}"][data-block="${blockIndex}"]`;
-                const barElement = document.querySelector(barSelector);
+        // Only highlight if the day is within current view
+        if (columnIndex >= 0 && columnIndex < visibleDays) {
+            // Find all pilots that have active assignments on this overlap day
+            pilots.forEach((pilot, pilotIndex) => {
+                if (!pilot.blocks) return;
                 
-                if (barElement) {
-                    // Apply diagonal stripe pattern
-                    barElement.style.backgroundImage = `
-                        repeating-linear-gradient(
-                            45deg,
-                            transparent,
-                            transparent 2px,
-                            rgba(255, 255, 255, 0.2) 2px,
-                            rgba(255, 255, 255, 0.2) 4px
-                        )
-                    `;
-                    barElement.classList.add('overlap-hashed');
-                    barElement.title = (barElement.title || '') + ' [OVERLAP]';
-                }
-            }
-        });
+                pilot.blocks.forEach(block => {
+                    const blockStart = block.start;
+                    const blockEnd = block.start + block.length;
+                    
+                    // Check if this block covers the overlap day
+                    if (dayIndex >= blockStart && dayIndex < blockEnd) {
+                        // Find the schedule cell for this pilot row
+                        const rows = document.querySelectorAll('#scheduleTableBody tr');
+                        if (rows[pilotIndex]) {
+                            const scheduleCell = rows[pilotIndex].querySelector('td:nth-child(2)');
+                            if (scheduleCell) {
+                                // Add subtle yellow glow to indicate overlap
+                                const existingShadow = scheduleCell.style.boxShadow || '';
+                                const overlapShadow = `inset ${columnIndex * pxPerDay + 5}px 0 ${pxPerDay - 10}px -5px rgba(255, 193, 7, 0.3)`;
+                                
+                                if (existingShadow) {
+                                    scheduleCell.style.boxShadow = `${existingShadow}, ${overlapShadow}`;
+                                } else {
+                                    scheduleCell.style.boxShadow = overlapShadow;
+                                }
+                                
+                                scheduleCell.classList.add('overlap-highlight');
+                            }
+                        }
+                    }
+                });
+            });
+        }
     });
 }
 
