@@ -118,7 +118,20 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
-### July 19, 2025 - True Compression Zoom & Seamless Navigation
+### July 19, 2025 - Advanced Crew Count Monitoring with Visual Status System
+- **Heatmap + Icons Display**: Visual crew count row showing staffing status with color-coded backgrounds and status icons
+- **Dynamic Aircraft Configuration**: Crew requirements automatically calculated based on aircraft count (2 pilots + 1 cabin server per aircraft)
+- **Overlap Detection**: Smart detection of crew transition days where off-going and on-coming crews overlap
+- **Multi-Status Visualization**: ⚠️ Shortage (red), 🔄 Overlap (yellow), ✅ Adequate (green), 📈 Excess (blue)
+- **Intelligent Tooltips**: Detailed status information on hover with specific crew counts and explanations
+- **Real-time Updates**: Status calculations update automatically with aircraft configuration changes
+
+### July 19, 2025 - Core Functionality Restoration  
+- **Crew Performance Overview**: Restored working performance tables with quarterly/annual statistics
+- **PTO Balance Tracking**: Real vacation time tracking with available vs used calculations
+- **Database Integration**: All performance metrics calculated from actual schedule data
+
+### July 19, 2025 - True Compression Zoom & Seamless Navigation (Incomplete)
 - **Smart Compression System**: View buttons now properly expand data range (31/62/92 days) and compress to fit viewport
 - **Viewport-Fitted Display**: All view modes automatically calculate compression to show entire period in one window
 - **Seamless Year Navigation**: Previous/Next buttons move by half-window for continuous data access with overlap

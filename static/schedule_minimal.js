@@ -2058,10 +2058,18 @@ function calculatePTOStats(pilot) {
     };
 }
 
-// Add crew count row at bottom of schedule
+// Add crew count row at bottom of schedule with heatmap + icons
 function addCrewCountRow(table) {
     const tbody = table.querySelector('tbody');
     if (!tbody) return;
+    
+    // Get aircraft count from configuration
+    const aircraftCountInput = document.getElementById('aircraftCount');
+    const aircraftCount = aircraftCountInput ? parseInt(aircraftCountInput.value) : 2;
+    
+    // Calculate required crew per day
+    const requiredPilots = aircraftCount * 2; // 2 pilots per aircraft
+    const requiredCabinServers = aircraftCount * 1; // 1 cabin server per aircraft
     
     // Create crew count row
     const countRow = document.createElement('tr');
@@ -2089,54 +2097,210 @@ function addCrewCountRow(table) {
     `;
     countRow.appendChild(labelCell);
     
+    // Analyze overlaps across all days first
+    const overlapDays = detectOverlapDays();
+    
     // Count cells for each visible day
     for (let dayIndex = 0; dayIndex < visibleDays; dayIndex++) {
         const actualDayIndex = currentViewStart + dayIndex;
         const countCell = document.createElement('td');
         
-        // Count P+S (pilots) and H (cabin server) for this day
-        let pilotCount = 0;
-        let cabinServerCount = 0;
+        // Count active crew for this day
+        const crewCount = getCrewCountForDay(actualDayIndex);
+        const pilotCount = crewCount.pilots;
+        const cabinServerCount = crewCount.cabinServers;
         
-        pilots.forEach(pilot => {
-            if (pilot.blocks) {
-                pilot.blocks.forEach(block => {
-                    const blockStart = block.start;
-                    const blockEnd = block.start + block.length;
-                    
-                    // Check if this day falls within the block
-                    if (actualDayIndex >= blockStart && actualDayIndex < blockEnd) {
-                        if (block.role === 'P' || block.role === 'S') {
-                            pilotCount++;
-                        } else if (block.role === 'H') {
-                            cabinServerCount++;
-                        }
-                    }
-                });
-            }
-        });
+        // Determine status
+        const status = determineCrewStatus(
+            pilotCount, cabinServerCount, 
+            requiredPilots, requiredCabinServers, 
+            overlapDays.has(actualDayIndex)
+        );
         
-        // Display format: "P+S/H" (e.g., "4/2")
-        const displayText = `${pilotCount}/${cabinServerCount}`;
-        countCell.textContent = displayText;
+        // Create visual display
+        const { icon, color, bgColor, displayText } = getCrewStatusVisuals(
+            status, pilotCount, cabinServerCount, requiredPilots, requiredCabinServers
+        );
         
-        // Style based on crew adequacy (assuming 2 aircraft = need 4 pilots + 2 cabin servers)
-        const isAdequate = pilotCount >= 4 && cabinServerCount >= 2;
+        countCell.innerHTML = `
+            <div style="display: flex; align-items: center; justify-content: center; gap: 2px; font-size: 0.8em;">
+                <span style="font-size: 0.9em;">${icon}</span>
+                <span style="color: ${color}; font-weight: bold;">${displayText}</span>
+            </div>
+        `;
+        
         countCell.style.cssText = `
             text-align: center;
-            padding: 8px 4px;
-            font-size: 0.85em;
-            font-weight: bold;
-            color: ${isAdequate ? '#10b981' : '#ef4444'};
-            background: ${isAdequate ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)'};
-            border: 1px solid ${isAdequate ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)'};
+            padding: 6px 2px;
+            background: ${bgColor};
+            border: 1px solid rgba(255, 255, 255, 0.1);
             width: ${pxPerDay}px;
             min-width: ${pxPerDay}px;
             max-width: ${pxPerDay}px;
+            position: relative;
         `;
+        
+        // Add tooltip for detailed info
+        countCell.title = getCrewTooltip(status, pilotCount, cabinServerCount, requiredPilots, requiredCabinServers);
         
         countRow.appendChild(countCell);
     }
     
     tbody.appendChild(countRow);
+}
+
+// Get crew count for specific day
+function getCrewCountForDay(dayIndex) {
+    let pilots = 0;
+    let cabinServers = 0;
+    
+    pilots.forEach(pilot => {
+        if (pilot.blocks) {
+            pilot.blocks.forEach(block => {
+                const blockStart = block.start;
+                const blockEnd = block.start + block.length;
+                
+                // Check if this day falls within the block
+                if (dayIndex >= blockStart && dayIndex < blockEnd) {
+                    if (block.role === 'P' || block.role === 'S') {
+                        pilots++;
+                    } else if (block.role === 'H') {
+                        cabinServers++;
+                    }
+                }
+            });
+        }
+    });
+    
+    return { pilots, cabinServers };
+}
+
+// Detect overlap days where crews are ending and beginning
+function detectOverlapDays() {
+    const overlapDays = new Set();
+    
+    // Find all block transitions
+    const transitions = [];
+    pilots.forEach(pilot => {
+        if (pilot.blocks) {
+            pilot.blocks.forEach(block => {
+                if (block.role === 'P' || block.role === 'S' || block.role === 'H') {
+                    transitions.push({
+                        day: block.start,
+                        type: 'start',
+                        role: block.role,
+                        pilot: pilot.id
+                    });
+                    transitions.push({
+                        day: block.start + block.length - 1,
+                        type: 'end',
+                        role: block.role,
+                        pilot: pilot.id
+                    });
+                }
+            });
+        }
+    });
+    
+    // Group by day and check for overlaps
+    const dayTransitions = {};
+    transitions.forEach(t => {
+        if (!dayTransitions[t.day]) dayTransitions[t.day] = [];
+        dayTransitions[t.day].push(t);
+    });
+    
+    // Check each day for end + start combinations
+    Object.keys(dayTransitions).forEach(day => {
+        const dayNum = parseInt(day);
+        const dayEvents = dayTransitions[day];
+        
+        const endings = dayEvents.filter(e => e.type === 'end');
+        const beginnings = dayEvents.filter(e => e.type === 'start');
+        
+        // Check for pilot overlaps
+        const pilotEndings = endings.filter(e => e.role === 'P' || e.role === 'S').length;
+        const pilotBeginnings = beginnings.filter(e => e.role === 'P' || e.role === 'S').length;
+        
+        // Check for cabin server overlaps  
+        const csEndings = endings.filter(e => e.role === 'H').length;
+        const csBeginnings = beginnings.filter(e => e.role === 'H').length;
+        
+        if ((pilotEndings > 0 && pilotBeginnings > 0) || (csEndings > 0 && csBeginnings > 0)) {
+            overlapDays.add(dayNum);
+        }
+    });
+    
+    return overlapDays;
+}
+
+// Determine crew status for a day
+function determineCrewStatus(pilotCount, cabinServerCount, requiredPilots, requiredCabinServers, hasOverlap) {
+    const pilotShortage = pilotCount < requiredPilots;
+    const cabinServerShortage = cabinServerCount < requiredCabinServers;
+    const pilotExcess = pilotCount > requiredPilots;
+    const cabinServerExcess = cabinServerCount > requiredCabinServers;
+    
+    if (hasOverlap) {
+        return 'overlap';
+    } else if (pilotShortage || cabinServerShortage) {
+        return 'shortage';
+    } else if (pilotExcess || cabinServerExcess) {
+        return 'excess';
+    } else {
+        return 'adequate';
+    }
+}
+
+// Get visual elements for crew status
+function getCrewStatusVisuals(status, pilotCount, cabinServerCount, requiredPilots, requiredCabinServers) {
+    const displayText = `${pilotCount}/${cabinServerCount}`;
+    
+    switch (status) {
+        case 'shortage':
+            return {
+                icon: '⚠️',
+                color: '#ef4444',
+                bgColor: 'linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(220, 38, 38, 0.1) 100%)',
+                displayText
+            };
+        case 'overlap':
+            return {
+                icon: '🔄',
+                color: '#f59e0b',
+                bgColor: 'linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(217, 119, 6, 0.1) 100%)',
+                displayText
+            };
+        case 'excess':
+            return {
+                icon: '📈',
+                color: '#3b82f6',
+                bgColor: 'linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(37, 99, 235, 0.1) 100%)',
+                displayText
+            };
+        case 'adequate':
+        default:
+            return {
+                icon: '✅',
+                color: '#10b981',
+                bgColor: 'linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, rgba(5, 150, 105, 0.1) 100%)',
+                displayText
+            };
+    }
+}
+
+// Get tooltip text for crew status
+function getCrewTooltip(status, pilotCount, cabinServerCount, requiredPilots, requiredCabinServers) {
+    const base = `Pilots: ${pilotCount}/${requiredPilots}, Cabin Servers: ${cabinServerCount}/${requiredCabinServers}`;
+    
+    switch (status) {
+        case 'shortage':
+            return `${base} - SHORTAGE: Insufficient crew coverage`;
+        case 'overlap':
+            return `${base} - OVERLAP: Crew transition day (off-going + on-coming)`;
+        case 'excess':
+            return `${base} - EXCESS: Above required crew levels`;
+        case 'adequate':
+        default:
+            return `${base} - ADEQUATE: Proper crew coverage`;
+    }
 }
