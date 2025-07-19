@@ -204,14 +204,20 @@ function renderSchedule() {
                 applyStyles(bar, getBarStyles(block.role));
                 
                 // Add interactive features
-                bar.addEventListener('mouseenter', function() {
+                bar.addEventListener('mouseenter', function(e) {
                     this.style.transform = 'scale(1.05)';
                     this.style.zIndex = '20';
+                    showTooltip(e, pilot, block);
                 });
                 
                 bar.addEventListener('mouseleave', function() {
                     this.style.transform = 'scale(1)';
                     this.style.zIndex = '5';
+                    hideTooltip();
+                });
+                
+                bar.addEventListener('mousemove', function(e) {
+                    updateTooltipPosition(e);
                 });
                 
                 // Add drag functionality
@@ -1089,6 +1095,142 @@ function createNewBlockFromClipboard(scheduleCell, pilotId, offsetX) {
             console.log(`Pasted new ${newBlock.role} block for ${pilotId} at day ${dayIndex}`);
             showNotification('Block pasted from clipboard');
         }
+    }
+}
+
+// Tooltip functionality
+let tooltip = null;
+
+function showTooltip(e, pilot, block) {
+    hideTooltip(); // Remove any existing tooltip
+    
+    // Calculate start and end dates
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() + block.start);
+    const endDate = new Date(startDate);
+    endDate.setDate(endDate.getDate() + block.length - 1);
+    
+    // Format dates
+    const startStr = startDate.toLocaleDateString('en-US', { 
+        weekday: 'short', 
+        month: 'short', 
+        day: 'numeric' 
+    });
+    const endStr = endDate.toLocaleDateString('en-US', { 
+        weekday: 'short', 
+        month: 'short', 
+        day: 'numeric' 
+    });
+    
+    // Get role full name
+    const roleNames = {
+        'P': 'Pilot in Command (PIC)',
+        'S': 'Second in Command (SIC)', 
+        'H': 'Cabin Server',
+        'X': 'Off Duty',
+        'V': 'Vacation',
+        'T': 'Travel',
+        'R': 'Recurrent Training',
+        'I': 'Incentive Time'
+    };
+    
+    const roleName = roleNames[block.role] || block.role;
+    const duration = block.length === 1 ? '1 day' : `${block.length} days`;
+    
+    // Create tooltip
+    tooltip = document.createElement('div');
+    tooltip.className = 'schedule-tooltip';
+    tooltip.innerHTML = `
+        <div class="tooltip-header">
+            <strong>${pilot.name || pilot.id}</strong>
+        </div>
+        <div class="tooltip-body">
+            <div class="tooltip-role">${roleName}</div>
+            <div class="tooltip-dates">${startStr} - ${endStr}</div>
+            <div class="tooltip-duration">${duration}</div>
+        </div>
+    `;
+    
+    tooltip.style.cssText = `
+        position: fixed;
+        background: rgba(15, 23, 42, 0.95);
+        color: white;
+        padding: 12px;
+        border-radius: 8px;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        z-index: 2000;
+        font-size: 0.85rem;
+        max-width: 250px;
+        pointer-events: none;
+        transform: translateY(-100%);
+    `;
+    
+    // Style tooltip content
+    const header = tooltip.querySelector('.tooltip-header');
+    header.style.cssText = `
+        margin-bottom: 8px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+        font-size: 0.9rem;
+    `;
+    
+    const role = tooltip.querySelector('.tooltip-role');
+    role.style.cssText = `
+        color: #60a5fa;
+        font-weight: bold;
+        margin-bottom: 4px;
+    `;
+    
+    const dates = tooltip.querySelector('.tooltip-dates');
+    dates.style.cssText = `
+        color: #e2e8f0;
+        margin-bottom: 2px;
+    `;
+    
+    const durationEl = tooltip.querySelector('.tooltip-duration');
+    durationEl.style.cssText = `
+        color: #94a3b8;
+        font-size: 0.8rem;
+    `;
+    
+    document.body.appendChild(tooltip);
+    updateTooltipPosition(e);
+}
+
+function updateTooltipPosition(e) {
+    if (!tooltip) return;
+    
+    const margin = 15;
+    const tooltipRect = tooltip.getBoundingClientRect();
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    
+    let left = e.clientX;
+    let top = e.clientY - tooltipRect.height - margin;
+    
+    // Adjust horizontal position if tooltip would go off screen
+    if (left + tooltipRect.width > viewportWidth - margin) {
+        left = viewportWidth - tooltipRect.width - margin;
+    }
+    if (left < margin) {
+        left = margin;
+    }
+    
+    // Adjust vertical position if tooltip would go off screen
+    if (top < margin) {
+        top = e.clientY + margin; // Show below cursor instead
+    }
+    
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${top}px`;
+}
+
+function hideTooltip() {
+    if (tooltip) {
+        tooltip.remove();
+        tooltip = null;
     }
 }
 
