@@ -2,11 +2,13 @@
 let pilots = [];
 let totalDays = 365; // Always load full year
 let visibleDays = 31; // Current viewport window
-let pxPerDay = 40;
+let basePxPerDay = 40; // Base pixel width for calculations
+let pxPerDay = 40; // Dynamic pixel width based on compression
 let currentViewMode = '1month'; // '1month', '2months', 'quarter'
 let currentDate = new Date();
 let scrollOffset = 0;
 let startDate = new Date(); // The actual start date for the schedule (beginning of year)
+let currentViewStart = 0; // Current viewing window start (day offset from startDate)
 
 // Removed virtual scrolling - using direct viewport control instead
 
@@ -266,7 +268,7 @@ function renderSchedule() {
     // Date headers based on current view mode - render full selected window
     for (let i = 0; i < visibleDays; i++) {
         const date = new Date(startDate);
-        date.setDate(startDate.getDate() + i);
+        date.setDate(startDate.getDate() + currentViewStart + i);
         const dayNum = date.getDate();
         const weekday = date.toLocaleDateString('en-US', {weekday: 'narrow'});
         const monthName = date.toLocaleDateString('en-US', { month: 'short' });
@@ -333,10 +335,15 @@ function renderSchedule() {
         // Add blocks - render all blocks that intersect with current view window
         if (pilot.blocks) {
             pilot.blocks.forEach(block => {
+                // Adjust block position relative to current view start
+                const adjustedStart = block.start - currentViewStart;
+                const adjustedEnd = adjustedStart + block.length;
+                
                 // Only render blocks that intersect with current visible window
-                if (block.start + block.length < 0 || block.start >= visibleDays) {
+                if (adjustedEnd <= 0 || adjustedStart >= visibleDays) {
                     return; // Skip blocks outside current view
                 }
+                
                 const bar = document.createElement('div');
                 bar.className = 'schedule-bar';
                 bar.textContent = block.role;
@@ -344,8 +351,8 @@ function renderSchedule() {
                 bar.dataset.role = block.role;
                 
                 // Calculate position and size within current view window
-                const startX = Math.max(0, block.start) * pxPerDay;
-                const endX = Math.min(visibleDays, block.start + block.length) * pxPerDay;
+                const startX = Math.max(0, adjustedStart) * pxPerDay;
+                const endX = Math.min(visibleDays, adjustedEnd) * pxPerDay;
                 const width = endX - startX;
                 
                 bar.style.left = `${startX}px`;
@@ -393,16 +400,82 @@ function renderSchedule() {
 }
 
 // View control functions
+// Dynamic compression calculation
+function calculatePxPerDay() {
+    const scrollContainer = document.querySelector('.scroll-container');
+    if (!scrollContainer) return basePxPerDay;
+    
+    // Get available width (minus pilot name column)
+    const availableWidth = scrollContainer.clientWidth - 120; // 120px for pilot names
+    
+    // Calculate compressed pixel width to fit entire period in viewport
+    const calculatedPx = Math.floor(availableWidth / visibleDays);
+    
+    // Set minimum width to maintain readability
+    const minPx = currentViewMode === 'quarter' ? 3 : 
+                  currentViewMode === '2months' ? 8 : 15;
+    
+    return Math.max(minPx, calculatedPx);
+}
+
 function setViewWindow(days) {
-    console.log('Setting view to', days, 'days');
+    console.log('Setting view to', days, 'days with compression');
     visibleDays = days;
+    
+    // Update view mode for compression calculations
+    currentViewMode = days === 31 ? '1month' : days === 62 ? '2months' : 'quarter';
+    
+    // Calculate new compressed pixel width to fit entire period
+    pxPerDay = calculatePxPerDay();
+    console.log(`Compressed to ${pxPerDay}px per day to fit ${days} days`);
+    
     renderSchedule(); // Re-render after changing view
     addMonthHeaders(); // Re-add month headers
     addMonthSeparators(); // Re-add month separators
     
     // Update button states
+    updateViewButtons();
+}
+
+// Navigation functions for year access
+function navigateToPrevious() {
+    const moveBy = currentViewMode === 'quarter' ? 92 : 
+                   currentViewMode === '2months' ? 62 : 31;
+    
+    currentViewStart = Math.max(0, currentViewStart - moveBy);
+    console.log(`Navigated to previous period, start: ${currentViewStart}`);
+    
+    renderSchedule();
+    addMonthHeaders();
+    addMonthSeparators();
+    updateNavigationButtons();
+}
+
+function navigateToNext() {
+    const moveBy = currentViewMode === 'quarter' ? 92 : 
+                   currentViewMode === '2months' ? 62 : 31;
+    
+    const maxStart = totalDays - visibleDays;
+    currentViewStart = Math.min(maxStart, currentViewStart + moveBy);
+    console.log(`Navigated to next period, start: ${currentViewStart}`);
+    
+    renderSchedule();
+    addMonthHeaders();
+    addMonthSeparators();
+    updateNavigationButtons();
+}
+
+function updateNavigationButtons() {
+    const prevBtn = document.getElementById('nav-prev');
+    const nextBtn = document.getElementById('nav-next');
+    
+    if (prevBtn) prevBtn.disabled = currentViewStart <= 0;
+    if (nextBtn) nextBtn.disabled = currentViewStart >= (totalDays - visibleDays);
+}
+
+function updateViewButtons() {
     document.querySelectorAll('.btn-outline-primary').forEach(btn => btn.classList.remove('active'));
-    const activeBtn = document.getElementById(`view-${days === 31 ? '1month' : days === 62 ? '2months' : 'quarter'}`);
+    const activeBtn = document.getElementById(`view-${currentViewMode}`);
     if (activeBtn) activeBtn.classList.add('active');
 }
 
@@ -505,7 +578,7 @@ function addMonthHeaders() {
     // First pass: identify all month segments for current view window
     for (let i = 0; i < visibleDays; i++) {
         const date = new Date(startDate);
-        date.setDate(startDate.getDate() + i);
+        date.setDate(startDate.getDate() + currentViewStart + i);
         const month = date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
         
         if (month !== currentMonth) {
@@ -593,9 +666,9 @@ function addMonthSeparators() {
     // Create month separators for current view window
     for (let i = 1; i < visibleDays; i++) {
         const date = new Date(startDate);
-        date.setDate(startDate.getDate() + i);
+        date.setDate(startDate.getDate() + currentViewStart + i);
         const prevDate = new Date(startDate);
-        prevDate.setDate(startDate.getDate() + i - 1);
+        prevDate.setDate(startDate.getDate() + currentViewStart + i - 1);
         
         if (date.getMonth() !== prevDate.getMonth()) {
             // Add vertical separator line
@@ -1740,19 +1813,20 @@ function centerOnToday() {
 }
 
 function scrollToToday() {
-    const scrollContainer = document.querySelector('.scroll-container');
-    if (!scrollContainer) return;
-    
-    // Simply scroll to show today within current view
     const today = new Date();
     const daysSinceStart = Math.floor((today - startDate) / (24 * 60 * 60 * 1000));
     
-    // Calculate position and scroll to center on today
-    const todayPosition = daysSinceStart * pxPerDay + 120;
-    const containerWidth = scrollContainer.clientWidth;
-    const scrollTo = Math.max(0, todayPosition - containerWidth / 2);
+    // Navigate to show today in the current view
+    const halfWindow = Math.floor(visibleDays / 2);
+    currentViewStart = Math.max(0, daysSinceStart - halfWindow);
+    currentViewStart = Math.min(totalDays - visibleDays, currentViewStart);
     
-    scrollContainer.scrollLeft = scrollTo;
+    console.log(`Navigated to today (day ${daysSinceStart}), window start: ${currentViewStart}`);
+    
+    renderSchedule();
+    addMonthHeaders();
+    addMonthSeparators();
+    updateNavigationButtons();
 }
 
 // Removed virtual scrolling complexity - now using simple view-based rendering
