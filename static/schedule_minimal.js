@@ -67,7 +67,8 @@ function getBarStyles(role) {
         boxShadow: '0 4px 8px rgba(0,0,0,0.3)',
         border: '2px solid rgba(255,255,255,0.2)',
         backdropFilter: 'blur(10px)',
-        transition: 'all 0.2s ease'
+        transition: 'all 0.2s ease',
+        userSelect: 'none'
     };
 
     switch(role) {
@@ -361,9 +362,12 @@ function addMonthHeaders() {
 function addDragFunctionality(bar, pilotId, block) {
     let isDragging = false;
     let startX = 0;
+    let startY = 0;
     let startLeft = 0;
     let isResizing = false;
     let resizeHandle = null;
+    let dragPreview = null;
+    let targetRow = null;
     
     // Add resize handles with better visibility
     const leftHandle = document.createElement('div');
@@ -424,6 +428,7 @@ function addDragFunctionality(bar, pilotId, block) {
         }
         
         startX = e.clientX;
+        startY = e.clientY;
         startLeft = parseInt(bar.style.left) || 0;
         
         e.preventDefault();
@@ -434,9 +439,29 @@ function addDragFunctionality(bar, pilotId, block) {
     function handleMouseMove(e) {
         if (isDragging) {
             const deltaX = e.clientX - startX;
-            const snappedLeft = Math.round((startLeft + deltaX) / pxPerDay) * pxPerDay;
-            const newLeft = Math.max(0, Math.min(snappedLeft, (visibleDays - 1) * pxPerDay));
-            bar.style.left = `${newLeft}px`;
+            const deltaY = e.clientY - startY;
+            
+            // Create drag preview if moving vertically
+            if (!dragPreview && Math.abs(deltaY) > 10) {
+                createDragPreview(bar, e.clientX, e.clientY);
+            }
+            
+            if (dragPreview) {
+                // Update preview position
+                dragPreview.style.left = `${e.clientX - 30}px`;
+                dragPreview.style.top = `${e.clientY - 15}px`;
+                
+                // Check for target row
+                checkTargetRow(e.clientY);
+                
+                // Hide original bar during cross-row drag
+                bar.style.opacity = '0.3';
+            } else {
+                // Normal horizontal drag within same row
+                const snappedLeft = Math.round((startLeft + deltaX) / pxPerDay) * pxPerDay;
+                const newLeft = Math.max(0, Math.min(snappedLeft, (visibleDays - 1) * pxPerDay));
+                bar.style.left = `${newLeft}px`;
+            }
         } else if (isResizing && resizeHandle) {
             const deltaX = e.clientX - startX;
             const currentWidth = parseInt(bar.style.width) || pxPerDay;
@@ -461,18 +486,151 @@ function addDragFunctionality(bar, pilotId, block) {
         }
     }
     
-    function handleMouseUp() {
+    function handleMouseUp(e) {
+        if (isDragging && dragPreview) {
+            // Handle cross-row drop
+            if (targetRow) {
+                handleCrossRowDrop(bar, pilotId, block, targetRow, e.clientX);
+            }
+            
+            // Clean up drag preview
+            if (dragPreview) {
+                dragPreview.remove();
+                dragPreview = null;
+            }
+            
+            // Clear target row highlighting
+            clearTargetRowHighlighting();
+            
+            // Restore original bar
+            bar.style.opacity = '1';
+        }
+        
         isDragging = false;
         isResizing = false;
         resizeHandle = null;
+        targetRow = null;
         leftHandle.style.opacity = '0';
         rightHandle.style.opacity = '0';
         
         document.removeEventListener('mousemove', handleMouseMove);
         document.removeEventListener('mouseup', handleMouseUp);
         
-        // Update block data
-        updateBlockFromBar(bar, pilotId, block);
+        // Update block data for normal moves
+        if (!dragPreview) {
+            updateBlockFromBar(bar, pilotId, block);
+        }
+    }
+    
+    function createDragPreview(originalBar, x, y) {
+        dragPreview = document.createElement('div');
+        dragPreview.textContent = originalBar.textContent;
+        dragPreview.style.cssText = `
+            position: fixed;
+            left: ${x - 30}px;
+            top: ${y - 15}px;
+            width: 60px;
+            height: 28px;
+            z-index: 1000;
+            pointer-events: none;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 0.8rem;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.5);
+            transform: rotate(-5deg);
+            opacity: 0.9;
+        `;
+        
+        // Copy original bar styles
+        const originalStyles = getBarStyles(block.role);
+        dragPreview.style.background = originalStyles.background;
+        
+        document.body.appendChild(dragPreview);
+    }
+    
+    function checkTargetRow(mouseY) {
+        const rows = document.querySelectorAll('#scheduleTableBody tr');
+        clearTargetRowHighlighting();
+        
+        rows.forEach(row => {
+            const rect = row.getBoundingClientRect();
+            if (mouseY >= rect.top && mouseY <= rect.bottom) {
+                targetRow = row;
+                row.style.background = 'rgba(59, 130, 246, 0.2)';
+                row.style.transition = 'background 0.2s ease';
+            }
+        });
+    }
+    
+    function clearTargetRowHighlighting() {
+        const rows = document.querySelectorAll('#scheduleTableBody tr');
+        rows.forEach(row => {
+            row.style.background = '';
+            row.style.transition = '';
+        });
+    }
+    
+    function handleCrossRowDrop(originalBar, originalPilotId, originalBlock, targetRowElement, mouseX) {
+        // Find target pilot ID from the row
+        const targetPilotCell = targetRowElement.querySelector('td:first-child');
+        const targetPilotId = targetPilotCell.textContent.trim();
+        
+        if (targetPilotId === originalPilotId) {
+            // Same row, just do normal position update
+            const scheduleCell = targetRowElement.querySelector('td:last-child');
+            const rect = scheduleCell.getBoundingClientRect();
+            const offsetX = mouseX - rect.left;
+            const newDay = Math.floor(offsetX / pxPerDay);
+            
+            originalBlock.start = Math.max(0, Math.min(newDay, visibleDays - 1));
+            updateBlockFromBar(originalBar, originalPilotId, originalBlock);
+            return;
+        }
+        
+        // Show confirmation dialog for cross-pilot moves
+        const confirmed = confirm(`Move ${originalBlock.role} block from ${originalPilotId} to ${targetPilotId}?`);
+        
+        if (confirmed) {
+            // Calculate new position
+            const scheduleCell = targetRowElement.querySelector('td:last-child');
+            const rect = scheduleCell.getBoundingClientRect();
+            const offsetX = mouseX - rect.left;
+            const newDay = Math.floor(offsetX / pxPerDay);
+            
+            // Remove from original pilot
+            const originalPilot = pilots.find(p => p.id === originalPilotId);
+            if (originalPilot && originalPilot.blocks) {
+                const index = originalPilot.blocks.indexOf(originalBlock);
+                if (index > -1) {
+                    originalPilot.blocks.splice(index, 1);
+                }
+            }
+            
+            // Add to target pilot
+            const targetPilot = pilots.find(p => p.id === targetPilotId);
+            if (targetPilot) {
+                const newBlock = {
+                    start: Math.max(0, Math.min(newDay, visibleDays - 1)),
+                    length: originalBlock.length,
+                    role: originalBlock.role
+                };
+                targetPilot.blocks.push(newBlock);
+            }
+            
+            // Re-render the entire schedule
+            renderSchedule();
+            addMonthHeaders();
+            
+            console.log(`Moved ${originalBlock.role} block from ${originalPilotId} to ${targetPilotId} at day ${newDay}`);
+            showNotification(`Moved block from ${originalPilotId} to ${targetPilotId}`);
+        } else {
+            // User cancelled, restore original position
+            console.log('Cross-pilot move cancelled');
+        }
     }
 }
 
