@@ -37,7 +37,12 @@ function getViewConfigs() {
 
 // Main schedule rendering function
 function renderSchedule() {
-    console.log("🔄 renderSchedule called, visibleDays=", visibleDays);
+    console.log("🔄 renderSchedule called, visibleDays=", visibleDays, "pilots:", pilots?.length);
+    
+    if (!pilots || pilots.length === 0) {
+        console.error('❌ No pilots data to render - pilots array is empty or undefined:', pilots);
+        return;
+    }
     
     // Step 1: Calculate pxPerDay based on container width
     const scrollContainer = document.querySelector('.scroll-container');
@@ -47,6 +52,7 @@ function renderSchedule() {
     }
     
     console.log(`Calculated pxPerDay: ${pxPerDay}px for ${visibleDays} days`);
+    console.log('Pilots to render:', pilots.map(p => `${p.id} (${p.blocks?.length || 0} blocks)`));
     
     // Step 2: Get correct table element and clear it
     const table = document.getElementById('scheduleTable');
@@ -219,8 +225,18 @@ function initInteract() {
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp);
     
-    // Initialize tooltips
-    initTooltips();
+    // Initialize tooltips (if function exists)
+    if (typeof initTooltips === 'function') {
+        initTooltips();
+    } else {
+        console.log('⚠️ initTooltips function not found, skipping tooltip initialization');
+    }
+}
+
+// Basic tooltip initialization (placeholder for now)
+function initTooltips() {
+    console.log('📌 Tooltips initialized');
+    // Tooltip functionality can be added here later
 }
 
 // Interaction state
@@ -407,13 +423,18 @@ function createResizeHandles() {
 }
 
 function convertScheduleToBlocks(schedule) {
+    console.log('🔧 Converting schedule:', schedule?.length, 'days, visible:', visibleDays);
     const blocks = [];
     let currentBlock = null;
     
-    for (let day = 0; day < Math.min(schedule.length, visibleDays); day++) {
+    // Default to 365 days if visibleDays not set yet
+    const maxDays = Math.min(schedule.length, visibleDays || 365);
+    console.log('Processing', maxDays, 'days');
+    
+    for (let day = 0; day < maxDays; day++) {
         const status = schedule[day] || '';
         
-        if (status && status !== '') {
+        if (status && status !== '' && status !== ' ') {
             if (!currentBlock || currentBlock.role !== status) {
                 if (currentBlock) {
                     blocks.push(currentBlock);
@@ -438,6 +459,7 @@ function convertScheduleToBlocks(schedule) {
         blocks.push(currentBlock);
     }
     
+    console.log('✅ Converted to', blocks.length, 'blocks:', blocks.slice(0, 3));
     return blocks;
 }
 
@@ -1063,14 +1085,21 @@ function loadScheduleData() {
     fetch('/api/schedule')
         .then(response => response.json())
         .then(data => {
+            console.log('🔍 API Response received:', data);
             if (data && data.length > 0) {
                 // Convert API data to blocks format
-                pilots = data.map(pilot => ({
-                    id: pilot.id || pilot.name,
-                    name: pilot.name,
-                    role: pilot.role,
-                    blocks: convertScheduleToBlocks(pilot.schedule || [])
-                }));
+                pilots = data.map(pilot => {
+                    console.log(`Processing pilot ${pilot.id}:`, pilot.schedule?.slice(0, 10), '...');
+                    const blocks = convertScheduleToBlocks(pilot.schedule || []);
+                    console.log(`Generated ${blocks.length} blocks for ${pilot.id}:`, blocks);
+                    return {
+                        id: pilot.id || pilot.name,
+                        name: pilot.name,
+                        role: pilot.role,
+                        blocks: blocks
+                    };
+                });
+                console.log('✅ All pilots processed:', pilots);
             } else {
                 // Create sample data in blocks format (using length for consistency)
                 pilots = [
