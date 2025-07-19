@@ -50,7 +50,7 @@
     padding: 8px 4px;
     border: none;
     border-bottom: 1px solid #2c3e50;
-    border-right: 1px solid #2c3e50;
+    border-right: 1px solid #1a252f;
     min-width: 36px;
 }
 
@@ -122,7 +122,7 @@
     height: 45px;
     padding: 0;
     position: relative;
-    border-right: 1px solid #e1e8ed;
+    border-right: 1px solid #b0bdc7;
     border-bottom: 1px solid #e1e8ed;
     background: #ffffff;
     min-width: 36px;
@@ -361,4 +361,19 @@
     overflow-x: auto !important;
     overflow-y: hidden !important;
     background: #ffffff !important;
+}
+
+/* Enhanced Column Dividers for Week Separation */
+.schedule-table thead tr:nth-child(2) th:nth-child(8n+1) {
+    border-right: 2px solid #1a252f !important;
+}
+
+.schedule-table tbody td:nth-child(8n+1) {
+    border-right: 2px solid #8a96a3 !important;
+}
+
+/* Weekend column enhanced styling */
+th.weekend-column, td.weekend-column {
+    background-color: rgba(255, 215, 0, 0.15) !important;
+    border-right: 2px solid #f39c12 !important;
 }
