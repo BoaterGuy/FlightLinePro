@@ -2151,8 +2151,8 @@ function addCrewCountRow(table) {
 
 // Get crew count for specific day
 function getCrewCountForDay(dayIndex) {
-    let pilots = 0;
-    let cabinServers = 0;
+    let pilotCount = 0;
+    let cabinServerCount = 0;
     
     pilots.forEach(pilot => {
         if (pilot.blocks) {
@@ -2163,16 +2163,16 @@ function getCrewCountForDay(dayIndex) {
                 // Check if this day falls within the block
                 if (dayIndex >= blockStart && dayIndex < blockEnd) {
                     if (block.role === 'P' || block.role === 'S') {
-                        pilots++;
+                        pilotCount++;
                     } else if (block.role === 'H') {
-                        cabinServers++;
+                        cabinServerCount++;
                     }
                 }
             });
         }
     });
     
-    return { pilots, cabinServers };
+    return { pilots: pilotCount, cabinServers: cabinServerCount };
 }
 
 // Detect overlap days where crews are ending and beginning
