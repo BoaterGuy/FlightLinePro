@@ -137,7 +137,18 @@ function renderSchedule() {
     // Pilot column header
     const pilotHeader = document.createElement('th');
     pilotHeader.textContent = 'Pilot';
-    pilotHeader.style.cssText = 'width: 120px; position: sticky; left: 0; background: var(--glass-bg); z-index: 10;';
+    pilotHeader.style.cssText = `
+        width: 120px; 
+        position: sticky; 
+        left: 0; 
+        background: linear-gradient(135deg, #1e293b 0%, #334155 100%); 
+        z-index: 10;
+        border-right: 2px solid rgba(59, 130, 246, 0.3);
+        color: #e2e8f0;
+        padding: 8px 12px;
+        box-shadow: 2px 0 8px rgba(0, 0, 0, 0.3);
+        font-weight: bold;
+    `;
     headerRow.appendChild(pilotHeader);
     
     // Date headers with proper formatting
@@ -185,12 +196,18 @@ function renderSchedule() {
         // Pilot name cell
         const nameCell = document.createElement('td');
         nameCell.textContent = pilot.id;
-        nameCell.style.width = '120px';
-        nameCell.style.position = 'sticky';
-        nameCell.style.left = '0';
-        nameCell.style.background = 'var(--glass-bg)';
-        nameCell.style.fontWeight = 'bold';
-        nameCell.style.zIndex = '10';
+        nameCell.style.cssText = `
+            width: 120px;
+            position: sticky;
+            left: 0;
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            font-weight: bold;
+            z-index: 10;
+            border-right: 2px solid rgba(59, 130, 246, 0.3);
+            color: #e2e8f0;
+            padding: 8px 12px;
+            box-shadow: 2px 0 8px rgba(0, 0, 0, 0.3);
+        `;
         row.appendChild(nameCell);
         
         // Schedule container cell
@@ -322,12 +339,12 @@ function convertScheduleToBlocks(schedule) {
 
 // Add month headers
 function addMonthHeaders() {
-    const headerContainer = document.querySelector('.schedule-header');
-    if (!headerContainer) return;
+    // Remove existing month headers from scroll container
+    document.querySelectorAll('.month-header-row').forEach(h => h.remove());
     
-    // Remove existing month headers
-    const existingHeaders = headerContainer.querySelectorAll('.month-header-row');
-    existingHeaders.forEach(h => h.remove());
+    // Add month headers inside the scroll container so they scroll with content
+    const scrollContainer = document.querySelector('.scroll-container');
+    if (!scrollContainer) return;
     
     // Create month header row with precise alignment
     const monthRow = document.createElement('div');
@@ -339,8 +356,11 @@ function addMonthHeaders() {
         gap: 0;
         align-items: stretch;
         position: sticky;
-        left: 0;
-        z-index: 20;
+        top: 0;
+        z-index: 30;
+        background: rgba(15, 23, 42, 0.95);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid rgba(59, 130, 246, 0.3);
     `;
     
     // Color variations for different months
@@ -437,7 +457,8 @@ function addMonthHeaders() {
         monthRow.appendChild(monthHeader);
     });
     
-    headerContainer.appendChild(monthRow);
+    // Insert month headers at the beginning of scroll container
+    scrollContainer.insertBefore(monthRow, scrollContainer.firstChild);
     
     // Add month separators to the schedule table
     addMonthSeparators();
