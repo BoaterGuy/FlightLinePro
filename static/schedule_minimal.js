@@ -2172,9 +2172,8 @@ function applyOverlapHashPatterns(overlapDays) {
     const allCells = document.querySelectorAll('td');
     allCells.forEach(cell => {
         cell.classList.remove('pilot-overlap', 'cabin-overlap');
-        if (cell.style.backgroundColor && (cell.style.backgroundColor.includes('59, 130, 246') || cell.style.backgroundColor.includes('255, 193, 7'))) {
-            cell.style.backgroundColor = '';
-        }
+        const existingMarkers = cell.querySelectorAll('.pilot-overlap-marker, .cabin-overlap-marker');
+        existingMarkers.forEach(marker => marker.remove());
     });
     
     // Get aircraft count for calculations
@@ -2183,13 +2182,25 @@ function applyOverlapHashPatterns(overlapDays) {
     const maxPilotsPerAircraft = 2;
     const maxCabinServersPerAircraft = 1;
     
+    console.log(`Checking overlaps for ${aircraftCount} aircraft - need max ${maxPilotsPerAircraft * aircraftCount} pilots, ${maxCabinServersPerAircraft * aircraftCount} cabin servers`);
+    
     // Check each visible day for overlaps
     for (let dayIndex = 0; dayIndex < visibleDays; dayIndex++) {
         const actualDayIndex = currentViewStart + dayIndex;
         const crewCount = getCrewCountForDay(actualDayIndex);
         
+        // Calculate what day this represents (for debugging July 25th)
+        const date = new Date(startDate);
+        date.setDate(startDate.getDate() + actualDayIndex);
+        const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        
         const pilotOverlap = crewCount.pilots > (maxPilotsPerAircraft * aircraftCount);
         const cabinOverlap = crewCount.cabinServers > (maxCabinServersPerAircraft * aircraftCount);
+        
+        // Debug logging for July 25th area
+        if (dateStr.includes('Jul 25') || crewCount.pilots >= 3) {
+            console.log(`${dateStr} (day ${actualDayIndex}): ${crewCount.pilots} pilots, ${crewCount.cabinServers} cabin servers - pilot overlap: ${pilotOverlap}, cabin overlap: ${cabinOverlap}`);
+        }
         
         if (pilotOverlap || cabinOverlap) {
             // Find all pilots that have active assignments on this day
@@ -2227,15 +2238,9 @@ function applyOverlapHashPatterns(overlapDays) {
                                         z-index: 10;
                                     `;
                                     
-                                    // Remove any existing overlap markers first
-                                    const existingMarkers = scheduleCell.querySelectorAll('.pilot-overlap-marker, .cabin-overlap-marker');
-                                    existingMarkers.forEach(marker => {
-                                        if (marker.style.left === `${dayIndex * pxPerDay}px`) {
-                                            marker.remove();
-                                        }
-                                    });
-                                    
                                     scheduleCell.appendChild(overlayDiv);
+                                    
+                                    console.log(`Added ${pilotOverlap && isPilot ? 'blue pilot' : 'yellow cabin'} highlight for ${pilot.id} on ${dateStr}`);
                                 }
                             }
                         }
