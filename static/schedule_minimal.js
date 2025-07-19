@@ -325,12 +325,13 @@ function renderSchedule() {
         `;
         row.appendChild(nameCell);
         
-        // Schedule container cell - fixed width based on visible days
+        // Schedule container cell - width fits all visible days in viewport
         const scheduleCell = document.createElement('td');
         scheduleCell.colSpan = visibleDays;
         scheduleCell.style.position = 'relative';
         scheduleCell.style.height = '40px';
         scheduleCell.style.width = `${visibleDays * pxPerDay}px`;
+        scheduleCell.style.minWidth = `${visibleDays * pxPerDay}px`;
         
         // Add blocks - render all blocks that intersect with current view window
         if (pilot.blocks) {
@@ -400,38 +401,47 @@ function renderSchedule() {
 }
 
 // View control functions
-// Dynamic compression calculation
+// Dynamic compression calculation - fit entire period in viewport
 function calculatePxPerDay() {
     const scrollContainer = document.querySelector('.scroll-container');
     if (!scrollContainer) return basePxPerDay;
     
-    // Get available width (minus pilot name column)
+    // Get available viewport width (minus pilot name column)
     const availableWidth = scrollContainer.clientWidth - 120; // 120px for pilot names
     
-    // Calculate compressed pixel width to fit entire period in viewport
+    // Calculate compressed pixel width to fit ALL visible days in viewport
     const calculatedPx = Math.floor(availableWidth / visibleDays);
     
-    // Set minimum width to maintain readability
-    const minPx = currentViewMode === 'quarter' ? 3 : 
-                  currentViewMode === '2months' ? 8 : 15;
+    // Set minimum width to maintain some readability
+    const minPx = currentViewMode === 'quarter' ? 2 :   // Very compressed for quarter
+                  currentViewMode === '2months' ? 5 :   // Medium compressed for 2 months  
+                  12;                                   // Comfortable for 1 month
     
-    return Math.max(minPx, calculatedPx);
+    const finalPx = Math.max(minPx, calculatedPx);
+    console.log(`Viewport width: ${availableWidth}px, Days: ${visibleDays}, Calculated: ${calculatedPx}px, Final: ${finalPx}px per day`);
+    
+    return finalPx;
 }
 
 function setViewWindow(days) {
-    console.log('Setting view to', days, 'days with compression');
+    console.log(`Setting view to ${days} days with compression to fit in viewport`);
+    
+    // EXPAND the data range - show more days
     visibleDays = days;
     
     // Update view mode for compression calculations
     currentViewMode = days === 31 ? '1month' : days === 62 ? '2months' : 'quarter';
     
-    // Calculate new compressed pixel width to fit entire period
+    // COMPRESS pixel width to fit all days in viewport
     pxPerDay = calculatePxPerDay();
-    console.log(`Compressed to ${pxPerDay}px per day to fit ${days} days`);
+    console.log(`Showing ${days} days at ${pxPerDay}px per day (total width: ${days * pxPerDay}px)`);
     
-    renderSchedule(); // Re-render after changing view
-    addMonthHeaders(); // Re-add month headers
-    addMonthSeparators(); // Re-add month separators
+    // Reset view start to show from current position
+    // Don't reset currentViewStart - keep user's current position
+    
+    renderSchedule(); // Re-render with expanded data range
+    addMonthHeaders(); // Re-add month headers for expanded range
+    addMonthSeparators(); // Re-add month separators for expanded range
     
     // Update button states
     updateViewButtons();
@@ -1680,8 +1690,11 @@ document.addEventListener('DOMContentLoaded', async function() {
     addMonthHeaders(); // Add month headers
     addMonthSeparators(); // Add month separators
     
-    // Initialize with 1 month view and center on today
-    setViewMode('1month');
+    // Initialize with 1 month view showing 31 days
+    setViewWindow(31);
+    
+    // Center on today initially
+    scrollToToday();
     
     // No complex virtual scrolling - just smooth CSS-based scrolling
     
@@ -1690,9 +1703,18 @@ document.addEventListener('DOMContentLoaded', async function() {
     const view2monthsBtn = document.getElementById('view-2months');
     const viewQuarterBtn = document.getElementById('view-quarter');
     
-    if (view1monthBtn) view1monthBtn.addEventListener('click', () => setViewWindow(31));
-    if (view2monthsBtn) view2monthsBtn.addEventListener('click', () => setViewWindow(62));
-    if (viewQuarterBtn) viewQuarterBtn.addEventListener('click', () => setViewWindow(92));
+    if (view1monthBtn) view1monthBtn.addEventListener('click', () => {
+        setViewWindow(31);  // Show 31 days at comfortable size
+        console.log('1 Month view: 31 days');
+    });
+    if (view2monthsBtn) view2monthsBtn.addEventListener('click', () => {
+        setViewWindow(62);  // Show 62 days compressed to fit viewport
+        console.log('2 Months view: 62 days compressed');
+    });
+    if (viewQuarterBtn) viewQuarterBtn.addEventListener('click', () => {
+        setViewWindow(92);  // Show 92 days highly compressed to fit viewport
+        console.log('Quarter view: 92 days highly compressed');
+    });
     
     // Hook up zoom controls
     const zoomInBtn = document.getElementById('zoom-in');
