@@ -172,19 +172,20 @@ function getBarStyles(role) {
         height: '28px',
         top: '6px',
         borderRadius: '14px',
-        display: 'flex',
+        display: 'block',
         alignItems: 'center',
         justifyContent: 'center',
         color: 'white',
         fontWeight: 'bold',
-        fontSize: '0.8rem',
+        fontSize: currentViewMode === '2months' ? '0.6rem' : '0.8rem',
         cursor: 'grab',
-        zIndex: '5',
-        boxShadow: '0 4px 8px rgba(0,0,0,0.3)',
-        border: '2px solid rgba(255,255,255,0.2)',
-        backdropFilter: 'blur(10px)',
-        transition: 'all 0.2s ease',
-        userSelect: 'none'
+        zIndex: '10',
+        boxShadow: '0 2px 4px rgba(0,0,0,0.5)',
+        border: '1px solid rgba(255,255,255,0.3)',
+        transition: 'none',
+        userSelect: 'none',
+        visibility: 'visible',
+        opacity: '1'
     };
 
     switch(role) {
@@ -389,20 +390,18 @@ function renderSchedule() {
                 
                 console.log(`Rendering bar: pilot=${pilot.id}, role=${block.role}, left=${startX}px, width=${width}px, pxPerDay=${pxPerDay}, visibleLength=${visibleLength}`);
                 
-                bar.style.cssText += `
-                    left: ${startX}px;
-                    width: ${width}px;
-                    height: 28px;
-                    position: absolute;
-                    top: 6px;
-                    z-index: 5;
-                    display: block;
-                    visibility: visible;
-                `;
+                // Apply styles first, then set position
+                applyStyles(bar, getBarStyles(block.role));
                 
-                // Apply role-based styling - preserve colors at all times
-                const barStyles = getBarStyles(block.role);
-                applyStyles(bar, barStyles);
+                // Override positioning with explicit values
+                bar.style.left = `${startX}px`;
+                bar.style.width = `${width}px`;
+                bar.style.position = 'absolute';
+                bar.style.display = 'block';
+                bar.style.visibility = 'visible';
+                bar.style.zIndex = '15';
+                
+                // Remove duplicate styling - already applied above
                 
                 // Add interactive features
                 bar.addEventListener('mouseenter', function(e) {
