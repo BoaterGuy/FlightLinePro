@@ -384,13 +384,21 @@ function renderSchedule() {
                 // Position block within visible view window
                 const startX = visibleStart * pxPerDay;
                 // Ensure minimum width for visibility in compressed views
-                const minWidth = currentViewMode === '2months' ? 6 : 4;
+                const minWidth = currentViewMode === '2months' ? 12 : 8; // Increased minimum width
                 const width = Math.max(minWidth, visibleLength * pxPerDay);
                 
-                console.log(`Rendering bar: pilot=${pilot.id}, role=${block.role}, left=${startX}px, width=${width}px, pxPerDay=${pxPerDay}`);
+                console.log(`Rendering bar: pilot=${pilot.id}, role=${block.role}, left=${startX}px, width=${width}px, pxPerDay=${pxPerDay}, visibleLength=${visibleLength}`);
                 
-                bar.style.left = `${startX}px`;
-                bar.style.width = `${width}px`;
+                bar.style.cssText += `
+                    left: ${startX}px;
+                    width: ${width}px;
+                    height: 28px;
+                    position: absolute;
+                    top: 6px;
+                    z-index: 5;
+                    display: block;
+                    visibility: visible;
+                `;
                 
                 // Apply role-based styling - preserve colors at all times
                 const barStyles = getBarStyles(block.role);
@@ -458,7 +466,7 @@ function calculatePxPerDay() {
     const baseCalculated = Math.floor(availableWidth / visibleDays);
     
     // Set minimum pixel width to maintain readability - increased minimum for better visibility
-    const minPx = currentViewMode === '2months' ? 8 : 4; // Higher minimum for 2-month view
+    const minPx = currentViewMode === '2months' ? 15 : 8; // Much higher minimum for 2-month view
     
     const basePx = Math.max(minPx, baseCalculated);
     console.log(`COMPRESSION CALC: Container width: ${scrollContainer.clientWidth}px, Available: ${availableWidth}px, Days: ${visibleDays}, Calculated: ${baseCalculated}px, Final: ${basePx}px/day`);
