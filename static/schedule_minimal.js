@@ -2,6 +2,9 @@
 let pilots = [];
 let visibleDays = 31;
 let pxPerDay = 40;
+let currentViewMode = '1month'; // '1month', '2months', 'quarter'
+let currentDate = new Date();
+let scrollOffset = 0;
 
 // Sample data for immediate testing
 function initSampleData() {
@@ -157,9 +160,10 @@ function renderSchedule() {
         date.setDate(date.getDate() + i + currentOffset);
         const dayNum = date.getDate();
         const weekday = date.toLocaleDateString('en-US', {weekday: 'narrow'});
+        const monthName = date.toLocaleDateString('en-US', { month: 'short' });
         
         const th = document.createElement('th');
-        th.innerHTML = `${dayNum}<br>${weekday}`;
+        th.innerHTML = `${dayNum}<br>${weekday}<br><span style="font-size: 0.6rem; opacity: 0.7;">${monthName}</span>`;
         th.style.cssText = `width: ${pxPerDay}px; font-size: 0.8em; text-align: center;`;
         
         // Weekend styling
@@ -1453,7 +1457,9 @@ document.addEventListener('DOMContentLoaded', function() {
     initSampleData();
     renderSchedule(); // Critical: Call renderSchedule to draw the table
     addMonthHeaders(); // Add month headers
-    setViewWindow(31);
+    
+    // Initialize with 1 month view and center on today
+    setViewMode('1month');
     
     // Hook up view buttons
     const view1monthBtn = document.getElementById('view-1month');
@@ -1487,3 +1493,189 @@ document.addEventListener('DOMContentLoaded', function() {
     // Try to load real data after a delay
     setTimeout(loadScheduleData, 1000);
 });
+
+// Quarter management functions
+function getCurrentQuarter() {
+    const month = currentDate.getMonth(); // 0-11
+    if (month <= 2) return 'Q1'; // Jan-Mar
+    if (month <= 5) return 'Q2'; // Apr-Jun
+    if (month <= 8) return 'Q3'; // Jul-Sep
+    return 'Q4'; // Oct-Dec
+}
+
+function getQuarterStartMonth(quarter) {
+    switch (quarter) {
+        case 'Q1': return 0; // January
+        case 'Q2': return 3; // April
+        case 'Q3': return 6; // July
+        case 'Q4': return 9; // October
+        default: return 0;
+    }
+}
+
+function getDaysInMonth(year, month) {
+    return new Date(year, month + 1, 0).getDate();
+}
+
+function calculateViewDays(mode) {
+    const today = new Date();
+    const currentMonth = today.getMonth();
+    const currentYear = today.getFullYear();
+    
+    switch (mode) {
+        case '1month':
+            return getDaysInMonth(currentYear, currentMonth);
+            
+        case '2months':
+            const thisMonth = getDaysInMonth(currentYear, currentMonth);
+            const nextMonth = getDaysInMonth(currentYear, (currentMonth + 1) % 12);
+            return thisMonth + nextMonth;
+            
+        case 'quarter':
+            const quarter = getCurrentQuarter();
+            const startMonth = getQuarterStartMonth(quarter);
+            let quarterDays = 0;
+            for (let i = 0; i < 3; i++) {
+                quarterDays += getDaysInMonth(currentYear, startMonth + i);
+            }
+            return quarterDays;
+            
+        default:
+            return 31;
+    }
+}
+
+function setViewMode(mode) {
+    currentViewMode = mode;
+    
+    // Update button states
+    document.querySelectorAll('.view-controls .btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    document.getElementById(`view-${mode}`).classList.add('active');
+    
+    // Calculate days for this view mode
+    visibleDays = calculateViewDays(mode);
+    
+    // Center on today for the view
+    centerOnToday();
+    
+    // Re-render schedule
+    renderSchedule();
+    addMonthHeaders();
+    
+    console.log(`View mode changed to ${mode}, showing ${visibleDays} days`);
+}
+
+function centerOnToday() {
+    const today = new Date();
+    const startOfYear = new Date(today.getFullYear(), 0, 1);
+    const dayOfYear = Math.floor((today - startOfYear) / (24 * 60 * 60 * 1000));
+    
+    let centerOffset = 0;
+    
+    switch (currentViewMode) {
+        case '1month':
+            // Center on current month start
+            const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+            const monthStartDay = Math.floor((monthStart - startOfYear) / (24 * 60 * 60 * 1000));
+            centerOffset = monthStartDay;
+            break;
+            
+        case '2months':
+            // Center on current month start
+            const twoMonthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+            const twoMonthStartDay = Math.floor((twoMonthStart - startOfYear) / (24 * 60 * 60 * 1000));
+            centerOffset = twoMonthStartDay;
+            break;
+            
+        case 'quarter':
+            // Center on current quarter start
+            const quarter = getCurrentQuarter();
+            const quarterStart = getQuarterStartMonth(quarter);
+            const quarterStartDate = new Date(today.getFullYear(), quarterStart, 1);
+            const quarterStartDay = Math.floor((quarterStartDate - startOfYear) / (24 * 60 * 60 * 1000));
+            centerOffset = quarterStartDay;
+            break;
+    }
+    
+    // Update the global offset
+    currentOffset = centerOffset;
+    
+    // Scroll the container to show today with a glow
+    setTimeout(() => {
+        highlightToday();
+        scrollToToday();
+    }, 100);
+}
+
+function scrollToToday() {
+    const scrollContainer = document.querySelector('.scroll-container');
+    if (!scrollContainer) return;
+    
+    const today = new Date();
+    const startOfYear = new Date(today.getFullYear(), 0, 1);
+    const dayOfYear = Math.floor((today - startOfYear) / (24 * 60 * 60 * 1000));
+    
+    // Calculate position of today relative to current view
+    const todayPosition = (dayOfYear - currentOffset) * pxPerDay;
+    const containerWidth = scrollContainer.clientWidth;
+    
+    // Center today in the view
+    const scrollTo = Math.max(0, todayPosition - containerWidth / 2);
+    scrollContainer.scrollLeft = scrollTo;
+}
+
+function highlightToday() {
+    // Remove existing today highlights
+    document.querySelectorAll('.today-highlight').forEach(el => el.classList.remove('today-highlight'));
+    
+    const today = new Date();
+    const startOfYear = new Date(today.getFullYear(), 0, 1);
+    const dayOfYear = Math.floor((today - startOfYear) / (24 * 60 * 60 * 1000));
+    
+    // Find today's column index (accounting for pilot name column)
+    const todayIndex = dayOfYear - currentOffset + 1; // +1 for pilot name column
+    
+    if (todayIndex > 0 && todayIndex <= visibleDays) {
+        // Highlight header
+        const headerRow = document.querySelector('#scheduleTable thead tr');
+        if (headerRow) {
+            const todayHeader = headerRow.children[todayIndex];
+            if (todayHeader) {
+                todayHeader.classList.add('today-highlight');
+            }
+        }
+        
+        // Highlight all cells in today's column
+        const rows = document.querySelectorAll('#scheduleTable tbody tr');
+        rows.forEach(row => {
+            if (row.children[todayIndex]) {
+                row.children[todayIndex].classList.add('today-highlight');
+            }
+        });
+    }
+    
+    // Add CSS for today highlighting if not already present
+    if (!document.querySelector('#today-highlight-style')) {
+        const style = document.createElement('style');
+        style.id = 'today-highlight-style';
+        style.textContent = `
+            .today-highlight {
+                background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%) !important;
+                color: white !important;
+                box-shadow: 0 0 20px rgba(59, 130, 246, 0.6) !important;
+                border: 2px solid #60a5fa !important;
+                animation: todayGlow 2s ease-in-out infinite alternate;
+                position: relative;
+                z-index: 15;
+            }
+            
+            @keyframes todayGlow {
+                from { box-shadow: 0 0 20px rgba(59, 130, 246, 0.6); }
+                to { box-shadow: 0 0 30px rgba(59, 130, 246, 0.9); }
+            }
+        `;
+        document.head.appendChild(style);
+    }
+}
