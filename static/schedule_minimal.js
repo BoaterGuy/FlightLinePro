@@ -383,7 +383,11 @@ function renderSchedule() {
                 
                 // Position block within visible view window
                 const startX = visibleStart * pxPerDay;
-                const width = visibleLength * pxPerDay;
+                // Ensure minimum width for visibility in compressed views
+                const minWidth = currentViewMode === '2months' ? 6 : 4;
+                const width = Math.max(minWidth, visibleLength * pxPerDay);
+                
+                console.log(`Rendering bar: pilot=${pilot.id}, role=${block.role}, left=${startX}px, width=${width}px, pxPerDay=${pxPerDay}`);
                 
                 bar.style.left = `${startX}px`;
                 bar.style.width = `${width}px`;
@@ -453,8 +457,8 @@ function calculatePxPerDay() {
     // Calculate base compression to fit ALL visible days in viewport
     const baseCalculated = Math.floor(availableWidth / visibleDays);
     
-    // Set minimum pixel width to maintain readability
-    const minPx = 2; // Absolute minimum for any view
+    // Set minimum pixel width to maintain readability - increased minimum for better visibility
+    const minPx = currentViewMode === '2months' ? 8 : 4; // Higher minimum for 2-month view
     
     const basePx = Math.max(minPx, baseCalculated);
     console.log(`COMPRESSION CALC: Container width: ${scrollContainer.clientWidth}px, Available: ${availableWidth}px, Days: ${visibleDays}, Calculated: ${baseCalculated}px, Final: ${basePx}px/day`);
