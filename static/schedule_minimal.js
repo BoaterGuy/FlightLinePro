@@ -5,6 +5,7 @@ let pxPerDay = 40;
 let currentViewMode = '1month'; // '1month', '2months', 'quarter'
 let currentDate = new Date();
 let scrollOffset = 0;
+let startDate = new Date(); // The actual start date for the schedule
 
 // Sample data for immediate testing
 function initSampleData() {
@@ -156,8 +157,8 @@ function renderSchedule() {
     
     // Date headers with proper formatting
     for (let i = 0; i < visibleDays; i++) {
-        const date = new Date();
-        date.setDate(date.getDate() + i + currentOffset);
+        const date = new Date(startDate);
+        date.setDate(startDate.getDate() + i);
         const dayNum = date.getDate();
         const weekday = date.toLocaleDateString('en-US', {weekday: 'narrow'});
         const monthName = date.toLocaleDateString('en-US', { month: 'short' });
@@ -175,8 +176,8 @@ function renderSchedule() {
         
         // Add month boundary indication
         if (i > 0) {
-            const prevDate = new Date();
-            prevDate.setDate(prevDate.getDate() + i - 1 + currentOffset);
+            const prevDate = new Date(startDate);
+            prevDate.setDate(startDate.getDate() + i - 1);
             if (date.getMonth() !== prevDate.getMonth()) {
                 th.style.borderLeft = '4px solid rgba(59, 130, 246, 0.8)';
                 th.style.paddingLeft = '6px';
@@ -386,8 +387,8 @@ function addMonthHeaders() {
     
     // First pass: identify all month segments
     for (let i = 0; i < visibleDays; i++) {
-        const date = new Date(today);
-        date.setDate(date.getDate() + i + currentOffset);
+        const date = new Date(startDate);
+        date.setDate(startDate.getDate() + i);
         const month = date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
         
         if (month !== currentMonth) {
@@ -471,6 +472,35 @@ function addMonthHeaders() {
 function addMonthSeparators() {
     // Remove existing separators
     document.querySelectorAll('.month-separator').forEach(sep => sep.remove());
+    
+    // Create month separators based on startDate
+    for (let i = 1; i < visibleDays; i++) {
+        const date = new Date(startDate);
+        date.setDate(startDate.getDate() + i);
+        const prevDate = new Date(startDate);
+        prevDate.setDate(startDate.getDate() + i - 1);
+        
+        if (date.getMonth() !== prevDate.getMonth()) {
+            // Add vertical separator line
+            const separator = document.createElement('div');
+            separator.className = 'month-separator';
+            separator.style.cssText = `
+                position: absolute;
+                left: ${120 + i * pxPerDay}px;
+                top: 0;
+                bottom: 0;
+                width: 2px;
+                background: linear-gradient(to bottom, rgba(59, 130, 246, 0.8), rgba(59, 130, 246, 0.3));
+                z-index: 5;
+                pointer-events: none;
+            `;
+            
+            const scheduleContainer = document.querySelector('.schedule-container');
+            if (scheduleContainer) {
+                scheduleContainer.appendChild(separator);
+            }
+        }
+    }
     
     const scheduleTable = document.querySelector('#scheduleTable');
     if (!scheduleTable) return;
@@ -1527,8 +1557,11 @@ function calculateViewDays(mode) {
             return getDaysInMonth(currentYear, currentMonth);
             
         case '2months':
+            // Always ensure minimum 61 days for 2-month view
             const thisMonth = getDaysInMonth(currentYear, currentMonth);
-            const nextMonth = getDaysInMonth(currentYear, (currentMonth + 1) % 12);
+            const nextMonthIndex = (currentMonth + 1) % 12;
+            const nextMonthYear = nextMonthIndex === 0 ? currentYear + 1 : currentYear;
+            const nextMonth = getDaysInMonth(nextMonthYear, nextMonthIndex);
             return thisMonth + nextMonth;
             
         case 'quarter':
@@ -1536,7 +1569,9 @@ function calculateViewDays(mode) {
             const startMonth = getQuarterStartMonth(quarter);
             let quarterDays = 0;
             for (let i = 0; i < 3; i++) {
-                quarterDays += getDaysInMonth(currentYear, startMonth + i);
+                const monthIndex = (startMonth + i) % 12;
+                const monthYear = startMonth + i >= 12 ? currentYear + 1 : currentYear;
+                quarterDays += getDaysInMonth(monthYear, monthIndex);
             }
             return quarterDays;
             
@@ -1569,38 +1604,28 @@ function setViewMode(mode) {
 
 function centerOnToday() {
     const today = new Date();
-    const startOfYear = new Date(today.getFullYear(), 0, 1);
-    const dayOfYear = Math.floor((today - startOfYear) / (24 * 60 * 60 * 1000));
-    
-    let centerOffset = 0;
     
     switch (currentViewMode) {
         case '1month':
-            // Center on current month start
-            const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-            const monthStartDay = Math.floor((monthStart - startOfYear) / (24 * 60 * 60 * 1000));
-            centerOffset = monthStartDay;
+            // Start at beginning of current month
+            startDate = new Date(today.getFullYear(), today.getMonth(), 1);
             break;
             
         case '2months':
-            // Center on current month start
-            const twoMonthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-            const twoMonthStartDay = Math.floor((twoMonthStart - startOfYear) / (24 * 60 * 60 * 1000));
-            centerOffset = twoMonthStartDay;
+            // Start at beginning of current month
+            startDate = new Date(today.getFullYear(), today.getMonth(), 1);
             break;
             
         case 'quarter':
-            // Center on current quarter start
+            // Start at beginning of current quarter
             const quarter = getCurrentQuarter();
-            const quarterStart = getQuarterStartMonth(quarter);
-            const quarterStartDate = new Date(today.getFullYear(), quarterStart, 1);
-            const quarterStartDay = Math.floor((quarterStartDate - startOfYear) / (24 * 60 * 60 * 1000));
-            centerOffset = quarterStartDay;
+            const quarterStartMonth = getQuarterStartMonth(quarter);
+            startDate = new Date(today.getFullYear(), quarterStartMonth, 1);
             break;
     }
     
-    // Update the global offset
-    currentOffset = centerOffset;
+    // Calculate offset from today to start date
+    currentOffset = Math.floor((startDate - today) / (24 * 60 * 60 * 1000));
     
     // Scroll the container to show today with a glow
     setTimeout(() => {
@@ -1614,11 +1639,10 @@ function scrollToToday() {
     if (!scrollContainer) return;
     
     const today = new Date();
-    const startOfYear = new Date(today.getFullYear(), 0, 1);
-    const dayOfYear = Math.floor((today - startOfYear) / (24 * 60 * 60 * 1000));
+    const daysSinceStart = Math.floor((today - startDate) / (24 * 60 * 60 * 1000));
     
-    // Calculate position of today relative to current view
-    const todayPosition = (dayOfYear - currentOffset) * pxPerDay;
+    // Calculate position of today relative to current view (accounting for pilot name column width)
+    const todayPosition = daysSinceStart * pxPerDay + 120; // 120px for pilot name column
     const containerWidth = scrollContainer.clientWidth;
     
     // Center today in the view
@@ -1631,20 +1655,18 @@ function highlightToday() {
     document.querySelectorAll('.today-highlight').forEach(el => el.classList.remove('today-highlight'));
     
     const today = new Date();
-    const startOfYear = new Date(today.getFullYear(), 0, 1);
-    const dayOfYear = Math.floor((today - startOfYear) / (24 * 60 * 60 * 1000));
     
-    // Find today's column index (accounting for pilot name column)
-    const todayIndex = dayOfYear - currentOffset + 1; // +1 for pilot name column
+    // Find today's column index relative to the view start
+    const daysSinceStart = Math.floor((today - startDate) / (24 * 60 * 60 * 1000));
+    const todayIndex = daysSinceStart + 1; // +1 for pilot name column
+    
+    console.log(`Today's date: ${today.toDateString()}, Start date: ${startDate.toDateString()}, Days since start: ${daysSinceStart}, Column index: ${todayIndex}`);
     
     if (todayIndex > 0 && todayIndex <= visibleDays) {
         // Highlight header
         const headerRow = document.querySelector('#scheduleTable thead tr');
-        if (headerRow) {
-            const todayHeader = headerRow.children[todayIndex];
-            if (todayHeader) {
-                todayHeader.classList.add('today-highlight');
-            }
+        if (headerRow && headerRow.children[todayIndex]) {
+            headerRow.children[todayIndex].classList.add('today-highlight');
         }
         
         // Highlight all cells in today's column
