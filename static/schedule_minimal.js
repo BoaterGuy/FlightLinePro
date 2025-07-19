@@ -1055,6 +1055,40 @@ function updateBlockFromBar(bar, pilotId, block) {
     block.length = Math.round(width / pxPerDay);
     
     console.log(`Updated block for ${pilotId}: start=${block.start}, length=${block.length}`);
+    
+    // Save changes to database
+    saveScheduleChanges(pilotId);
+}
+
+// Save schedule changes to database
+async function saveScheduleChanges(pilotId) {
+    try {
+        const pilot = pilots.find(p => p.id === pilotId);
+        if (!pilot || !pilot.blocks) {
+            console.log(`No blocks found for pilot ${pilotId}`);
+            return;
+        }
+        
+        const response = await fetch('/api/schedule/update', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                pilot_id: pilotId,
+                blocks: pilot.blocks
+            })
+        });
+        
+        if (response.ok) {
+            console.log(`Schedule saved successfully for ${pilotId}`);
+        } else {
+            const error = await response.json();
+            console.error(`Failed to save schedule for ${pilotId}:`, error);
+        }
+    } catch (error) {
+        console.error(`Error saving schedule for ${pilotId}:`, error);
+    }
 }
 
 // Context menu functionality
@@ -1243,7 +1277,7 @@ function showContextMenu(x, y, bar, pilotId, block) {
     }, 100);
 }
 
-function changeBlockRole(bar, block, newRole) {
+function changeBlockRole(bar, block, newRole, pilotId) {
     block.role = newRole;
     bar.textContent = newRole;
     bar.dataset.role = newRole;
@@ -1251,6 +1285,11 @@ function changeBlockRole(bar, block, newRole) {
     // Update styling
     const newStyles = getBarStyles(newRole);
     applyStyles(bar, newStyles);
+    
+    // Save changes to database
+    if (pilotId) {
+        saveScheduleChanges(pilotId);
+    }
     
     console.log(`Changed block role to: ${newRole}`);
 }
@@ -1475,6 +1514,9 @@ function createNewBlock(scheduleCell, pilotId, offsetX, role) {
         renderSchedule();
         addMonthHeaders();
         
+        // Save changes to database
+        saveScheduleChanges(pilotId);
+        
         console.log(`Created new ${role} block for ${pilotId} at day ${dayIndex}`);
         showNotification(`Created new ${role} block`);
     }
@@ -1497,6 +1539,9 @@ function createNewBlockFromClipboard(scheduleCell, pilotId, offsetX) {
             // Re-render the schedule to show the new block
             renderSchedule();
             addMonthHeaders();
+            
+            // Save changes to database
+            saveScheduleChanges(pilotId);
             
             console.log(`Pasted new ${newBlock.role} block for ${pilotId} at day ${dayIndex}`);
             showNotification('Block pasted from clipboard');

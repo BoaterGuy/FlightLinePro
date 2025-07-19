@@ -1,6 +1,6 @@
 import json
 import logging
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 from flask import jsonify, make_response, send_from_directory, request
 from app_new import app, db
 from models import User, PilotSchedule, ScheduleBlock, DutyType
@@ -217,6 +217,111 @@ def create_schedule_block():
         db.session.rollback()
         logging.error(f"Error creating schedule block: {e}")
         return jsonify({'error': 'Failed to create schedule block'}), 500
+
+
+@app.route('/api/schedule-blocks/<int:block_id>', methods=['PUT', 'PATCH'])
+def update_schedule_block(block_id):
+    """Update an existing schedule block"""
+    data = request.json
+    
+    try:
+        schedule_block = ScheduleBlock.query.get_or_404(block_id)
+        
+        # Update fields if provided
+        if 'start_date' in data:
+            schedule_block.start_date = datetime.strptime(data['start_date'], '%Y-%m-%d').date()
+        if 'end_date' in data:
+            schedule_block.end_date = datetime.strptime(data['end_date'], '%Y-%m-%d').date()
+        if 'duty_type' in data:
+            schedule_block.duty_type = data['duty_type']
+        if 'flight_number' in data:
+            schedule_block.flight_number = data.get('flight_number')
+        if 'aircraft_tail' in data:
+            schedule_block.aircraft_tail = data.get('aircraft_tail')
+        if 'notes' in data:
+            schedule_block.notes = data.get('notes')
+            
+        schedule_block.updated_at = datetime.now()
+        db.session.commit()
+        
+        return jsonify({'message': 'Schedule block updated successfully'}), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error updating schedule block {block_id}: {e}")
+        return jsonify({'error': 'Failed to update schedule block'}), 500
+
+
+@app.route('/api/schedule-blocks/<int:block_id>', methods=['DELETE'])
+def delete_schedule_block(block_id):
+    """Delete a schedule block"""
+    try:
+        schedule_block = ScheduleBlock.query.get_or_404(block_id)
+        db.session.delete(schedule_block)
+        db.session.commit()
+        
+        return jsonify({'message': 'Schedule block deleted successfully'}), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error deleting schedule block {block_id}: {e}")
+        return jsonify({'error': 'Failed to delete schedule block'}), 500
+
+
+@app.route('/api/schedule/update', methods=['POST'])
+def bulk_update_schedule():
+    """Bulk update schedule blocks for interactive table changes"""
+    data = request.json
+    
+    try:
+        pilot_id = data.get('pilot_id')
+        blocks_data = data.get('blocks', [])
+        
+        if not pilot_id:
+            return jsonify({'error': 'pilot_id is required'}), 400
+        
+        # Find the user
+        user = User.query.filter(
+            (User.employee_id == pilot_id) | (User.id == pilot_id)
+        ).first()
+        
+        if not user:
+            return jsonify({'error': 'Pilot not found'}), 404
+        
+        # Clear existing blocks for this user
+        ScheduleBlock.query.filter_by(user_id=user.id).delete()
+        
+        # Add new blocks
+        today = date.today()
+        
+        for block_data in blocks_data:
+            start_day = block_data.get('start', 0)
+            length = block_data.get('length', 1)
+            role = block_data.get('role', 'X')
+            
+            start_date = today + timedelta(days=start_day)
+            end_date = today + timedelta(days=start_day + length - 1)
+            
+            schedule_block = ScheduleBlock(
+                pilot_schedule_id=user.pilot_schedules[0].id if user.pilot_schedules else None,
+                user_id=user.id,
+                start_date=start_date,
+                end_date=end_date,
+                duty_type=role,
+                created_at=datetime.now(),
+                updated_at=datetime.now()
+            )
+            db.session.add(schedule_block)
+        
+        db.session.commit()
+        logging.info(f"Updated schedule for pilot {pilot_id} with {len(blocks_data)} blocks")
+        
+        return jsonify({'message': 'Schedule updated successfully'}), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error bulk updating schedule: {e}")
+        return jsonify({'error': 'Failed to update schedule'}), 500
 
 
 # Static file serving routes (for development)
