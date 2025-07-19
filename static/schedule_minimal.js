@@ -513,6 +513,38 @@ function updateViewButtons() {
     if (activeBtn) activeBtn.classList.add('active');
 }
 
+// Refresh schedule from database after changes
+async function refreshScheduleFromDatabase() {
+    try {
+        console.log('Refreshing schedule data from database...');
+        const response = await fetch('/api/schedule');
+        const data = await response.json();
+        
+        if (data && data.length > 0) {
+            // Update pilots data with fresh database data
+            pilotsData = data; // Update the original data source
+            
+            pilots = data.map(pilot => ({
+                id: pilot.id,
+                name: pilot.name,
+                blocks: convertScheduleToBlocks(pilot.schedule || [])
+            }));
+            
+            console.log('Schedule refreshed from database');
+            
+            // Re-render everything to reflect changes
+            renderSchedule();
+            addMonthHeaders();
+            addMonthSeparators();
+            updateCrewCountRow();
+            displayPilotPerformance();
+            
+        }
+    } catch (error) {
+        console.error('Failed to refresh schedule from database:', error);
+    }
+}
+
 // Load data function
 function loadScheduleData() {
     console.log('Loading schedule data...');
@@ -529,7 +561,10 @@ function loadScheduleData() {
                     blocks: convertScheduleToBlocks(pilot.schedule || [])
                 }));
                 console.log('Converted pilots:', pilots);
+                pilotsData = data; // Store original data for performance calculations
                 renderSchedule();
+                updateCrewCountRow();
+                displayPilotPerformance();
             }
         })
         .catch(error => {
@@ -1082,6 +1117,8 @@ async function saveScheduleChanges(pilotId) {
         
         if (response.ok) {
             console.log(`Schedule saved successfully for ${pilotId}`);
+            // Refresh the schedule data from database to ensure UI is synchronized
+            await refreshScheduleFromDatabase();
         } else {
             const error = await response.json();
             console.error(`Failed to save schedule for ${pilotId}:`, error);

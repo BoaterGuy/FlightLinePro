@@ -280,10 +280,13 @@ def bulk_update_schedule():
         if not pilot_id:
             return jsonify({'error': 'pilot_id is required'}), 400
         
-        # Find the user
-        user = User.query.filter(
-            (User.employee_id == pilot_id) | (User.id == pilot_id)
-        ).first()
+        # Find the user by employee_id (string) first, then try by username
+        user = User.query.filter_by(employee_id=pilot_id).first()
+        if not user:
+            user = User.query.filter_by(username=pilot_id).first()
+        if not user:
+            # Try to find by first name for backwards compatibility
+            user = User.query.filter_by(first_name=pilot_id).first()
         
         if not user:
             return jsonify({'error': 'Pilot not found'}), 404
@@ -302,8 +305,11 @@ def bulk_update_schedule():
             start_date = today + timedelta(days=start_day)
             end_date = today + timedelta(days=start_day + length - 1)
             
+            # Get or create pilot schedule
+            pilot_schedule = PilotSchedule.query.filter_by(user_id=user.id).first()
+            
             schedule_block = ScheduleBlock(
-                pilot_schedule_id=user.pilot_schedules[0].id if user.pilot_schedules else None,
+                pilot_schedule_id=pilot_schedule.id if pilot_schedule else None,
                 user_id=user.id,
                 start_date=start_date,
                 end_date=end_date,
