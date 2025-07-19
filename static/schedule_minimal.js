@@ -406,6 +406,10 @@ function renderSchedule() {
     
     table.appendChild(tbody);
     console.log('Schedule rendered successfully');
+    
+    // Populate performance tables after rendering schedule
+    populateCrewPerformanceTable();
+    populatePTOBalanceTable();
 }
 
 // View control functions
@@ -1931,4 +1935,121 @@ function highlightToday() {
         `;
         document.head.appendChild(style);
     }
+}
+
+// Crew Performance Functions
+function populateCrewPerformanceTable() {
+    const tbody = document.getElementById('crewPerformanceTable');
+    if (!tbody) return;
+    
+    tbody.innerHTML = '';
+    
+    pilots.forEach(pilot => {
+        const row = document.createElement('tr');
+        
+        const stats = calculatePilotStats(pilot);
+        
+        row.innerHTML = `
+            <td style="text-align: center; color: #e2e8f0;">${pilot.name}</td>
+            <td style="text-align: center; color: #06b6d4; font-weight: bold;">${pilot.role}</td>
+            <td style="text-align: center; color: #10b981;">${stats.workedDaysQtr} / ${stats.workedDaysYear}</td>
+            <td style="text-align: center; color: #f59e0b;">${stats.offDaysQtr} / ${stats.offDaysYear}</td>
+            <td style="text-align: center; color: #8b5cf6;">${stats.incentiveDaysQtr} / ${stats.incentiveDaysYear}</td>
+        `;
+        
+        tbody.appendChild(row);
+    });
+}
+
+function populatePTOBalanceTable() {
+    const tbody = document.getElementById('ptoBalanceTable');
+    if (!tbody) return;
+    
+    tbody.innerHTML = '';
+    
+    pilots.forEach(pilot => {
+        const row = document.createElement('tr');
+        
+        const ptoStats = calculatePTOStats(pilot);
+        
+        row.innerHTML = `
+            <td style="color: #e2e8f0;">${pilot.name}</td>
+            <td style="color: #10b981; text-align: center;">${ptoStats.available}</td>
+            <td style="color: #ef4444; text-align: center;">${ptoStats.used}</td>
+        `;
+        
+        tbody.appendChild(row);
+    });
+}
+
+function calculatePilotStats(pilot) {
+    if (!pilot.blocks) {
+        return {
+            workedDaysQtr: 0, workedDaysYear: 0,
+            offDaysQtr: 0, offDaysYear: 0,
+            incentiveDaysQtr: 0, incentiveDaysYear: 0
+        };
+    }
+    
+    let workedDaysYear = 0, offDaysYear = 0, incentiveDaysYear = 0;
+    let workedDaysQtr = 0, offDaysQtr = 0, incentiveDaysQtr = 0;
+    
+    const today = new Date();
+    const currentQuarterStart = Math.floor((today.getMonth()) / 3) * 90; 
+    const currentQuarterEnd = currentQuarterStart + 90;
+    
+    pilot.blocks.forEach(block => {
+        const blockEnd = block.start + block.length;
+        
+        // Count year stats
+        if (block.role === 'P' || block.role === 'S' || block.role === 'H') {
+            workedDaysYear += block.length;
+        } else if (block.role === 'X' || block.role === 'V') {
+            offDaysYear += block.length;
+        } else if (block.role === 'I') {
+            incentiveDaysYear += block.length;
+        }
+        
+        // Count quarter stats (if block intersects current quarter)
+        if (block.start < currentQuarterEnd && blockEnd > currentQuarterStart) {
+            const qtrStart = Math.max(block.start, currentQuarterStart);
+            const qtrEnd = Math.min(blockEnd, currentQuarterEnd);
+            const qtrLength = qtrEnd - qtrStart;
+            
+            if (block.role === 'P' || block.role === 'S' || block.role === 'H') {
+                workedDaysQtr += qtrLength;
+            } else if (block.role === 'X' || block.role === 'V') {
+                offDaysQtr += qtrLength;
+            } else if (block.role === 'I') {
+                incentiveDaysQtr += qtrLength;
+            }
+        }
+    });
+    
+    return {
+        workedDaysQtr, workedDaysYear,
+        offDaysQtr, offDaysYear,
+        incentiveDaysQtr, incentiveDaysYear
+    };
+}
+
+function calculatePTOStats(pilot) {
+    if (!pilot.blocks) {
+        return { available: 28, used: 0 };
+    }
+    
+    let vacationDaysUsed = 0;
+    
+    pilot.blocks.forEach(block => {
+        if (block.role === 'V') {
+            vacationDaysUsed += block.length;
+        }
+    });
+    
+    const annualPTO = 28; // Standard annual PTO
+    
+    return {
+        available: annualPTO,
+        used: vacationDaysUsed
+    };
 }
