@@ -1,57 +1,10 @@
-// === PHASE 1: DATA MODEL ===
-const ScheduleModel = {
-    // Core data
-    pilots: [],
-    aircraftCount: 2,
-    copiedBlock: null,
-    
-    // View configuration
-    visibleDays: 31,
-    pxPerDay: 40,
-    startDate: new Date(new Date().getFullYear(), 0, 1), // January 1st of current year
-    zoomLevel: 100,
-    currentViewWindow: '1month',
-    
-    // View presets
-    viewPresets: {
-        '1month': 31,
-        '2months': 62, 
-        'quarter': 92,
-        'year': 365
-    },
-    
-    // Calculate dynamic pixel width
-    calculatePxPerDay: function() {
-        const container = document.querySelector('.scroll-container');
-        if (container) {
-            this.pxPerDay = Math.floor(container.clientWidth / this.visibleDays);
-            if (this.pxPerDay < 10) this.pxPerDay = 10; // Minimum readable width
-        }
-    },
-    
-    // Update view configuration
-    updateView: function(viewKey) {
-        this.visibleDays = this.viewPresets[viewKey] || 31;
-        this.currentViewWindow = viewKey;
-        this.calculatePxPerDay();
-        ScheduleRenderer.render();
-    },
-    
-    // Initialize model
-    init: function() {
-        this.calculatePxPerDay();
-    }
-};
-
-// Legacy compatibility - these will reference the model
-let pxPerDay = ScheduleModel.pxPerDay;
-let visibleDays = ScheduleModel.visibleDays;
-let displayDays = ScheduleModel.visibleDays;
-let zoomLevel = ScheduleModel.zoomLevel;
-let currentViewWindow = ScheduleModel.currentViewWindow;
-let scheduleStartDate = ScheduleModel.startDate;
-let scrollOffset = 0;
-let aircraftCount = ScheduleModel.aircraftCount;
+// Global configuration
+let pilots = [];
+let visibleDays = 365;
+let startDate = new Date(new Date().getFullYear(), 0, 1); // January 1st of current year
+let pxPerDay = 40;
+let aircraftCount = 2;
+let copiedBlock = null;
 
 // Calculate today's position for highlighting
 function getTodayIndex() {
@@ -82,124 +35,136 @@ function getViewConfigs() {
     };
 }
 
-// === PHASE 2: SCHEDULE RENDERER ===
-const ScheduleRenderer = {
-    // Main render function
-    render: function() {
-        // Update legacy globals for compatibility
-        pxPerDay = ScheduleModel.pxPerDay;
-        visibleDays = ScheduleModel.visibleDays;
-        pilots = ScheduleModel.pilots;
-        aircraftCount = ScheduleModel.aircraftCount;
-        
-        // Clear existing table
-        const tbody = document.querySelector('tbody');
-        if (tbody) {
-            tbody.innerHTML = '';
-        }
-        
-        // Render components
-        this.renderHeaders();
-        this.renderScheduleRows();
-        this.renderCounterRow();
-        
-        console.log(`Rendered schedule: ${visibleDays} days, ${pxPerDay}px per day`);
-    },
+// Main schedule rendering function
+function renderSchedule() {
+    console.log('Rendering schedule with', visibleDays, 'days');
     
-    // Render table headers  
-    renderHeaders: function() {
-        const thead = document.querySelector('thead');
-        if (!thead) return;
-        
+    // Step 1: Calculate pxPerDay based on container width
+    const scrollContainer = document.querySelector('.scroll-container');
+    if (scrollContainer) {
+        pxPerDay = Math.floor(scrollContainer.clientWidth / visibleDays);
+        if (pxPerDay < 10) pxPerDay = 10; // Minimum readable width
+    }
+    
+    console.log(`Calculated pxPerDay: ${pxPerDay}px for ${visibleDays} days`);
+    
+    // Step 2: Build table headers
+    const thead = document.querySelector('thead');
+    if (thead) {
         thead.innerHTML = '';
         
-        // Month header row
-        const monthHeaderRow = document.createElement('tr');
-        const crewHeaderCell = document.createElement('th');
-        crewHeaderCell.className = 'month-header';
-        crewHeaderCell.textContent = 'Month';
-        crewHeaderCell.style.width = `${ScheduleModel.pxPerDay}px`;
-        crewHeaderCell.style.minWidth = `${ScheduleModel.pxPerDay}px`;
-        monthHeaderRow.appendChild(crewHeaderCell);
+        // Create header row
+        const headerRow = document.createElement('tr');
         
-        // Day header row
-        const dayHeaderRow = document.createElement('tr');
-        const crewDayHeaderCell = document.createElement('th');
-        crewDayHeaderCell.textContent = 'Crew Member';
-        crewDayHeaderCell.style.width = `${ScheduleModel.pxPerDay}px`;
-        crewDayHeaderCell.style.minWidth = `${ScheduleModel.pxPerDay}px`;
-        dayHeaderRow.appendChild(crewDayHeaderCell);
+        // Pilot name column
+        const pilotHeader = document.createElement('th');
+        pilotHeader.textContent = 'Pilot ID';
+        pilotHeader.style.width = `${pxPerDay}px`;
+        pilotHeader.style.minWidth = `${pxPerDay}px`;
+        headerRow.appendChild(pilotHeader);
         
-        // Add month and day headers for visible days
-        this.generateDateHeaders(monthHeaderRow, dayHeaderRow);
-        
-        thead.appendChild(monthHeaderRow);
-        thead.appendChild(dayHeaderRow);
-    },
-    
-    // Generate date headers
-    generateDateHeaders: function(monthRow, dayRow) {
-        let currentMonth = '';
-        let monthColspan = 0;
-        let monthCell = null;
-        
-        for (let day = 0; day < ScheduleModel.visibleDays; day++) {
-            const date = new Date(ScheduleModel.startDate);
-            date.setDate(date.getDate() + day);
+        // Day columns
+        for (let i = 0; i < visibleDays; i++) {
+            const d = new Date(startDate);
+            d.setDate(d.getDate() + i);
             
-            const monthName = date.toLocaleString('default', { month: 'long', year: 'numeric' });
-            const dayOfWeek = date.toLocaleDateString('en-US', { weekday: 'short' });
-            const dayOfMonth = date.getDate();
-            
-            // Month header logic
-            if (monthName !== currentMonth) {
-                if (monthCell) {
-                    monthCell.colSpan = monthColspan;
-                }
-                
-                currentMonth = monthName;
-                monthColspan = 1;
-                monthCell = document.createElement('th');
-                monthCell.className = 'month-header';
-                monthCell.textContent = monthName;
-                monthCell.style.width = `${ScheduleModel.pxPerDay}px`;
-                monthCell.style.minWidth = `${ScheduleModel.pxPerDay}px`;
-                monthRow.appendChild(monthCell);
-            } else {
-                monthColspan++;
-            }
-            
-            // Day header
-            const dayCell = document.createElement('th');
-            dayCell.textContent = `${dayOfWeek} ${dayOfMonth}`;
-            dayCell.style.width = `${ScheduleModel.pxPerDay}px`;
-            dayCell.style.minWidth = `${ScheduleModel.pxPerDay}px`;
-            dayCell.style.textAlign = 'center';
+            const th = document.createElement('th');
+            th.innerHTML = `${d.getMonth() + 1}/${d.getDate()}<br>${d.toLocaleDateString('en-US', { weekday: 'short' })}`;
+            th.style.width = `${pxPerDay}px`;
+            th.style.minWidth = `${pxPerDay}px`;
+            th.style.textAlign = 'center';
+            th.style.fontSize = '0.8em';
             
             // Weekend styling
-            if (date.getDay() === 0 || date.getDay() === 6) {
-                dayCell.classList.add('weekend');
+            if (d.getDay() === 0 || d.getDay() === 6) {
+                th.classList.add('weekend');
             }
             
-            dayRow.appendChild(dayCell);
+            headerRow.appendChild(th);
         }
         
-        // Set final month colspan
-        if (monthCell) {
-            monthCell.colSpan = monthColspan;
-        }
-    },
-    
-    // Render schedule rows
-    renderScheduleRows: function() {
-        renderSchedule(); // Use existing function for now
-    },
-    
-    // Render counter row
-    renderCounterRow: function() {
-        // This will be handled by existing renderSchedule function
+        thead.appendChild(headerRow);
     }
-};
+    
+    // Step 3: Build pilot rows
+    const tbody = document.querySelector('tbody');
+    if (tbody) {
+        tbody.innerHTML = '';
+        
+        pilots.forEach(pilot => {
+            const tr = document.createElement('tr');
+            
+            // Pilot ID cell
+            const pilotCell = document.createElement('td');
+            pilotCell.textContent = pilot.id || pilot.name;
+            pilotCell.style.width = `${pxPerDay}px`;
+            pilotCell.style.minWidth = `${pxPerDay}px`;
+            pilotCell.style.fontWeight = 'bold';
+            pilotCell.style.position = 'relative';
+            tr.appendChild(pilotCell);
+            
+            // Schedule cells container - we'll use the first cell for positioning
+            const scheduleCell = document.createElement('td');
+            scheduleCell.colSpan = visibleDays;
+            scheduleCell.style.position = 'relative';
+            scheduleCell.style.width = `${visibleDays * pxPerDay}px`;
+            scheduleCell.style.height = '40px';
+            tr.appendChild(scheduleCell);
+            
+            // Add schedule blocks as positioned divs
+            if (pilot.blocks) {
+                pilot.blocks.forEach((block, blockIndex) => {
+                    const bar = document.createElement('div');
+                    bar.className = 'bar';
+                    bar.dataset.pilot = pilot.id || pilot.name;
+                    bar.dataset.blockIndex = blockIndex;
+                    bar.dataset.role = block.role;
+                    
+                    // Position and size
+                    const blockStart = block.start || 0;
+                    const blockEnd = block.end || blockStart;
+                    const blockLength = blockEnd - blockStart + 1;
+                    
+                    bar.style.left = `${blockStart * pxPerDay}px`;
+                    bar.style.width = `${blockLength * pxPerDay}px`;
+                    bar.style.height = '32px';
+                    bar.style.position = 'absolute';
+                    bar.style.top = '4px';
+                    bar.style.zIndex = '10';
+                    
+                    // Role-based styling
+                    applyRoleStyling(bar, block.role);
+                    
+                    // Add to schedule cell
+                    scheduleCell.appendChild(bar);
+                });
+            }
+            
+            tbody.appendChild(tr);
+        });
+    }
+    
+    // Step 4: Initialize interactions
+    initInteract();
+}
+
+// Initialize drag/drop interactions and tooltips
+function initInteract() {
+    console.log('Initializing interactions...');
+    
+    // Remove existing event listeners to prevent duplicates
+    document.removeEventListener('mousedown', handleMouseDown);
+    document.removeEventListener('mousemove', handleMouseMove);
+    document.removeEventListener('mouseup', handleMouseUp);
+    
+    // Add fresh event listeners
+    document.addEventListener('mousedown', handleMouseDown);
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+    
+    // Initialize tooltips
+    initTooltips();
+}
 
 // Interaction state
 let activeBar = null;
@@ -344,7 +309,7 @@ const sampleData = [
 
 // Utility functions
 function snapToGrid(value) {
-    return Math.round(value / ScheduleModel.pxPerDay) * ScheduleModel.pxPerDay;
+    return Math.round(value / pxPerDay) * pxPerDay;
 }
 
 function formatDate(d) {
@@ -1035,62 +1000,118 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // Public functions
 function loadScheduleData() {
-    // Phase 1: Initialize Model
-    ScheduleModel.init();
-    ScheduleModel.startDate = new Date(new Date().getFullYear(), 0, 1); // January 1st
+    console.log('Loading schedule data...');
     
     // Try to load from API first, fall back to sample data
     fetch('/api/schedule')
         .then(response => response.json())
         .then(data => {
             if (data && data.length > 0) {
-                ScheduleModel.pilots = data.map(pilot => ({
-                    id: pilot.id,
+                // Convert API data to blocks format
+                pilots = data.map(pilot => ({
+                    id: pilot.id || pilot.name,
                     name: pilot.name,
                     role: pilot.role,
                     blocks: convertScheduleToBlocks(pilot.schedule || [])
                 }));
             } else {
-                // Fall back to extended sample data
-                const extendedData = extendScheduleData();
-                ScheduleModel.pilots = extendedData.map(pilot => ({
-                    id: pilot.id,
-                    name: pilot.name,
-                    role: pilot.role,
-                    blocks: convertScheduleToBlocks(pilot.schedule || [])
-                }));
+                // Create sample data in blocks format
+                pilots = [
+                    {
+                        id: 'MMOT',
+                        name: 'Captain Martin',
+                        role: 'Pilot',
+                        blocks: [
+                            { start: 2, end: 6, role: 'P' },
+                            { start: 10, end: 12, role: 'S' },
+                            { start: 20, end: 25, role: 'H' }
+                        ]
+                    },
+                    {
+                        id: 'SARAH',
+                        name: 'Sarah Chen',
+                        role: 'Pilot', 
+                        blocks: [
+                            { start: 1, end: 4, role: 'S' },
+                            { start: 8, end: 15, role: 'P' },
+                            { start: 28, end: 30, role: 'V' }
+                        ]
+                    },
+                    {
+                        id: 'JAMES',
+                        name: 'James Wilson',
+                        role: 'Cabin Server',
+                        blocks: [
+                            { start: 3, end: 7, role: 'H' },
+                            { start: 12, end: 18, role: 'H' },
+                            { start: 25, end: 27, role: 'X' }
+                        ]
+                    },
+                    {
+                        id: 'EMMA',
+                        name: 'Emma Taylor',
+                        role: 'Pilot',
+                        blocks: [
+                            { start: 5, end: 9, role: 'P' },
+                            { start: 15, end: 22, role: 'S' },
+                            { start: 29, end: 31, role: 'R' }
+                        ]
+                    }
+                ];
             }
             
-            // Update legacy global for compatibility
-            pilots = ScheduleModel.pilots;
-            
-            // Phase 2: Render with new data
-            regenerateScheduleTable();
-            ScheduleRenderer.render();
-            
-            // Phase 3: Set initial view
-            ScheduleControls.setView('1month');
+            console.log('Pilots loaded:', pilots);
+            renderSchedule();
         })
         .catch(error => {
-            console.log('Using sample data:', error);
-            // Use extended sample data on error
-            const extendedData = extendScheduleData();
-            ScheduleModel.pilots = extendedData.map(pilot => ({
-                id: pilot.id,
-                name: pilot.name,
-                role: pilot.role,
-                blocks: convertScheduleToBlocks(pilot.schedule || [])
-            }));
+            console.log('Using sample data due to error:', error);
             
-            // Update legacy global for compatibility
-            pilots = ScheduleModel.pilots;
+            // Create sample data in blocks format  
+            pilots = [
+                {
+                    id: 'MMOT',
+                    name: 'Captain Martin',
+                    role: 'Pilot',
+                    blocks: [
+                        { start: 2, end: 6, role: 'P' },
+                        { start: 10, end: 12, role: 'S' },
+                        { start: 20, end: 25, role: 'H' }
+                    ]
+                },
+                {
+                    id: 'SARAH',
+                    name: 'Sarah Chen', 
+                    role: 'Pilot',
+                    blocks: [
+                        { start: 1, end: 4, role: 'S' },
+                        { start: 8, end: 15, role: 'P' },
+                        { start: 28, end: 30, role: 'V' }
+                    ]
+                },
+                {
+                    id: 'JAMES',
+                    name: 'James Wilson',
+                    role: 'Cabin Server',
+                    blocks: [
+                        { start: 3, end: 7, role: 'H' },
+                        { start: 12, end: 18, role: 'H' },
+                        { start: 25, end: 27, role: 'X' }
+                    ]
+                },
+                {
+                    id: 'EMMA',
+                    name: 'Emma Taylor',
+                    role: 'Pilot',
+                    blocks: [
+                        { start: 5, end: 9, role: 'P' },
+                        { start: 15, end: 22, role: 'S' },
+                        { start: 29, end: 31, role: 'R' }
+                    ]
+                }
+            ];
             
-            // Phase 2: Render with new data
-            regenerateScheduleTable();
-            ScheduleRenderer.render();
-            
-            // Phase 3: Set initial view
-            ScheduleControls.setView('1month');
+            console.log('Sample pilots loaded:', pilots);
+            renderSchedule();
         });
 }
 
@@ -2308,10 +2329,35 @@ function updateAircraftCount(count) {
 }
 
 // Initialize when page loads
+// Simple view controls
+function setViewWindow(days) {
+    visibleDays = days;
+    renderSchedule();
+}
+
 document.addEventListener('DOMContentLoaded', function() {
-    // Phase 3: Initialize Controls
-    ScheduleControls.init();
-    
-    // Phase 1 & 2: Load Data and Render
+    console.log('DOM loaded, initializing schedule...');
     loadScheduleData();
+    
+    // Setup view control buttons
+    document.querySelectorAll('.view-control-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const text = this.textContent.trim();
+            switch(text) {
+                case '1 Month': setViewWindow(31); break;
+                case '2 Months': setViewWindow(62); break;
+                case 'Quarter': setViewWindow(92); break;
+                default: setViewWindow(365); break;
+            }
+            
+            // Update button states
+            document.querySelectorAll('.view-control-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+        });
+    });
+    
+    // Add window resize handler
+    window.addEventListener('resize', function() {
+        setTimeout(renderSchedule, 100);
+    });
 });
