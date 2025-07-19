@@ -118,6 +118,13 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
+### July 19, 2025 - Dynamic Bar Scaling & Enhanced View Compression
+- **Adaptive Bar Heights**: Schedule bars now scale dynamically - 28px (1-month), 20px (2-month), 16px (quarter view)
+- **View-Responsive Sizing**: Font sizes and border radius adjust automatically for optimal readability at each compression level
+- **Fixed 2-Month View Rendering**: Resolved bar visibility issues in compressed views with explicit styling and positioning
+- **Improved Compression Minimums**: Higher pixel-per-day minimums ensure bars remain visible in all view modes
+- **Clean Visual Hierarchy**: Thinner bars in expanded views reduce visual clutter while maintaining clear role identification
+
 ### July 19, 2025 - Simplified Crew Count Monitoring with Focused Visual Alerts
 - **Decluttered Interface**: Crew count row only appears when there are actual shortages
 - **Focused Cell Highlighting**: Blue overlay for pilot overlaps (>2 per aircraft), yellow for cabin server overlaps (>1 per aircraft)

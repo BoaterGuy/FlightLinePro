@@ -167,21 +167,50 @@ function generateYearlyBlocks(pilotId) {
 
 // Role styling function with bubble design
 function getBarStyles(role) {
+    // Dynamic sizing based on view mode
+    let height, top, borderRadius, fontSize;
+    
+    switch(currentViewMode) {
+        case '1month':
+            height = '28px';
+            top = '6px';
+            borderRadius = '14px';
+            fontSize = '0.8rem';
+            break;
+        case '2months':
+            height = '20px';
+            top = '10px';
+            borderRadius = '10px';
+            fontSize = '0.6rem';
+            break;
+        case 'quarter':
+            height = '16px';
+            top = '12px';
+            borderRadius = '8px';
+            fontSize = '0.5rem';
+            break;
+        default:
+            height = '28px';
+            top = '6px';
+            borderRadius = '14px';
+            fontSize = '0.8rem';
+    }
+    
     const styles = {
         position: 'absolute',
-        height: '28px',
-        top: '6px',
-        borderRadius: '14px',
+        height: height,
+        top: top,
+        borderRadius: borderRadius,
         display: 'block',
         alignItems: 'center',
         justifyContent: 'center',
         color: 'white',
         fontWeight: 'bold',
-        fontSize: currentViewMode === '2months' ? '0.6rem' : '0.8rem',
+        fontSize: fontSize,
         cursor: 'grab',
         zIndex: '10',
-        boxShadow: '0 2px 4px rgba(0,0,0,0.5)',
-        border: '1px solid rgba(255,255,255,0.3)',
+        boxShadow: '0 1px 2px rgba(0,0,0,0.4)',
+        border: '1px solid rgba(255,255,255,0.2)',
         transition: 'none',
         userSelect: 'none',
         visibility: 'visible',
