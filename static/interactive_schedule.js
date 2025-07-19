@@ -895,6 +895,8 @@ function loadScheduleData() {
                     blocks: convertScheduleToBlocks(pilot.schedule || [])
                 }));
             }
+            // Force table regeneration and render after data loads
+            regenerateScheduleTable();
             renderSchedule();
         })
         .catch(error => {
@@ -907,6 +909,8 @@ function loadScheduleData() {
                 role: pilot.role,
                 blocks: convertScheduleToBlocks(pilot.schedule || [])
             }));
+            // Force table regeneration and render after data loads
+            regenerateScheduleTable();
             renderSchedule();
         });
 }
@@ -1771,11 +1775,23 @@ function updateZoomDisplay() {
 }
 
 function regenerateScheduleTable() {
+    console.log('Regenerating schedule table with', visibleDays, 'days');
     const table = document.getElementById('scheduleTable');
     const thead = table.querySelector('thead');
     
-    // Clear existing headers
+    // Force clear all existing headers and recreate
     thead.innerHTML = '';
+    
+    // Ensure we have valid parameters
+    if (!visibleDays || visibleDays <= 0) {
+        console.error('Invalid visibleDays:', visibleDays);
+        visibleDays = 30; // Default fallback
+    }
+    
+    if (!pxPerDay || pxPerDay <= 0) {
+        console.error('Invalid pxPerDay:', pxPerDay);
+        pxPerDay = 40; // Default fallback
+    }
     
     // Calculate total width and set table width
     const totalWidth = visibleDays * pxPerDay + 120;
@@ -1812,7 +1828,16 @@ function regenerateScheduleTable() {
         const today = new Date();
         const date = new Date(today.getTime() + (i * 24 * 60 * 60 * 1000));
         
-        const monthKey = date.toLocaleDateString('en-US', {month: 'long', year: 'numeric'});
+        let monthKey;
+        try {
+            monthKey = date.toLocaleDateString('en-US', {month: 'long', year: 'numeric'});
+            if (!monthKey || monthKey === 'Invalid Date') {
+                throw new Error('Invalid month key');
+            }
+        } catch (e) {
+            console.error('Error formatting date for month key at index', i, date, e);
+            monthKey = `Month ${date.getMonth() + 1} ${date.getFullYear()}`;
+        }
         
         if (currentMonth !== monthKey) {
             if (currentMonth) {
@@ -1824,11 +1849,20 @@ function regenerateScheduleTable() {
             monthDayCount++;
         }
         
-        // Create day header
+        // Create day header with error handling
         const dayTh = document.createElement('th');
         const dayOfWeek = date.getDay(); // 0 = Sunday, 6 = Saturday
         const dayLetters = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-        dayTh.innerHTML = `${dayLetters[dayOfWeek]}<br>${date.getDate()}`;
+        const dayNumber = date.getDate();
+        
+        // Ensure valid date and format
+        if (isNaN(dayOfWeek) || isNaN(dayNumber)) {
+            console.error('Invalid date calculation at index', i, date);
+            dayTh.innerHTML = `?<br>?`;
+        } else {
+            dayTh.innerHTML = `${dayLetters[dayOfWeek]}<br>${dayNumber}`;
+        }
+        
         dayTh.style.width = `${pxPerDay}px`;
         dayTh.style.minWidth = `${pxPerDay}px`;
         dayTh.style.maxWidth = `${pxPerDay}px`;
@@ -1889,6 +1923,22 @@ function regenerateScheduleTable() {
     // Add both header rows to thead
     thead.appendChild(monthHeaderRow);
     thead.appendChild(dayHeaderRow);
+    
+    // Force refresh to ensure headers are visible
+    setTimeout(() => {
+        const allHeaders = thead.querySelectorAll('th');
+        let emptyHeaders = 0;
+        allHeaders.forEach(th => {
+            if (!th.textContent || th.textContent.trim() === '') {
+                emptyHeaders++;
+            }
+        });
+        
+        if (emptyHeaders > 0) {
+            console.warn('Found', emptyHeaders, 'empty headers, forcing regeneration');
+            regenerateScheduleTable();
+        }
+    }, 100);
 }
 
 function autoFitToWindow() {
