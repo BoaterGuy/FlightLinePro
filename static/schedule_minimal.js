@@ -2149,7 +2149,7 @@ function updateCrewCounts() {
     const scheduleTable = document.getElementById('scheduleTable');
     if (scheduleTable) {
         addCrewCountRow(scheduleTable);
-        highlightOverlaps();
+        applyOverlapHighlighting();
     }
 }
 
@@ -2257,6 +2257,94 @@ function checkForShortages(requiredPilots, requiredCabinServers) {
 }
 
 // Apply focused cell highlighting for crew overlaps
+function applyOverlapHighlighting() {
+    console.log('Applying overlap highlighting...');
+    
+    // Clear any existing overlap styling first
+    const allCells = document.querySelectorAll('td');
+    allCells.forEach(cell => {
+        cell.classList.remove('pilot-overlap', 'cabin-overlap');
+        const existingOverlays = cell.querySelectorAll('.overlap-highlight');
+        existingOverlays.forEach(overlay => overlay.remove());
+    });
+    
+    // Fixed aircraft count
+    const aircraftCount = 2;
+    const maxPilotsPerAircraft = 2;
+    const maxCabinServersPerAircraft = 1;
+    
+    console.log(`Checking overlaps for ${aircraftCount} aircraft - max ${maxPilotsPerAircraft * aircraftCount} pilots, ${maxCabinServersPerAircraft * aircraftCount} cabin servers`);
+    
+    // Check each visible day for overlaps
+    for (let dayIndex = 0; dayIndex < visibleDays; dayIndex++) {
+        const actualDayIndex = currentViewStart + dayIndex;
+        const crewCount = getCrewCountForDay(actualDayIndex);
+        
+        // Calculate date for debugging
+        const date = new Date(startDate);
+        date.setDate(startDate.getDate() + actualDayIndex);
+        const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        
+        const pilotOverlap = crewCount.pilots > (maxPilotsPerAircraft * aircraftCount);
+        const cabinOverlap = crewCount.cabinServers > (maxCabinServersPerAircraft * aircraftCount);
+        
+        // Log overlap detection
+        if (pilotOverlap || cabinOverlap) {
+            console.log(`OVERLAP FOUND ${dateStr} (day ${actualDayIndex}): ${crewCount.pilots} pilots, ${crewCount.cabinServers} cabin servers`);
+            console.log(`  - Pilot overlap: ${pilotOverlap}, Cabin overlap: ${cabinOverlap}`);
+            
+            // Apply column highlighting for this day
+            applyColumnHighlight(dayIndex, pilotOverlap, cabinOverlap);
+        }
+    }
+}
+
+// Apply blue/yellow highlight to specific column
+function applyColumnHighlight(dayIndex, pilotOverlap, cabinOverlap) {
+    const table = document.getElementById('scheduleTable');
+    if (!table) return;
+    
+    // Get all cells in this column (dayIndex + 1 because first column is pilot names)
+    const columnIndex = dayIndex + 1;
+    const rows = table.querySelectorAll('tr');
+    
+    rows.forEach((row, rowIndex) => {
+        if (rowIndex === 0) return; // Skip header row
+        
+        const cell = row.cells[columnIndex];
+        if (!cell) return;
+        
+        // Create overlay div for highlighting
+        const overlay = document.createElement('div');
+        overlay.className = 'overlap-highlight';
+        overlay.style.cssText = `
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            z-index: 5;
+        `;
+        
+        // Set highlight color based on overlap type
+        if (pilotOverlap) {
+            overlay.style.background = 'rgba(59, 130, 246, 0.3)'; // Blue for pilot overlap
+            console.log(`Applied BLUE highlight to column ${columnIndex} row ${rowIndex}`);
+        } else if (cabinOverlap) {
+            overlay.style.background = 'rgba(245, 158, 11, 0.4)'; // Yellow for cabin overlap
+            console.log(`Applied YELLOW highlight to column ${columnIndex} row ${rowIndex}`);
+        }
+        
+        // Ensure cell is positioned relative for overlay
+        if (cell.style.position !== 'relative') {
+            cell.style.position = 'relative';
+        }
+        
+        cell.appendChild(overlay);
+    });
+}
+
 function applyOverlapHashPatterns(overlapDays) {
     // Clear any existing overlap styling first
     const allCells = document.querySelectorAll('td');
