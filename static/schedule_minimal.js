@@ -2186,9 +2186,10 @@ function calculatePilotStats(pilot) {
                     
                     // Count for annual (year to date)
                     if (scheduleDate >= yearStartDate) {
-                        if (block.role === 'P' || block.role === 'S' || block.role === 'H') {
+                        // Days worked: P, S, R, T, H
+                        if (block.role === 'P' || block.role === 'S' || block.role === 'R' || block.role === 'T' || block.role === 'H') {
                             workedDaysYear++;
-                            console.log(`  Added to worked days year: ${workedDaysYear}`);
+                            console.log(`  Added to worked days year (${block.role}): ${workedDaysYear}`);
                         } else if (block.role === 'X') {
                             offDaysYear++;
                             console.log(`  Added to off days year: ${offDaysYear}`);
@@ -2200,9 +2201,10 @@ function calculatePilotStats(pilot) {
                     
                     // Count for quarter (quarter to date)  
                     if (scheduleDate >= quarterStartDate) {
-                        if (block.role === 'P' || block.role === 'S' || block.role === 'H') {
+                        // Days worked: P, S, R, T, H
+                        if (block.role === 'P' || block.role === 'S' || block.role === 'R' || block.role === 'T' || block.role === 'H') {
                             workedDaysQtr++;
-                            console.log(`  Added to worked days qtr: ${workedDaysQtr}`);
+                            console.log(`  Added to worked days qtr (${block.role}): ${workedDaysQtr}`);
                         } else if (block.role === 'X') {
                             offDaysQtr++;
                             console.log(`  Added to off days qtr: ${offDaysQtr}`);
@@ -2230,7 +2232,8 @@ function calculatePilotStats(pilot) {
             if (scheduleDate <= today) {
                 // Count for annual (year to date)
                 if (scheduleDate >= yearStartDate) {
-                    if (duty === 'P' || duty === 'S' || duty === 'H') {
+                    // Days worked: P, S, R, T, H
+                    if (duty === 'P' || duty === 'S' || duty === 'R' || duty === 'T' || duty === 'H') {
                         workedDaysYear++;
                     } else if (duty === 'X') {
                         offDaysYear++;
@@ -2241,7 +2244,8 @@ function calculatePilotStats(pilot) {
                 
                 // Count for quarter (quarter to date)  
                 if (scheduleDate >= quarterStartDate) {
-                    if (duty === 'P' || duty === 'S' || duty === 'H') {
+                    // Days worked: P, S, R, T, H
+                    if (duty === 'P' || duty === 'S' || duty === 'R' || duty === 'T' || duty === 'H') {
                         workedDaysQtr++;
                     } else if (duty === 'X') {
                         offDaysQtr++;
