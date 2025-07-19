@@ -2279,9 +2279,11 @@ function applyOverlapHashPatterns(overlapDays) {
         const pilotOverlap = crewCount.pilots > (maxPilotsPerAircraft * aircraftCount);
         const cabinOverlap = crewCount.cabinServers > (maxCabinServersPerAircraft * aircraftCount);
         
-        // Debug logging for July 25th area
-        if (dateStr.includes('Jul 25') || crewCount.pilots >= 3) {
-            console.log(`${dateStr} (day ${actualDayIndex}): ${crewCount.pilots} pilots, ${crewCount.cabinServers} cabin servers - pilot overlap: ${pilotOverlap}, cabin overlap: ${cabinOverlap}`);
+        // Enhanced debug logging for all overlap situations
+        if (pilotOverlap || cabinOverlap || crewCount.pilots >= 3 || crewCount.cabinServers >= 2) {
+            console.log(`OVERLAP CHECK ${dateStr} (day ${actualDayIndex}): ${crewCount.pilots} pilots, ${crewCount.cabinServers} cabin servers`);
+            console.log(`  - Aircraft: ${aircraftCount}, Max pilots: ${maxPilotsPerAircraft * aircraftCount}, Max cabin: ${maxCabinServersPerAircraft * aircraftCount}`);
+            console.log(`  - Pilot overlap: ${pilotOverlap}, Cabin overlap: ${cabinOverlap}`);
         }
         
         if (pilotOverlap || cabinOverlap) {
@@ -2322,7 +2324,7 @@ function applyOverlapHashPatterns(overlapDays) {
                                     
                                     scheduleCell.appendChild(overlayDiv);
                                     
-                                    console.log(`Added ${pilotOverlap && isPilot ? 'blue pilot' : 'yellow cabin'} highlight for ${pilot.id} on ${dateStr}`);
+                                    console.log(`✓ HIGHLIGHT ADDED: ${pilotOverlap && isPilot ? 'BLUE pilot' : 'YELLOW cabin'} highlight for ${pilot.id} on ${dateStr} at column ${dayIndex}`);
                                 }
                             }
                         }
@@ -2368,9 +2370,9 @@ function getCrewCountForDay(dayIndex) {
         }
     });
     
-    // Additional debug for July 25th
-    if (dateStr.includes('Jul 25')) {
-        console.log(`${dateStr} TOTAL: ${pilotCount} pilots, ${cabinServerCount} cabin servers`);
+    // Additional debug for overlap detection
+    if (pilotCount > 2 || cabinServerCount > 1) {
+        console.log(`${dateStr} OVERLAP DETECTED: ${pilotCount} pilots, ${cabinServerCount} cabin servers`);
     }
     
     return { pilots: pilotCount, cabinServers: cabinServerCount };
