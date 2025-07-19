@@ -118,6 +118,14 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
+### July 19, 2025 - Schedule Conflict Resolution & Column Monitoring
+- **Fixed Overlap Detection**: Eliminated false positive conflict popups by excluding current block during move operations
+- **Column Counter System**: Added "Crewing Status" row at bottom showing P+S/H count for each day
+- **Subtle Counter Styling**: Transparent background with white text, red background with pink text when under capacity
+- **Improved Conflict Accuracy**: Same-row conflicts now only trigger for actual overlaps, not block moves within same position
+- **Enhanced Column Monitoring**: Real-time pilot and cabin server counts with capacity warnings
+- **Future Enhancement**: Aircraft configuration to move to Profile page for commander role
+
 ### July 18, 2025 - Database Infrastructure & Bug Fixes
 - **Database Migration**: Transitioned from JSON file storage to PostgreSQL database for scalability
 - **Data Models**: Created comprehensive models for users, pilots, schedules, duty types, and system configuration

@@ -592,7 +592,7 @@ function renderSchedule() {
     
     // Counter label cell
     const counterLabelCell = document.createElement('td');
-    counterLabelCell.textContent = 'P+S/H Count';
+    counterLabelCell.textContent = 'Crewing Status';
     counterLabelCell.style.textAlign = 'center';
     counterLabelCell.style.padding = '8px';
     counterLabelCell.style.color = 'rgba(255, 255, 255, 0.7)';
