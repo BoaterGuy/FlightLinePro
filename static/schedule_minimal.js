@@ -26,12 +26,16 @@ async function loadScheduleData() {
         console.log('Database data loaded:', data);
         
         // Convert database format to blocks format for better performance
-        pilots = data.map(pilot => ({
-            id: pilot.id,
-            name: pilot.name,
-            role: pilot.role,
-            blocks: convertScheduleToBlocks(pilot.schedule || [])
-        }));
+        pilots = data.map(pilot => {
+            const blocks = convertScheduleToBlocks(pilot.schedule || []);
+            console.log(`Pilot ${pilot.name} converted to ${blocks.length} blocks:`, blocks);
+            return {
+                id: pilot.id,
+                name: pilot.name,
+                role: pilot.role,
+                blocks: blocks
+            };
+        });
         
         return pilots;
     } catch (error) {
@@ -47,10 +51,12 @@ function convertScheduleToBlocks(schedule) {
     const blocks = [];
     let currentBlock = null;
     
+    console.log('Converting schedule array of length:', schedule.length, 'First 10 items:', schedule.slice(0, 10));
+    
     for (let i = 0; i < schedule.length; i++) {
         const role = schedule[i];
         
-        if (role && role !== '') {
+        if (role && role !== '' && role !== null && role !== undefined) {
             if (currentBlock && currentBlock.role === role) {
                 // Extend current block
                 currentBlock.length++;
@@ -79,6 +85,7 @@ function convertScheduleToBlocks(schedule) {
         blocks.push(currentBlock);
     }
     
+    console.log('Converted to blocks:', blocks);
     return blocks;
 }
 
@@ -342,6 +349,11 @@ function renderSchedule() {
                 bar.dataset.role = block.role;
                 
                 // Position and size - adjusted for virtual scrolling
+                const adjustedStart = Math.max(block.start, renderStart) - renderStart;
+                const adjustedEnd = Math.min(block.start + block.length, renderEnd) - renderStart;
+                const startX = adjustedStart * pxPerDay;
+                const width = (adjustedEnd - adjustedStart) * pxPerDay;
+                
                 bar.style.left = `${startX}px`;
                 bar.style.width = `${width}px`;
                 
