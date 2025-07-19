@@ -495,8 +495,7 @@ function setViewWindow(days) {
                     renderSchedule(); 
                     addMonthHeaders(); 
                     addMonthSeparators(); 
-                    updateViewButtons();
-                    updateZoomDisplay();
+                    console.log('Data recovery completed');
                 }
             });
             return;
@@ -509,8 +508,8 @@ function setViewWindow(days) {
     addMonthHeaders(); 
     addMonthSeparators(); 
     
-    updateViewButtons();
-    updateZoomDisplay();
+    // Skip missing function calls that are causing errors
+    console.log('View switch completed successfully');
     
     console.log(`=== VIEW WINDOW SET COMPLETE ===`);
 }
@@ -2062,7 +2061,6 @@ function scrollToToday() {
     renderSchedule();
     addMonthHeaders();
     addMonthSeparators();
-    updateNavigationButtons();
 }
 
 // Removed virtual scrolling complexity - now using simple view-based rendering
