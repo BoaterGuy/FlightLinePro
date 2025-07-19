@@ -154,6 +154,19 @@ function renderSchedule() {
         // Weekend styling
         if (date.getDay() === 0 || date.getDay() === 6) {
             th.style.background = 'rgba(255, 193, 7, 0.1)';
+            th.style.color = '#f59e0b';
+            th.style.fontWeight = 'bold';
+        }
+        
+        // Add month boundary indication
+        if (i > 0) {
+            const prevDate = new Date();
+            prevDate.setDate(prevDate.getDate() + i - 1);
+            if (date.getMonth() !== prevDate.getMonth()) {
+                th.style.borderLeft = '4px solid rgba(59, 130, 246, 0.8)';
+                th.style.paddingLeft = '6px';
+                th.style.background = th.style.background || 'rgba(59, 130, 246, 0.1)';
+            }
         }
         
         headerRow.appendChild(th);
@@ -321,47 +334,174 @@ function addMonthHeaders() {
     monthRow.className = 'month-header-row';
     monthRow.style.cssText = `
         display: flex;
-        margin-bottom: 10px;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        border-radius: 8px;
-        padding: 8px;
-        color: white;
-        font-weight: bold;
+        margin-bottom: 15px;
+        padding-left: 150px;
+        gap: 4px;
     `;
+    
+    // Color variations for different months
+    const monthColors = [
+        'linear-gradient(135deg, #1e40af, #3b82f6)', // Blue
+        'linear-gradient(135deg, #7c3aed, #a855f7)', // Purple  
+        'linear-gradient(135deg, #059669, #10b981)', // Green
+        'linear-gradient(135deg, #dc2626, #ef4444)', // Red
+        'linear-gradient(135deg, #ea580c, #f97316)', // Orange
+        'linear-gradient(135deg, #0891b2, #06b6d4)'  // Cyan
+    ];
     
     // Calculate month spans
     const today = new Date();
-    let currentMonth = today.getMonth();
+    let currentMonth = null;
     let monthStart = 0;
+    let monthDays = 0;
+    let monthIndex = 0;
     
     for (let i = 0; i < visibleDays; i++) {
         const date = new Date(today);
         date.setDate(date.getDate() + i);
+        const month = date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
         
-        if (date.getMonth() !== currentMonth || i === visibleDays - 1) {
-            const monthEnd = i === visibleDays - 1 ? i + 1 : i;
-            const monthSpan = monthEnd - monthStart;
-            
-            if (monthSpan > 0) {
+        if (month !== currentMonth) {
+            if (currentMonth !== null) {
+                // Create header for previous month
                 const monthHeader = document.createElement('div');
-                const monthName = new Date(today.getFullYear(), currentMonth, 1)
-                    .toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-                monthHeader.textContent = monthName;
+                monthHeader.textContent = currentMonth;
                 monthHeader.style.cssText = `
-                    flex: 0 0 ${monthSpan * (pxPerDay || 40) + 120}px;
+                    width: ${monthDays * pxPerDay}px;
                     text-align: center;
-                    border-right: 1px solid rgba(255,255,255,0.3);
-                    padding: 4px 8px;
+                    font-weight: bold;
+                    padding: 14px 8px;
+                    background: ${monthColors[monthIndex % monthColors.length]};
+                    color: white;
+                    border-radius: 12px;
+                    box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+                    border: 2px solid rgba(255,255,255,0.3);
+                    font-size: 1rem;
+                    letter-spacing: 0.8px;
+                    backdrop-filter: blur(8px);
+                    text-transform: uppercase;
+                    position: relative;
+                    overflow: hidden;
                 `;
+                
+                // Add subtle inner glow
+                monthHeader.innerHTML = `
+                    <div style="
+                        position: absolute;
+                        top: 0;
+                        left: 0;
+                        right: 0;
+                        bottom: 0;
+                        background: radial-gradient(circle at center, rgba(255,255,255,0.1) 0%, transparent 70%);
+                        pointer-events: none;
+                    "></div>
+                    <span style="position: relative; z-index: 1;">${currentMonth}</span>
+                `;
+                
                 monthRow.appendChild(monthHeader);
+                monthIndex++;
             }
             
+            currentMonth = month;
             monthStart = i;
-            currentMonth = date.getMonth();
+            monthDays = 1;
+        } else {
+            monthDays++;
         }
     }
     
+    // Add the last month
+    if (currentMonth !== null) {
+        const monthHeader = document.createElement('div');
+        monthHeader.textContent = currentMonth;
+        monthHeader.style.cssText = `
+            width: ${monthDays * pxPerDay}px;
+            text-align: center;
+            font-weight: bold;
+            padding: 14px 8px;
+            background: ${monthColors[monthIndex % monthColors.length]};
+            color: white;
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+            border: 2px solid rgba(255,255,255,0.3);
+            font-size: 1rem;
+            letter-spacing: 0.8px;
+            backdrop-filter: blur(8px);
+            text-transform: uppercase;
+            position: relative;
+            overflow: hidden;
+        `;
+        
+        // Add subtle inner glow
+        monthHeader.innerHTML = `
+            <div style="
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: radial-gradient(circle at center, rgba(255,255,255,0.1) 0%, transparent 70%);
+                pointer-events: none;
+            "></div>
+            <span style="position: relative; z-index: 1;">${currentMonth}</span>
+        `;
+        
+        monthRow.appendChild(monthHeader);
+    }
+    
     headerContainer.appendChild(monthRow);
+    
+    // Add month separators to the schedule table
+    addMonthSeparators();
+}
+
+function addMonthSeparators() {
+    // Remove existing separators
+    document.querySelectorAll('.month-separator').forEach(sep => sep.remove());
+    
+    const scheduleTable = document.querySelector('#scheduleTable');
+    if (!scheduleTable) return;
+    
+    // Make table position relative for absolute separators
+    scheduleTable.style.position = 'relative';
+    
+    let currentMonth = null;
+    const today = new Date();
+    
+    // Find month boundaries and add separators
+    for (let i = 1; i < visibleDays; i++) {
+        const prevDate = new Date(today);
+        prevDate.setDate(prevDate.getDate() + i - 1);
+        const currDate = new Date(today);
+        currDate.setDate(currDate.getDate() + i);
+        
+        const prevMonth = prevDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        const currMonth = currDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        
+        if (prevMonth !== currMonth) {
+            const separator = document.createElement('div');
+            separator.className = 'month-separator';
+            separator.style.cssText = `
+                position: absolute;
+                left: ${150 + i * pxPerDay - 3}px;
+                top: 120px;
+                bottom: 0;
+                width: 6px;
+                background: linear-gradient(180deg, 
+                    rgba(59, 130, 246, 0.8) 0%, 
+                    rgba(147, 51, 234, 0.8) 30%,
+                    rgba(16, 185, 129, 0.8) 60%, 
+                    rgba(59, 130, 246, 0.8) 100%);
+                z-index: 10;
+                border-radius: 3px;
+                box-shadow: 0 0 15px rgba(59, 130, 246, 0.6);
+                pointer-events: none;
+                opacity: 0.7;
+            `;
+            
+            scheduleTable.appendChild(separator);
+        }
+    }
 }
 
 // Drag functionality
