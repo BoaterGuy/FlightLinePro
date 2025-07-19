@@ -197,13 +197,13 @@ function getBarStyles(role) {
             styles.border = '1px solid #2c3e50';
             break;
         case 'H':
-            styles.background = 'linear-gradient(135deg, #f39c12, #e67e22)';
+            styles.background = 'linear-gradient(135deg, #dc2626, #b91c1c)';
             break;
         case 'X':
             styles.background = 'linear-gradient(135deg, #95a5a6, #7f8c8d)';
             break;
         case 'V':
-            styles.background = 'linear-gradient(135deg, #f1c40f, #e67e22)';
+            styles.background = 'linear-gradient(135deg, #fbbf24, #f59e0b)';
             break;
         case 'T':
             styles.background = 'linear-gradient(135deg, #9b59b6, #8e44ad)';
