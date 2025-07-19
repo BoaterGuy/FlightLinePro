@@ -2107,14 +2107,6 @@ function populatePTOBalanceTable() {
 }
 
 function calculatePilotStats(pilot) {
-    if (!pilot.blocks) {
-        return {
-            workedDaysQtr: 0, workedDaysYear: 0,
-            offDaysQtr: 0, offDaysYear: 0,
-            incentiveDaysQtr: 0, incentiveDaysYear: 0
-        };
-    }
-    
     let workedDaysYear = 0, offDaysYear = 0, incentiveDaysYear = 0;
     let workedDaysQtr = 0, offDaysQtr = 0, incentiveDaysQtr = 0;
     
@@ -2131,45 +2123,88 @@ function calculatePilotStats(pilot) {
     const quarterStartDate = new Date(today.getFullYear(), quarterStartMonth, 1);
     const yearStartDate = new Date(today.getFullYear(), 0, 1);
     
-    // Calculate days from year start to quarter start and today  
-    const yearStartIndex = Math.floor((yearStartDate - today) / (24 * 60 * 60 * 1000));
-    const qtrStartIndex = Math.floor((quarterStartDate - today) / (24 * 60 * 60 * 1000));
-    const todayIndex = 0; // Today is index 0 in the schedule array
+    console.log(`Calculating stats for ${pilot.name}:`);
+    console.log(`Quarter: ${quarterStartMonth/3 + 1}, Quarter start: ${quarterStartDate.toDateString()}`);
+    console.log(`Has blocks:`, !!pilot.blocks, `Has schedule:`, !!pilot.schedule);
     
-    pilot.blocks.forEach(block => {
-        const blockEnd = block.start + block.length;
+    // Handle both blocks format (from interactive) and schedule format (from JSON)
+    if (pilot.blocks && pilot.blocks.length > 0) {
+        // Use blocks format (from interactive schedule modifications)
+        console.log(`Using blocks format for ${pilot.name}:`, pilot.blocks);
         
-        // Only count days up to today (not future)
-        const blockStartFromToday = block.start;
-        const blockEndFromToday = block.start + block.length - 1;
+        pilot.blocks.forEach(block => {
+            // Only count days up to today (not future)
+            const blockStartFromToday = block.start;
+            const blockEndFromToday = block.start + block.length - 1;
+            
+            for (let dayIndex = blockStartFromToday; dayIndex <= blockEndFromToday; dayIndex++) {
+                // Only count past and present days (dayIndex <= 0, where 0 is today)
+                if (dayIndex <= 0) {
+                    const scheduleDate = new Date(today);
+                    scheduleDate.setDate(scheduleDate.getDate() + dayIndex);
+                    
+                    // Count for annual (year to date)
+                    if (scheduleDate >= yearStartDate) {
+                        if (block.role === 'P' || block.role === 'S' || block.role === 'H') {
+                            workedDaysYear++;
+                        } else if (block.role === 'X') {
+                            offDaysYear++;
+                        } else if (block.role === 'I') {
+                            incentiveDaysYear++;
+                        }
+                    }
+                    
+                    // Count for quarter (quarter to date)  
+                    if (scheduleDate >= quarterStartDate) {
+                        if (block.role === 'P' || block.role === 'S' || block.role === 'H') {
+                            workedDaysQtr++;
+                        } else if (block.role === 'X') {
+                            offDaysQtr++;
+                        } else if (block.role === 'I') {
+                            incentiveDaysQtr++;
+                        }
+                    }
+                }
+            }
+        });
+    } else if (pilot.schedule && pilot.schedule.length > 0) {
+        // Use schedule format (from JSON data)
+        console.log(`Using schedule format for ${pilot.name}: first 10 days:`, pilot.schedule.slice(0, 10));
         
-        for (let dayIndex = blockStartFromToday; dayIndex <= blockEndFromToday; dayIndex++) {
+        pilot.schedule.forEach((duty, dayIndex) => {
+            if (!duty) return;
+            
             // Only count past and present days (dayIndex <= 0, where 0 is today)
-            if (dayIndex <= todayIndex) {
+            if (dayIndex <= 0) {
+                const scheduleDate = new Date(today);
+                scheduleDate.setDate(scheduleDate.getDate() + dayIndex);
+                
                 // Count for annual (year to date)
-                if (dayIndex >= yearStartIndex) {
-                    if (block.role === 'P' || block.role === 'S' || block.role === 'H') {
+                if (scheduleDate >= yearStartDate) {
+                    if (duty === 'P' || duty === 'S' || duty === 'H') {
                         workedDaysYear++;
-                    } else if (block.role === 'X') {
+                    } else if (duty === 'X') {
                         offDaysYear++;
-                    } else if (block.role === 'I') {
+                    } else if (duty === 'I') {
                         incentiveDaysYear++;
                     }
                 }
                 
                 // Count for quarter (quarter to date)  
-                if (dayIndex >= qtrStartIndex) {
-                    if (block.role === 'P' || block.role === 'S' || block.role === 'H') {
+                if (scheduleDate >= quarterStartDate) {
+                    if (duty === 'P' || duty === 'S' || duty === 'H') {
                         workedDaysQtr++;
-                    } else if (block.role === 'X') {
+                    } else if (duty === 'X') {
                         offDaysQtr++;
-                    } else if (block.role === 'I') {
+                    } else if (duty === 'I') {
                         incentiveDaysQtr++;
                     }
                 }
             }
-        }
-    });
+        });
+    }
+    
+    console.log(`${pilot.name} final stats: Work QTR/Year: ${workedDaysQtr}/${workedDaysYear}, Off QTR/Year: ${offDaysQtr}/${offDaysYear}, Incentive QTR/Year: ${incentiveDaysQtr}/${incentiveDaysYear}`);
     
     return {
         workedDaysQtr, workedDaysYear,
