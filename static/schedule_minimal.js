@@ -334,7 +334,7 @@ function addMonthHeaders() {
     monthRow.className = 'month-header-row';
     monthRow.style.cssText = `
         display: flex;
-        margin-bottom: 15px;
+        margin-bottom: 5px;
         padding-left: 120px;
         gap: 0;
         align-items: stretch;
@@ -399,19 +399,19 @@ function addMonthHeaders() {
             max-width: ${exactWidth}px;
             text-align: center;
             font-weight: bold;
-            padding: 14px 4px;
+            padding: 8px 4px;
             background: ${monthColors[segment.colorIndex % monthColors.length]};
             color: white;
-            border-radius: 12px;
-            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
             border: 2px solid rgba(255,255,255,0.3);
-            font-size: 0.9rem;
+            font-size: 0.85rem;
             letter-spacing: 0.5px;
             backdrop-filter: blur(8px);
             text-transform: uppercase;
             position: relative;
             overflow: hidden;
-            margin-right: 2px;
+            margin-right: 1px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -444,12 +444,15 @@ function addMonthSeparators() {
     // Remove existing separators
     document.querySelectorAll('.month-separator').forEach(sep => sep.remove());
     
-    const tbody = document.querySelector('#scheduleTableBody');
-    if (!tbody) return;
+    const scheduleTable = document.querySelector('#scheduleTable');
+    if (!scheduleTable) return;
+    
+    // Make table position relative for absolute separators
+    scheduleTable.style.position = 'relative';
     
     const today = new Date();
     
-    // Find month boundaries and add separators to each row
+    // Find month boundaries and add separators
     for (let i = 1; i < visibleDays; i++) {
         const prevDate = new Date(today);
         prevDate.setDate(prevDate.getDate() + i - 1);
@@ -460,32 +463,27 @@ function addMonthSeparators() {
         const currMonth = currDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
         
         if (prevMonth !== currMonth) {
-            // Add separator to each pilot row
-            const rows = tbody.querySelectorAll('tr');
-            rows.forEach((row, rowIndex) => {
-                const scheduleCell = row.querySelector('td:last-child');
-                if (scheduleCell) {
-                    const separator = document.createElement('div');
-                    separator.className = 'month-separator';
-                    separator.style.cssText = `
-                        position: absolute;
-                        left: ${i * pxPerDay - 2}px;
-                        top: 0;
-                        bottom: 0;
-                        width: 4px;
-                        background: linear-gradient(180deg, 
-                            rgba(59, 130, 246, 0.6) 0%, 
-                            rgba(147, 51, 234, 0.6) 50%, 
-                            rgba(59, 130, 246, 0.6) 100%);
-                        z-index: 8;
-                        border-radius: 2px;
-                        pointer-events: none;
-                        opacity: 0.8;
-                    `;
-                    
-                    scheduleCell.appendChild(separator);
-                }
-            });
+            const separator = document.createElement('div');
+            separator.className = 'month-separator';
+            separator.style.cssText = `
+                position: absolute;
+                left: ${120 + i * pxPerDay - 2}px;
+                top: 60px;
+                bottom: 0;
+                width: 3px;
+                background: linear-gradient(180deg, 
+                    rgba(59, 130, 246, 0.7) 0%, 
+                    rgba(147, 51, 234, 0.7) 30%,
+                    rgba(16, 185, 129, 0.7) 60%, 
+                    rgba(59, 130, 246, 0.7) 100%);
+                z-index: 15;
+                border-radius: 1.5px;
+                box-shadow: 0 0 8px rgba(59, 130, 246, 0.4);
+                pointer-events: none;
+                opacity: 0.8;
+            `;
+            
+            scheduleTable.appendChild(separator);
         }
     }
 }
