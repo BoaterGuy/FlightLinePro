@@ -78,9 +78,10 @@ function renderSchedule() {
         pilotHeader.style.minWidth = `${pxPerDay}px`;
         headerRow.appendChild(pilotHeader);
         
-        // Day columns
+        // Day columns - calculate date from today  
+        const today = new Date();
         for (let i = 0; i < visibleDays; i++) {
-            const d = new Date(startDate);
+            const d = new Date(today);
             d.setDate(d.getDate() + i);
             
             const th = document.createElement('th');
@@ -2433,21 +2434,44 @@ function setViewWindow(days) {
 document.addEventListener('DOMContentLoaded', function() {
     console.log('🚀 DOM loaded, initializing schedule...');
     
-    // Ensure renderSchedule runs on initial load by calling it at the bottom of loadScheduleData
-    loadScheduleData();
+    // Initialize with sample data first to test rendering
+    pilots = [
+        {
+            id: 'MMOT',
+            name: 'Captain Martin',
+            role: 'Pilot',
+            blocks: [
+                { start: 2, length: 5, role: 'P' },
+                { start: 10, length: 3, role: 'S' },
+                { start: 20, length: 6, role: 'H' }
+            ]
+        },
+        {
+            id: 'SARAH',
+            name: 'Sarah Chen',
+            role: 'Pilot', 
+            blocks: [
+                { start: 1, length: 4, role: 'S' },
+                { start: 8, length: 8, role: 'P' },
+                { start: 28, length: 3, role: 'V' }
+            ]
+        }
+    ];
     
-    // The HTML has onclick handlers that call setViewWindow() directly
-    console.log('✅ View control buttons are wired via HTML onclick attributes');
+    console.log('✅ Sample pilots initialized:', pilots);
+    
+    // Set initial view and render
+    visibleDays = 31;
+    renderSchedule();
+    
+    // Then try to load real data
+    setTimeout(() => {
+        loadScheduleData();
+    }, 1000);
     
     // Add window resize handler
     window.addEventListener('resize', function() {
         console.log('🔄 Window resized, re-rendering schedule...');
         setTimeout(renderSchedule, 100);
     });
-    
-    // Set initial view to 1 month and ensure it's active
-    setTimeout(() => {
-        setViewWindow(31);
-        document.getElementById('view-1month')?.classList.add('active');
-    }, 500);
 });
