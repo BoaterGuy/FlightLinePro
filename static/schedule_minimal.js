@@ -1150,8 +1150,9 @@ async function saveScheduleChangesQuiet(pilotId) {
         
         if (response.ok) {
             console.log(`Schedule saved quietly for ${pilotId}`);
-            // Only update crew counts and highlights, don't reload data
+            // Update crew counts and highlights, and refresh performance display
             updateCrewCounts();
+            displayPilotPerformance();
         } else {
             const error = await response.json();
             console.error(`Failed to save schedule for ${pilotId}:`, error);
@@ -2641,4 +2642,22 @@ function getCrewTooltip(status, pilotCount, cabinServerCount, requiredPilots, re
         default:
             return `${base} - ADEQUATE: Proper crew coverage`;
     }
+}
+
+// Display pilot performance tables based on schedule data  
+function displayPilotPerformance() {
+    console.log('Displaying pilot performance...');
+    
+    // Use current pilots data (which gets updated with interactive changes)
+    const currentPilotsData = pilots.length > 0 ? pilots : pilotsData;
+    
+    if (!currentPilotsData || currentPilotsData.length === 0) {
+        console.error('No pilots data available for performance display');
+        return;
+    }
+    
+    console.log('Using current pilots data for performance:', currentPilotsData);
+    
+    populateCrewPerformanceTable();
+    populatePTOBalanceTable();
 }
