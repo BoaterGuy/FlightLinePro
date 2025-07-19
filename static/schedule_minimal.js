@@ -1,56 +1,68 @@
 // Minimal Interactive Schedule - Clean Implementation
 let pilots = [];
-let visibleDays = 31;
+let totalDays = 365; // Always load full year
+let visibleDays = 31; // Current viewport window
 let pxPerDay = 40;
 let currentViewMode = '1month'; // '1month', '2months', 'quarter'
 let currentDate = new Date();
 let scrollOffset = 0;
-let startDate = new Date(); // The actual start date for the schedule
+let startDate = new Date(); // The actual start date for the schedule (beginning of year)
 
 // Sample data for immediate testing
 function initSampleData() {
+    // Generate full year data for each pilot
     pilots = [
         {
             id: 'MMOT',
             name: 'Mike Motsis',
-            blocks: [
-                { start: 0, length: 2, role: 'P' },
-                { start: 5, length: 4, role: 'S' },
-                { start: 12, length: 3, role: 'V' },
-                { start: 20, length: 5, role: 'P' }
-            ]
+            blocks: generateYearlyBlocks('MMOT')
         },
         {
             id: 'BOOH',
             name: 'Dylan Booher',
-            blocks: [
-                { start: 2, length: 3, role: 'S' },
-                { start: 8, length: 2, role: 'H' },
-                { start: 15, length: 4, role: 'P' },
-                { start: 25, length: 2, role: 'X' }
-            ]
+            blocks: generateYearlyBlocks('BOOH')
         },
         {
             id: 'JOHN',
             name: 'John Smith',
-            blocks: [
-                { start: 1, length: 3, role: 'P' },
-                { start: 7, length: 2, role: 'R' },
-                { start: 14, length: 3, role: 'S' },
-                { start: 22, length: 4, role: 'H' }
-            ]
+            blocks: generateYearlyBlocks('JOHN')
         },
         {
             id: 'SARA',
             name: 'Sara Williams',
-            blocks: [
-                { start: 3, length: 2, role: 'H' },
-                { start: 9, length: 5, role: 'P' },
-                { start: 18, length: 2, role: 'I' },
-                { start: 28, length: 3, role: 'V' }
-            ]
+            blocks: generateYearlyBlocks('SARA')
         }
     ];
+}
+
+function generateYearlyBlocks(pilotId) {
+    const blocks = [];
+    const roles = ['P', 'S', 'H', 'V', 'R', 'I', 'X'];
+    let currentDay = 0;
+    
+    // Generate realistic schedule blocks throughout the year
+    while (currentDay < totalDays) {
+        const blockLength = Math.floor(Math.random() * 6) + 1; // 1-6 days
+        const role = roles[Math.floor(Math.random() * roles.length)];
+        
+        // Ensure we don't exceed total days
+        const actualLength = Math.min(blockLength, totalDays - currentDay);
+        
+        blocks.push({
+            start: currentDay,
+            length: actualLength,
+            role: role
+        });
+        
+        currentDay += actualLength;
+        
+        // Add occasional gaps (off days)
+        if (Math.random() > 0.8 && currentDay < totalDays) {
+            currentDay += Math.floor(Math.random() * 2) + 1; // 1-2 day gap
+        }
+    }
+    
+    return blocks;
 }
 
 // Role styling function with bubble design
@@ -128,11 +140,9 @@ function renderSchedule() {
     // Clear and rebuild the entire table
     table.innerHTML = '';
 
-    // Calculate pixel per day based on container
-    const container = document.querySelector('.scroll-container');
-    if (container) {
-        pxPerDay = Math.max(30, Math.floor((container.clientWidth - 120) / visibleDays));
-    }
+    // Set consistent pixel per day - don't change based on viewport
+    // This ensures consistent spacing regardless of zoom level
+    pxPerDay = 40;
 
     // Build header
     const thead = document.createElement('thead');
@@ -155,8 +165,8 @@ function renderSchedule() {
     `;
     headerRow.appendChild(pilotHeader);
     
-    // Date headers with proper formatting
-    for (let i = 0; i < visibleDays; i++) {
+    // Date headers with proper formatting - always show full year data
+    for (let i = 0; i < totalDays; i++) {
         const date = new Date(startDate);
         date.setDate(startDate.getDate() + i);
         const dayNum = date.getDate();
@@ -215,12 +225,12 @@ function renderSchedule() {
         `;
         row.appendChild(nameCell);
         
-        // Schedule container cell
+        // Schedule container cell - full year width
         const scheduleCell = document.createElement('td');
-        scheduleCell.colSpan = visibleDays;
+        scheduleCell.colSpan = totalDays;
         scheduleCell.style.position = 'relative';
         scheduleCell.style.height = '40px';
-        scheduleCell.style.width = `${visibleDays * pxPerDay}px`;
+        scheduleCell.style.width = `${totalDays * pxPerDay}px`;
         
         // Add blocks
         if (pilot.blocks) {
@@ -385,8 +395,8 @@ function addMonthHeaders() {
     let monthIndex = 0;
     const monthSegments = [];
     
-    // First pass: identify all month segments
-    for (let i = 0; i < visibleDays; i++) {
+    // First pass: identify all month segments - full year
+    for (let i = 0; i < totalDays; i++) {
         const date = new Date(startDate);
         date.setDate(startDate.getDate() + i);
         const month = date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
@@ -411,7 +421,7 @@ function addMonthHeaders() {
         monthSegments.push({
             name: currentMonth,
             start: monthStart,
-            length: visibleDays - monthStart,
+            length: totalDays - monthStart,
             colorIndex: monthIndex
         });
     }
@@ -473,8 +483,8 @@ function addMonthSeparators() {
     // Remove existing separators
     document.querySelectorAll('.month-separator').forEach(sep => sep.remove());
     
-    // Create month separators based on startDate
-    for (let i = 1; i < visibleDays; i++) {
+    // Create month separators based on startDate - full year
+    for (let i = 1; i < totalDays; i++) {
         const date = new Date(startDate);
         date.setDate(startDate.getDate() + i);
         const prevDate = new Date(startDate);
@@ -1605,26 +1615,10 @@ function setViewMode(mode) {
 function centerOnToday() {
     const today = new Date();
     
-    switch (currentViewMode) {
-        case '1month':
-            // Start at beginning of current month
-            startDate = new Date(today.getFullYear(), today.getMonth(), 1);
-            break;
-            
-        case '2months':
-            // Start at beginning of current month
-            startDate = new Date(today.getFullYear(), today.getMonth(), 1);
-            break;
-            
-        case 'quarter':
-            // Start at beginning of current quarter
-            const quarter = getCurrentQuarter();
-            const quarterStartMonth = getQuarterStartMonth(quarter);
-            startDate = new Date(today.getFullYear(), quarterStartMonth, 1);
-            break;
-    }
+    // Always start from beginning of year for full year data
+    startDate = new Date(today.getFullYear(), 0, 1);
     
-    // Calculate offset from today to start date
+    // Calculate offset from year start to today
     currentOffset = Math.floor((startDate - today) / (24 * 60 * 60 * 1000));
     
     // Scroll the container to show today with a glow
@@ -1645,8 +1639,37 @@ function scrollToToday() {
     const todayPosition = daysSinceStart * pxPerDay + 120; // 120px for pilot name column
     const containerWidth = scrollContainer.clientWidth;
     
-    // Center today in the view
-    const scrollTo = Math.max(0, todayPosition - containerWidth / 2);
+    // For viewport modes, adjust scrolling to show the relevant period
+    let scrollTo = todayPosition - containerWidth / 2;
+    
+    switch (currentViewMode) {
+        case '1month':
+            // Center on current month start but allow scrolling
+            const currentMonth = today.getMonth();
+            const monthStart = new Date(today.getFullYear(), currentMonth, 1);
+            const monthDays = Math.floor((monthStart - startDate) / (24 * 60 * 60 * 1000));
+            scrollTo = Math.max(0, monthDays * pxPerDay + 120 - containerWidth / 4);
+            break;
+            
+        case '2months':
+            // Center on current month but show two months worth
+            scrollTo = Math.max(0, todayPosition - containerWidth / 3);
+            break;
+            
+        case 'quarter':
+            // Center on current quarter start
+            const quarter = getCurrentQuarter();
+            const quarterStartMonth = getQuarterStartMonth(quarter);
+            const quarterStart = new Date(today.getFullYear(), quarterStartMonth, 1);
+            const quarterDays = Math.floor((quarterStart - startDate) / (24 * 60 * 60 * 1000));
+            scrollTo = Math.max(0, quarterDays * pxPerDay + 120 - containerWidth / 6);
+            break;
+            
+        default:
+            // Default: center on today
+            scrollTo = Math.max(0, todayPosition - containerWidth / 2);
+    }
+    
     scrollContainer.scrollLeft = scrollTo;
 }
 
@@ -1662,7 +1685,7 @@ function highlightToday() {
     
     console.log(`Today's date: ${today.toDateString()}, Start date: ${startDate.toDateString()}, Days since start: ${daysSinceStart}, Column index: ${todayIndex}`);
     
-    if (todayIndex > 0 && todayIndex <= visibleDays) {
+    if (todayIndex > 0 && todayIndex <= totalDays) {
         // Highlight header
         const headerRow = document.querySelector('#scheduleTable thead tr');
         if (headerRow && headerRow.children[todayIndex]) {
