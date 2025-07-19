@@ -585,9 +585,9 @@ function renderSchedule() {
     // Add column counter row at the bottom
     const counterRow = document.createElement('tr');
     counterRow.className = 'counter-row';
-    counterRow.style.backgroundColor = '#f8f9fa';
-    counterRow.style.borderTop = '2px solid #2c3e50';
-    counterRow.style.fontWeight = 'bold';
+    counterRow.style.backgroundColor = 'transparent';
+    counterRow.style.borderTop = '1px solid rgba(255, 255, 255, 0.3)';
+    counterRow.style.fontWeight = 'normal';
     counterRow.style.fontSize = '0.8em';
     
     // Counter label cell
@@ -595,7 +595,7 @@ function renderSchedule() {
     counterLabelCell.textContent = 'P+S/H Count';
     counterLabelCell.style.textAlign = 'center';
     counterLabelCell.style.padding = '8px';
-    counterLabelCell.style.color = '#2c3e50';
+    counterLabelCell.style.color = 'rgba(255, 255, 255, 0.7)';
     counterRow.appendChild(counterLabelCell);
     
     // Counter cells for each day
@@ -614,17 +614,16 @@ function renderSchedule() {
         
         counterCell.textContent = `${pilotCount}/${cabinCount}`;
         
-        // Color code based on capacity
-        if (columnCheck.overCapacity) {
-            counterCell.style.backgroundColor = '#ffebee';
-            counterCell.style.color = '#f44336';
+        // Subtle styling - transparent background with white text by default
+        counterCell.style.backgroundColor = 'transparent';
+        counterCell.style.color = 'white';
+        counterCell.style.fontWeight = 'normal';
+        
+        // Red background with pink text when under capacity (less than 2 pilots for aircraft count)
+        if (pilotCount < aircraftCount * 2 && pilotCount > 0) {
+            counterCell.style.backgroundColor = '#dc3545';
+            counterCell.style.color = '#ffc0cb';
             counterCell.style.fontWeight = 'bold';
-        } else if (pilotCount === columnCheck.maxCount) {
-            counterCell.style.backgroundColor = '#fff3e0';
-            counterCell.style.color = '#ff9800';
-        } else if (pilotCount > 0) {
-            counterCell.style.backgroundColor = '#e8f5e8';
-            counterCell.style.color = '#4caf50';
         }
         
         counterRow.appendChild(counterCell);
