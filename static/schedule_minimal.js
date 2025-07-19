@@ -1091,8 +1091,8 @@ function updateBlockFromBar(bar, pilotId, block) {
     
     console.log(`Updated block for ${pilotId}: start=${block.start}, length=${block.length}`);
     
-    // Save changes to database
-    saveScheduleChanges(pilotId);
+    // Save changes to database (quietly to prevent screen jumping)
+    saveScheduleChangesQuiet(pilotId);
 }
 
 // Save schedule changes to database
@@ -1119,6 +1119,39 @@ async function saveScheduleChanges(pilotId) {
             console.log(`Schedule saved successfully for ${pilotId}`);
             // Refresh the schedule data from database to ensure UI is synchronized
             await refreshScheduleFromDatabase();
+        } else {
+            const error = await response.json();
+            console.error(`Failed to save schedule for ${pilotId}:`, error);
+        }
+    } catch (error) {
+        console.error(`Error saving schedule for ${pilotId}:`, error);
+    }
+}
+
+// Save schedule changes without full UI refresh (prevents screen jumping during drags)
+async function saveScheduleChangesQuiet(pilotId) {
+    try {
+        const pilot = pilots.find(p => p.id === pilotId);
+        if (!pilot || !pilot.blocks) {
+            console.log(`No blocks found for pilot ${pilotId}`);
+            return;
+        }
+        
+        const response = await fetch('/api/schedule/update', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                pilot_id: pilotId,
+                blocks: pilot.blocks
+            })
+        });
+        
+        if (response.ok) {
+            console.log(`Schedule saved quietly for ${pilotId}`);
+            // Only update crew counts and highlights, don't reload data
+            updateCrewCounts();
         } else {
             const error = await response.json();
             console.error(`Failed to save schedule for ${pilotId}:`, error);
@@ -1323,9 +1356,9 @@ function changeBlockRole(bar, block, newRole, pilotId) {
     const newStyles = getBarStyles(newRole);
     applyStyles(bar, newStyles);
     
-    // Save changes to database
+    // Save changes to database (quietly to prevent screen jumping)
     if (pilotId) {
-        saveScheduleChanges(pilotId);
+        saveScheduleChangesQuiet(pilotId);
     }
     
     console.log(`Changed block role to: ${newRole}`);
@@ -1551,8 +1584,8 @@ function createNewBlock(scheduleCell, pilotId, offsetX, role) {
         renderSchedule();
         addMonthHeaders();
         
-        // Save changes to database
-        saveScheduleChanges(pilotId);
+        // Save changes to database (without triggering full refresh to prevent screen jumping)
+        saveScheduleChangesQuiet(pilotId);
         
         console.log(`Created new ${role} block for ${pilotId} at day ${dayIndex}`);
         showNotification(`Created new ${role} block`);
@@ -1577,8 +1610,8 @@ function createNewBlockFromClipboard(scheduleCell, pilotId, offsetX) {
             renderSchedule();
             addMonthHeaders();
             
-            // Save changes to database
-            saveScheduleChanges(pilotId);
+            // Save changes to database (quietly to prevent screen jumping)
+            saveScheduleChangesQuiet(pilotId);
             
             console.log(`Pasted new ${newBlock.role} block for ${pilotId} at day ${dayIndex}`);
             showNotification('Block pasted from clipboard');
@@ -2158,6 +2191,12 @@ function addCrewCountRow(table) {
     const tbody = table.querySelector('tbody');
     if (!tbody) return;
     
+    // Remove any existing crew count row first
+    const existingCountRow = tbody.querySelector('tr.crew-count-row');
+    if (existingCountRow) {
+        existingCountRow.remove();
+    }
+    
     // Fixed aircraft count
     const aircraftCount = 2;
     
@@ -2178,6 +2217,7 @@ function addCrewCountRow(table) {
     
     // Create crew count row for shortages only
     const countRow = document.createElement('tr');
+    countRow.className = 'crew-count-row'; // Add class for identification
     countRow.style.cssText = `
         background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
         border-top: 2px solid rgba(239, 68, 68, 0.3);
