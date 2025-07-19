@@ -329,14 +329,15 @@ function addMonthHeaders() {
     const existingHeaders = headerContainer.querySelectorAll('.month-header-row');
     existingHeaders.forEach(h => h.remove());
     
-    // Create month header row
+    // Create month header row with precise alignment
     const monthRow = document.createElement('div');
     monthRow.className = 'month-header-row';
     monthRow.style.cssText = `
         display: flex;
         margin-bottom: 15px;
-        padding-left: 150px;
-        gap: 4px;
+        padding-left: 120px;
+        gap: 0;
+        align-items: stretch;
     `;
     
     // Color variations for different months
@@ -349,13 +350,14 @@ function addMonthHeaders() {
         'linear-gradient(135deg, #0891b2, #06b6d4)'  // Cyan
     ];
     
-    // Calculate month spans
+    // Calculate exact month spans to match day headers
     const today = new Date();
     let currentMonth = null;
     let monthStart = 0;
-    let monthDays = 0;
     let monthIndex = 0;
+    const monthSegments = [];
     
+    // First pass: identify all month segments
     for (let i = 0; i < visibleDays; i++) {
         const date = new Date(today);
         date.setDate(date.getDate() + i);
@@ -363,73 +365,56 @@ function addMonthHeaders() {
         
         if (month !== currentMonth) {
             if (currentMonth !== null) {
-                // Create header for previous month
-                const monthHeader = document.createElement('div');
-                monthHeader.textContent = currentMonth;
-                monthHeader.style.cssText = `
-                    width: ${monthDays * pxPerDay}px;
-                    text-align: center;
-                    font-weight: bold;
-                    padding: 14px 8px;
-                    background: ${monthColors[monthIndex % monthColors.length]};
-                    color: white;
-                    border-radius: 12px;
-                    box-shadow: 0 6px 20px rgba(0,0,0,0.4);
-                    border: 2px solid rgba(255,255,255,0.3);
-                    font-size: 1rem;
-                    letter-spacing: 0.8px;
-                    backdrop-filter: blur(8px);
-                    text-transform: uppercase;
-                    position: relative;
-                    overflow: hidden;
-                `;
-                
-                // Add subtle inner glow
-                monthHeader.innerHTML = `
-                    <div style="
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        right: 0;
-                        bottom: 0;
-                        background: radial-gradient(circle at center, rgba(255,255,255,0.1) 0%, transparent 70%);
-                        pointer-events: none;
-                    "></div>
-                    <span style="position: relative; z-index: 1;">${currentMonth}</span>
-                `;
-                
-                monthRow.appendChild(monthHeader);
+                monthSegments.push({
+                    name: currentMonth,
+                    start: monthStart,
+                    length: i - monthStart,
+                    colorIndex: monthIndex
+                });
                 monthIndex++;
             }
-            
             currentMonth = month;
             monthStart = i;
-            monthDays = 1;
-        } else {
-            monthDays++;
         }
     }
     
     // Add the last month
     if (currentMonth !== null) {
+        monthSegments.push({
+            name: currentMonth,
+            start: monthStart,
+            length: visibleDays - monthStart,
+            colorIndex: monthIndex
+        });
+    }
+    
+    // Create headers with exact pixel alignment
+    monthSegments.forEach(segment => {
         const monthHeader = document.createElement('div');
-        monthHeader.textContent = currentMonth;
+        const exactWidth = segment.length * pxPerDay;
+        
         monthHeader.style.cssText = `
-            width: ${monthDays * pxPerDay}px;
+            width: ${exactWidth}px;
+            min-width: ${exactWidth}px;
+            max-width: ${exactWidth}px;
             text-align: center;
             font-weight: bold;
-            padding: 14px 8px;
-            background: ${monthColors[monthIndex % monthColors.length]};
+            padding: 14px 4px;
+            background: ${monthColors[segment.colorIndex % monthColors.length]};
             color: white;
             border-radius: 12px;
             box-shadow: 0 6px 20px rgba(0,0,0,0.4);
             border: 2px solid rgba(255,255,255,0.3);
-            font-size: 1rem;
-            letter-spacing: 0.8px;
+            font-size: 0.9rem;
+            letter-spacing: 0.5px;
             backdrop-filter: blur(8px);
             text-transform: uppercase;
             position: relative;
             overflow: hidden;
+            margin-right: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         `;
         
         // Add subtle inner glow
@@ -443,11 +428,11 @@ function addMonthHeaders() {
                 background: radial-gradient(circle at center, rgba(255,255,255,0.1) 0%, transparent 70%);
                 pointer-events: none;
             "></div>
-            <span style="position: relative; z-index: 1;">${currentMonth}</span>
+            <span style="position: relative; z-index: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${segment.name}</span>
         `;
         
         monthRow.appendChild(monthHeader);
-    }
+    });
     
     headerContainer.appendChild(monthRow);
     
@@ -459,16 +444,12 @@ function addMonthSeparators() {
     // Remove existing separators
     document.querySelectorAll('.month-separator').forEach(sep => sep.remove());
     
-    const scheduleTable = document.querySelector('#scheduleTable');
-    if (!scheduleTable) return;
+    const tbody = document.querySelector('#scheduleTableBody');
+    if (!tbody) return;
     
-    // Make table position relative for absolute separators
-    scheduleTable.style.position = 'relative';
-    
-    let currentMonth = null;
     const today = new Date();
     
-    // Find month boundaries and add separators
+    // Find month boundaries and add separators to each row
     for (let i = 1; i < visibleDays; i++) {
         const prevDate = new Date(today);
         prevDate.setDate(prevDate.getDate() + i - 1);
@@ -479,27 +460,32 @@ function addMonthSeparators() {
         const currMonth = currDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
         
         if (prevMonth !== currMonth) {
-            const separator = document.createElement('div');
-            separator.className = 'month-separator';
-            separator.style.cssText = `
-                position: absolute;
-                left: ${150 + i * pxPerDay - 3}px;
-                top: 120px;
-                bottom: 0;
-                width: 6px;
-                background: linear-gradient(180deg, 
-                    rgba(59, 130, 246, 0.8) 0%, 
-                    rgba(147, 51, 234, 0.8) 30%,
-                    rgba(16, 185, 129, 0.8) 60%, 
-                    rgba(59, 130, 246, 0.8) 100%);
-                z-index: 10;
-                border-radius: 3px;
-                box-shadow: 0 0 15px rgba(59, 130, 246, 0.6);
-                pointer-events: none;
-                opacity: 0.7;
-            `;
-            
-            scheduleTable.appendChild(separator);
+            // Add separator to each pilot row
+            const rows = tbody.querySelectorAll('tr');
+            rows.forEach((row, rowIndex) => {
+                const scheduleCell = row.querySelector('td:last-child');
+                if (scheduleCell) {
+                    const separator = document.createElement('div');
+                    separator.className = 'month-separator';
+                    separator.style.cssText = `
+                        position: absolute;
+                        left: ${i * pxPerDay - 2}px;
+                        top: 0;
+                        bottom: 0;
+                        width: 4px;
+                        background: linear-gradient(180deg, 
+                            rgba(59, 130, 246, 0.6) 0%, 
+                            rgba(147, 51, 234, 0.6) 50%, 
+                            rgba(59, 130, 246, 0.6) 100%);
+                        z-index: 8;
+                        border-radius: 2px;
+                        pointer-events: none;
+                        opacity: 0.8;
+                    `;
+                    
+                    scheduleCell.appendChild(separator);
+                }
+            });
         }
     }
 }
