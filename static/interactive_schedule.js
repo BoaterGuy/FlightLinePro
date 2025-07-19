@@ -1,6 +1,6 @@
 // Configuration
 let pxPerDay = 40;
-let visibleDays = 365; // Show full year
+let visibleDays = 365; // Always show full year (Jan 1 - Dec 31)
 let displayDays = 31; // Days to focus on initially
 let zoomLevel = 100;
 let currentViewWindow = '1month';
@@ -11,9 +11,11 @@ let aircraftCount = 2; // Number of aircraft to schedule for (2 pilots per plane
 // Calculate today's position for highlighting
 function getTodayIndex() {
     const today = new Date();
-    const diffTime = today.getTime() - scheduleStartDate.getTime();
+    const currentYear = today.getFullYear();
+    const yearStart = new Date(currentYear, 0, 1); // January 1st of current year
+    const diffTime = today.getTime() - yearStart.getTime();
     const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-    return diffDays;
+    return diffDays; // Days since January 1st
 }
 
 // Initialize schedule start date to beginning of current year
@@ -898,6 +900,8 @@ function loadScheduleData() {
             // Force table regeneration and render after data loads
             regenerateScheduleTable();
             renderSchedule();
+            // Auto-scroll to today's position
+            scrollToToday();
         })
         .catch(error => {
             console.log('Using sample data:', error);
@@ -912,6 +916,8 @@ function loadScheduleData() {
             // Force table regeneration and render after data loads
             regenerateScheduleTable();
             renderSchedule();
+            // Auto-scroll to today's position
+            scrollToToday();
         });
 }
 
@@ -1702,7 +1708,7 @@ function updatePTOTable() {
 function setViewingWindow(windowType) {
     currentViewWindow = windowType;
     const viewConfigs = getViewConfigs();
-    visibleDays = viewConfigs[windowType].days;
+    visibleDays = 365; // Always show full year regardless of view window
     
     // Update active button
     document.querySelectorAll('.btn-group .btn').forEach(btn => btn.classList.remove('active'));
@@ -1719,15 +1725,10 @@ function setViewingWindow(windowType) {
 
 function zoomIn() {
     if (zoomLevel < 200) {
-        // Decrease visible days to zoom in (show fewer days, larger size)
-        const viewConfigs = getViewConfigs();
-        const currentConfig = viewConfigs[currentViewWindow];
-        const minDays = Math.max(7, Math.round(currentConfig.days * 0.1)); // At least 7 days
-        
-        if (visibleDays > minDays) {
-            visibleDays = Math.max(minDays, Math.round(visibleDays * 0.8));
-        }
-        
+        zoomLevel = Math.min(200, zoomLevel + 25);
+        // Keep full year view - only change zoom level, not visible days
+        visibleDays = 365;
+        updateZoomDisplay();
         autoFitToWindow();
         regenerateScheduleTable();
         renderSchedule();
@@ -1736,14 +1737,10 @@ function zoomIn() {
 
 function zoomOut() {
     if (zoomLevel > 50) {
-        // Increase visible days to zoom out (show more days, smaller size)
-        const viewConfigs = getViewConfigs();
-        const currentConfig = viewConfigs[currentViewWindow];
-        
-        if (visibleDays < currentConfig.days) {
-            visibleDays = Math.min(currentConfig.days, Math.round(visibleDays * 1.25));
-        }
-        
+        zoomLevel = Math.max(50, zoomLevel - 25);
+        // Keep full year view - only change zoom level, not visible days
+        visibleDays = 365;
+        updateZoomDisplay();
         autoFitToWindow();
         regenerateScheduleTable();
         renderSchedule();
@@ -1823,10 +1820,10 @@ function regenerateScheduleTable() {
     // Get today's index for highlighting
     const todayIndex = getTodayIndex();
     
-    // Generate headers and track month groups - use TODAY as base, not scheduleStartDate
+    // Generate headers and track month groups - start from January 1st of current year
     for (let i = 0; i < visibleDays; i++) {
-        const today = new Date();
-        const date = new Date(today.getTime() + (i * 24 * 60 * 60 * 1000));
+        const currentYear = new Date().getFullYear();
+        const date = new Date(currentYear, 0, 1 + i); // January 1st + i days
         
         let monthKey;
         try {
@@ -2036,6 +2033,20 @@ function navigateToday() {
     initializeScheduleStartDate();
     regenerateScheduleTable();
     renderSchedule();
+    scrollToToday();
+}
+
+// Auto-scroll to today's position in the full year view
+function scrollToToday() {
+    setTimeout(() => {
+        const todayIndex = getTodayIndex();
+        const scrollContainer = document.querySelector('.scroll-container');
+        const todayColumn = todayIndex * pxPerDay + 120; // Account for crew name column
+        
+        if (scrollContainer) {
+            scrollContainer.scrollLeft = Math.max(0, todayColumn - (scrollContainer.clientWidth / 2));
+        }
+    }, 100); // Small delay to ensure table is rendered
 }
 
 function updateAircraftCount(count) {

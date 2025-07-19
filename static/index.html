@@ -706,6 +706,33 @@
 
 
 
+        /* Horizontal scroll container for full year view */
+        .scroll-container {
+            overflow-x: auto;
+            overflow-y: visible;
+            max-width: 100%;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(107, 114, 128, 0.6) rgba(255, 255, 255, 0.1);
+        }
+
+        .scroll-container::-webkit-scrollbar {
+            height: 12px;
+        }
+
+        .scroll-container::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+        }
+
+        .scroll-container::-webkit-scrollbar-thumb {
+            background: var(--gradient-primary);
+            border-radius: 6px;
+        }
+
+        .scroll-container::-webkit-scrollbar-thumb:hover {
+            background: var(--gradient-secondary);
+        }
+
         /* Today highlighting */
         .today {
             background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%) !important;
@@ -862,10 +889,10 @@
         <!-- Schedule Container -->
         <div class="schedule-container">
             <div class="schedule-header">
-                <h2><i class="fas fa-calendar-alt me-2"></i>Interactive Flight Schedule - August 2025</h2>
+                <h2><i class="fas fa-calendar-alt me-2"></i>Interactive Flight Schedule - Full Year 2025</h2>
             </div>
 
-            <div class="table-container">
+            <div class="table-container scroll-container">
                 <table class="schedule-table" id="scheduleTable">
                     <thead>
                         <!-- Headers will be dynamically generated -->
