@@ -228,8 +228,23 @@ function applyStyles(element, styles) {
 
 // Main render function
 function renderSchedule() {
-    console.log('🔄 renderSchedule called, visibleDays=', visibleDays);
-    console.log('Rendering schedule with', pilots.length, 'pilots and', visibleDays, 'days');
+    console.log('=== STARTING SCHEDULE RENDER ===');
+    console.log(`Pilots available: ${pilots ? pilots.length : 'NONE'}`);
+    console.log(`View mode: ${currentViewMode}, Visible days: ${visibleDays}, Start: ${currentViewStart}`);
+    
+    if (!pilots || pilots.length === 0) {
+        console.error('CRITICAL: No pilots data available for rendering!');
+        console.log('Attempting to reload schedule data...');
+        loadScheduleData().then(() => {
+            if (pilots && pilots.length > 0) {
+                console.log('Data reloaded successfully, retrying render...');
+                renderSchedule();
+            } else {
+                console.error('Failed to reload pilots data');
+            }
+        });
+        return;
+    }
     
     const table = document.getElementById('scheduleTable');
     if (!table) {
@@ -446,6 +461,7 @@ function calculatePxPerDay() {
 
 function setViewWindow(days) {
     console.log(`=== SETTING VIEW WINDOW TO ${days} DAYS ===`);
+    console.log(`Current pilots data:`, pilots.length, 'pilots available');
     
     // Set the exact day range for this view
     visibleDays = days;
@@ -459,6 +475,19 @@ function setViewWindow(days) {
     // Auto-compress to fit entire period in viewport
     pxPerDay = calculatePxPerDay();
     console.log(`View: ${currentViewMode} | Days: ${days} | Start: ${currentViewStart} | Compression: ${pxPerDay}px/day | Total width: ${days * pxPerDay}px`);
+    
+    // Verify pilots data is still available before rendering
+    if (!pilots || pilots.length === 0) {
+        console.error('CRITICAL: Pilots data lost during view switch! Reloading...');
+        loadScheduleData().then(() => {
+            renderSchedule(); 
+            addMonthHeaders(); 
+            addMonthSeparators(); 
+            updateViewButtons();
+            updateZoomDisplay();
+        });
+        return;
+    }
     
     renderSchedule(); 
     addMonthHeaders(); 
