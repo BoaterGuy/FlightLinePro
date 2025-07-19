@@ -2147,11 +2147,22 @@ function calculatePilotStats(pilot) {
     if (pilot.blocks && pilot.blocks.length > 0) {
         // Use blocks format (from interactive schedule modifications)
         console.log(`Using blocks format for ${pilot.name}:`, pilot.blocks);
+        console.log(`First block details:`, pilot.blocks[0]);
         
-        pilot.blocks.forEach(block => {
+        pilot.blocks.forEach((block, blockIndex) => {
+            console.log(`Block ${blockIndex}:`, block, `Role: ${block.role}, Start: ${block.start}, Length: ${block.length}`);
+            
+            // Skip blocks without proper data
+            if (!block.role || block.start === undefined || !block.length) {
+                console.warn(`Skipping invalid block ${blockIndex} for ${pilot.name}:`, block);
+                return;
+            }
+            
             // Only count days up to today (not future)
             const blockStartFromToday = block.start;
             const blockEndFromToday = block.start + block.length - 1;
+            
+            console.log(`Processing block ${blockIndex} for ${pilot.name}: days ${blockStartFromToday} to ${blockEndFromToday}, role: ${block.role}`);
             
             for (let dayIndex = blockStartFromToday; dayIndex <= blockEndFromToday; dayIndex++) {
                 const scheduleDate = new Date(today);
@@ -2159,14 +2170,19 @@ function calculatePilotStats(pilot) {
                 
                 // Only count past and present days (not future)
                 if (scheduleDate <= today) {
+                    console.log(`Counting day ${dayIndex} (${scheduleDate.toDateString()}) for ${pilot.name}, role: ${block.role}`);
+                    
                     // Count for annual (year to date)
                     if (scheduleDate >= yearStartDate) {
                         if (block.role === 'P' || block.role === 'S' || block.role === 'H') {
                             workedDaysYear++;
+                            console.log(`  Added to worked days year: ${workedDaysYear}`);
                         } else if (block.role === 'X') {
                             offDaysYear++;
+                            console.log(`  Added to off days year: ${offDaysYear}`);
                         } else if (block.role === 'I') {
                             incentiveDaysYear++;
+                            console.log(`  Added to incentive days year: ${incentiveDaysYear}`);
                         }
                     }
                     
@@ -2174,12 +2190,17 @@ function calculatePilotStats(pilot) {
                     if (scheduleDate >= quarterStartDate) {
                         if (block.role === 'P' || block.role === 'S' || block.role === 'H') {
                             workedDaysQtr++;
+                            console.log(`  Added to worked days qtr: ${workedDaysQtr}`);
                         } else if (block.role === 'X') {
                             offDaysQtr++;
+                            console.log(`  Added to off days qtr: ${offDaysQtr}`);
                         } else if (block.role === 'I') {
                             incentiveDaysQtr++;
+                            console.log(`  Added to incentive days qtr: ${incentiveDaysQtr}`);
                         }
                     }
+                } else {
+                    console.log(`Skipping future day ${dayIndex} (${scheduleDate.toDateString()}) for ${pilot.name}`);
                 }
             }
         });
