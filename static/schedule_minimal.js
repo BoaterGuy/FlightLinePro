@@ -8,9 +8,9 @@ let currentDate = new Date();
 let scrollOffset = 0;
 let startDate = new Date(); // The actual start date for the schedule (beginning of year)
 
-// Performance optimization: Virtual scrolling
+// Performance optimization: Virtual scrolling - show more days for better UX
 let virtualStartDay = 0;
-let virtualEndDay = 90; // Show 3 months initially for performance
+let virtualEndDay = 180; // Show 6 months initially for better scrolling experience
 
 // Sample data for immediate testing
 async function loadScheduleData() {
@@ -404,6 +404,7 @@ function setViewWindow(days) {
     visibleDays = days;
     renderSchedule(); // Re-render after changing view
     addMonthHeaders(); // Re-add month headers
+    addMonthSeparators(); // Re-add month separators
     
     // Update button states
     document.querySelectorAll('.btn-outline-primary').forEach(btn => btn.classList.remove('active'));
@@ -507,7 +508,11 @@ function addMonthHeaders() {
     let monthIndex = 0;
     const monthSegments = [];
     
-    // First pass: identify all month segments - only visible window
+    // Calculate render window for virtual scrolling
+    const renderStart = Math.max(0, virtualStartDay);
+    const renderEnd = Math.min(totalDays, virtualEndDay);
+    
+    // First pass: identify all month segments - visible window
     for (let i = renderStart; i < renderEnd; i++) {
         const date = new Date(startDate);
         date.setDate(startDate.getDate() + i);
@@ -596,6 +601,9 @@ function addMonthSeparators() {
     document.querySelectorAll('.month-separator').forEach(sep => sep.remove());
     
     // Create month separators based on startDate - visible window only
+    const renderStart = Math.max(0, virtualStartDay);
+    const renderEnd = Math.min(totalDays, virtualEndDay);
+    
     for (let i = renderStart + 1; i < renderEnd; i++) {
         const date = new Date(startDate);
         date.setDate(startDate.getDate() + i);
@@ -1610,6 +1618,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     
     renderSchedule(); // Critical: Call renderSchedule to draw the table
     addMonthHeaders(); // Add month headers
+    addMonthSeparators(); // Add month separators
     
     // Initialize with 1 month view and center on today
     setViewMode('1month');
@@ -1757,6 +1766,7 @@ function scrollToToday() {
     // Re-render with new virtual window
     renderSchedule();
     addMonthHeaders();
+    addMonthSeparators();
     
     // Calculate position relative to virtual window
     const relativePosition = (daysSinceStart - virtualStartDay) * pxPerDay + 120;
@@ -1768,8 +1778,8 @@ function scrollToToday() {
 }
 
 function updateVirtualWindow(centerDay) {
-    // Set virtual window to show 90 days centered on the target day
-    const windowSize = 90;
+    // Set virtual window to show 180 days (6 months) centered on the target day
+    const windowSize = 180;
     virtualStartDay = Math.max(0, centerDay - Math.floor(windowSize / 2));
     virtualEndDay = Math.min(totalDays, virtualStartDay + windowSize);
     
@@ -1795,11 +1805,12 @@ function setupVirtualScrolling() {
             const currentCenterDay = virtualStartDay + Math.floor((scrollLeft + containerWidth / 2 - 120) / pxPerDay);
             
             // Check if we need to update virtual window (when scrolling near edges)
-            const bufferDays = 15;
+            const bufferDays = 30; // Larger buffer for smoother scrolling
             if (currentCenterDay < virtualStartDay + bufferDays || currentCenterDay > virtualEndDay - bufferDays) {
                 updateVirtualWindow(currentCenterDay);
                 renderSchedule();
                 addMonthHeaders();
+                addMonthSeparators();
                 // Maintain scroll position relative to new virtual window
                 const newRelativePosition = (currentCenterDay - virtualStartDay) * pxPerDay + 120;
                 scrollContainer.scrollLeft = newRelativePosition - containerWidth / 2;
