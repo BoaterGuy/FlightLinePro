@@ -547,20 +547,30 @@ async function refreshScheduleFromDatabase() {
 
 // Load data function
 function loadScheduleData() {
-    console.log('Loading schedule data...');
+    console.log('=== LOADING SCHEDULE DATA ===');
     
     fetch('/api/schedule')
         .then(response => response.json())
         .then(data => {
             console.log('API data received:', data);
+            console.log('First pilot detailed:', JSON.stringify(data[0], null, 2));
+            
             if (data && data.length > 0) {
-                // Convert API data to blocks format
-                pilots = data.map(pilot => ({
-                    id: pilot.id,
-                    name: pilot.name,
-                    blocks: convertScheduleToBlocks(pilot.schedule || [])
-                }));
-                console.log('Converted pilots:', pilots);
+                // Use the API data directly since it now contains blocks
+                pilots = data;
+                console.log('Global pilots variable set to:', pilots);
+                
+                // Verify each pilot has blocks data
+                pilots.forEach(pilot => {
+                    console.log(`Pilot ${pilot.name}:`);
+                    console.log(`  - Has blocks: ${!!pilot.blocks} (count: ${pilot.blocks ? pilot.blocks.length : 0})`);
+                    console.log(`  - Has schedule: ${!!pilot.schedule} (length: ${pilot.schedule ? pilot.schedule.length : 0})`);
+                    console.log(`  - Crew role: ${pilot.crew_role}`);
+                    if (pilot.blocks && pilot.blocks.length > 0) {
+                        console.log(`  - First block:`, pilot.blocks[0]);
+                    }
+                });
+                
                 pilotsData = data; // Store original data for performance calculations
                 renderSchedule();
                 updateCrewCounts();
@@ -568,7 +578,7 @@ function loadScheduleData() {
             }
         })
         .catch(error => {
-            console.log('API failed, using sample data:', error);
+            console.error('API failed, using sample data:', error);
             initSampleData();
             renderSchedule();
         });
@@ -2741,7 +2751,7 @@ function getCrewTooltip(status, pilotCount, cabinServerCount, requiredPilots, re
 
 // Display pilot performance tables based on schedule data  
 function displayPilotPerformance() {
-    console.log('Displaying pilot performance...');
+    console.log('=== DISPLAYING PILOT PERFORMANCE ===');
     
     // Use current pilots data (which gets updated with interactive changes)
     const currentPilotsData = pilots.length > 0 ? pilots : pilotsData;
@@ -2754,10 +2764,27 @@ function displayPilotPerformance() {
     console.log('Using current pilots data for performance:', currentPilotsData);
     console.log('Global pilots variable before performance update:', pilots);
     
-    // Make sure global pilots variable is updated
+    // Make sure global pilots variable is updated and has the right structure
     if (currentPilotsData && currentPilotsData.length > 0) {
         pilots = currentPilotsData;
         console.log('Updated global pilots variable:', pilots);
+        
+        // Final verification of data structure before calculations
+        console.log('=== FINAL DATA VERIFICATION ===');
+        pilots.forEach((pilot, index) => {
+            console.log(`Pilot ${index + 1} (${pilot.name}):`);
+            console.log(`  ID: ${pilot.id}`);
+            console.log(`  Crew Role: ${pilot.crew_role}`);
+            console.log(`  Blocks count: ${pilot.blocks ? pilot.blocks.length : 'NO BLOCKS'}`);
+            console.log(`  Schedule length: ${pilot.schedule ? pilot.schedule.length : 'NO SCHEDULE'}`);
+            
+            if (pilot.blocks && pilot.blocks.length > 0) {
+                console.log(`  Blocks details:`, pilot.blocks);
+                pilot.blocks.forEach((block, blockIndex) => {
+                    console.log(`    Block ${blockIndex}: start=${block.start}, length=${block.length}, role=${block.role}`);
+                });
+            }
+        });
     }
     
     populateCrewPerformanceTable();
