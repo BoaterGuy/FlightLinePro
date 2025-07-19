@@ -1202,25 +1202,31 @@ function showTooltip(e, pilot, block) {
 function updateTooltipPosition(e) {
     if (!tooltip) return;
     
-    const margin = 15;
+    const margin = 8;
+    const offsetX = 12; // Small horizontal offset from cursor
+    const offsetY = 12; // Small vertical offset from cursor
     const tooltipRect = tooltip.getBoundingClientRect();
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
     
-    let left = e.clientX;
-    let top = e.clientY - tooltipRect.height - margin;
+    // Start with cursor position plus small offset
+    let left = e.clientX + offsetX;
+    let top = e.clientY + offsetY;
     
     // Adjust horizontal position if tooltip would go off screen
     if (left + tooltipRect.width > viewportWidth - margin) {
-        left = viewportWidth - tooltipRect.width - margin;
+        left = e.clientX - tooltipRect.width - offsetX; // Show to the left instead
     }
     if (left < margin) {
         left = margin;
     }
     
     // Adjust vertical position if tooltip would go off screen
+    if (top + tooltipRect.height > viewportHeight - margin) {
+        top = e.clientY - tooltipRect.height - offsetY; // Show above cursor instead
+    }
     if (top < margin) {
-        top = e.clientY + margin; // Show below cursor instead
+        top = margin;
     }
     
     tooltip.style.left = `${left}px`;
