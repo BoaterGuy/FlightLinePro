@@ -404,49 +404,44 @@ function renderSchedule() {
 // Dynamic compression calculation - fit entire period in viewport
 function calculatePxPerDay() {
     const scrollContainer = document.querySelector('.scroll-container');
-    if (!scrollContainer) return basePxPerDay;
+    if (!scrollContainer) return 20; // Fallback
     
-    // Get available viewport width (minus pilot name column)
-    const availableWidth = scrollContainer.clientWidth - 120; // 120px for pilot names
+    // Get available viewport width (minus pilot name column and scrollbar)
+    const availableWidth = scrollContainer.clientWidth - 140; // 120px names + 20px buffer
     
-    // Calculate compressed pixel width to fit ALL visible days in viewport
-    const calculatedPx = Math.floor(availableWidth / visibleDays);
+    // Calculate base compression to fit ALL visible days in viewport
+    const baseCalculated = Math.floor(availableWidth / visibleDays);
     
-    // Set minimum width to maintain some readability
-    const minPx = currentViewMode === 'quarter' ? 2 :   // Very compressed for quarter
-                  currentViewMode === '2months' ? 5 :   // Medium compressed for 2 months  
-                  12;                                   // Comfortable for 1 month
+    // Set minimum pixel width to maintain readability
+    const minPx = 2; // Absolute minimum for any view
     
-    const finalPx = Math.max(minPx, calculatedPx);
-    console.log(`Viewport width: ${availableWidth}px, Days: ${visibleDays}, Calculated: ${calculatedPx}px, Final: ${finalPx}px per day`);
+    const basePx = Math.max(minPx, baseCalculated);
+    console.log(`Base compression: ${availableWidth}px ÷ ${visibleDays} days = ${basePx}px/day`);
     
-    return finalPx;
+    return basePx;
 }
 
 function setViewWindow(days) {
-    console.log(`Setting view to ${days} days with compression to fit in viewport`);
+    console.log(`Setting view to ${days} days with auto-compression to fit viewport`);
     
-    // EXPAND the data range - show more days
+    // Set the exact day range for this view
     visibleDays = days;
     
     // Update view mode for compression calculations
     currentViewMode = days === 31 ? '1month' : days === 62 ? '2months' : 'quarter';
     
-    // COMPRESS pixel width to fit all days in viewport
+    // Reset current view start to beginning (or keep current position)
+    currentViewStart = Math.max(0, Math.min(currentViewStart, totalDays - visibleDays));
+    
+    // Auto-compress to fit entire period in viewport
     pxPerDay = calculatePxPerDay();
-    console.log(`Showing ${days} days at ${pxPerDay}px per day (total width: ${days * pxPerDay}px)`);
+    console.log(`View: ${currentViewMode} | Days: ${days} | Compression: ${pxPerDay}px/day | Total width: ${days * pxPerDay}px`);
     
-    // Reset view start to show from current position
-    // Don't reset currentViewStart - keep user's current position
+    renderSchedule(); 
+    addMonthHeaders(); 
+    addMonthSeparators(); 
     
-    renderSchedule(); // Re-render with expanded data range
-    addMonthHeaders(); // Re-add month headers for expanded range
-    addMonthSeparators(); // Re-add month separators for expanded range
-    
-    // Update button states
     updateViewButtons();
-    
-    // Update zoom display
     updateZoomDisplay();
 }
 
@@ -1625,60 +1620,52 @@ function hideTooltip() {
     }
 }
 
-// Zoom functionality - compression-based to fit viewport
+// Zoom functionality - adjust compression within current view mode
+let zoomLevel = 1.0; // 1.0 = default compression for current view
+
 function zoomIn() {
-    // Zoom in by reducing the visible days (showing less data at larger size)
-    if (visibleDays > 15) {
-        visibleDays = Math.max(15, visibleDays - 10);
-        
-        // Recalculate compression for new day count
-        pxPerDay = calculatePxPerDay();
-        
-        renderSchedule();
-        addMonthHeaders();
-        addMonthSeparators();
-        
-        console.log(`Zoomed in: showing ${visibleDays} days at ${pxPerDay}px per day`);
+    // Zoom in by increasing pixel density (less compression)
+    if (zoomLevel < 3.0) {
+        zoomLevel = Math.min(3.0, zoomLevel + 0.25);
+        applyZoomToCurrentView();
+        console.log(`Zoomed in: ${zoomLevel}x density for ${currentViewMode}`);
     }
 }
 
 function zoomOut() {
-    // Zoom out by increasing the visible days (showing more data compressed)
-    if (visibleDays < 180) {
-        visibleDays = Math.min(180, visibleDays + 10);
-        
-        // Recalculate compression for new day count
-        pxPerDay = calculatePxPerDay();
-        
-        renderSchedule();
-        addMonthHeaders();
-        addMonthSeparators();
-        
-        console.log(`Zoomed out: showing ${visibleDays} days at ${pxPerDay}px per day`);
+    // Zoom out by decreasing pixel density (more compression)
+    if (zoomLevel > 0.25) {
+        zoomLevel = Math.max(0.25, zoomLevel - 0.25);
+        applyZoomToCurrentView();
+        console.log(`Zoomed out: ${zoomLevel}x density for ${currentViewMode}`);
     }
 }
 
 function zoomReset() {
-    // Reset to current view mode's default
-    const defaultDays = currentViewMode === '1month' ? 31 : 
-                       currentViewMode === '2months' ? 62 : 92;
+    // Reset zoom to default for current view mode
+    zoomLevel = 1.0;
+    applyZoomToCurrentView();
+    console.log(`Zoom reset: 1.0x density for ${currentViewMode}`);
+}
+
+function applyZoomToCurrentView() {
+    // Calculate base compression for current view mode
+    const basePxPerDay = calculatePxPerDay();
     
-    visibleDays = defaultDays;
-    pxPerDay = calculatePxPerDay();
+    // Apply zoom multiplier
+    pxPerDay = Math.max(2, Math.round(basePxPerDay * zoomLevel));
     
     renderSchedule();
     addMonthHeaders();
     addMonthSeparators();
-    
-    console.log(`Zoom reset: showing ${visibleDays} days at ${pxPerDay}px per day`);
+    updateZoomDisplay();
 }
 
-// Update zoom display to show current compression level
 function updateZoomDisplay() {
     const zoomDisplay = document.getElementById('zoom-level');
     if (zoomDisplay) {
-        const compressionLevel = Math.round((31 / visibleDays) * 100); // Base 31 days as 100%
-        zoomDisplay.textContent = `${compressionLevel}%`;
+        const percentage = Math.round(zoomLevel * 100);
+        zoomDisplay.textContent = `${percentage}%`;
     }
 }
 
@@ -1728,16 +1715,19 @@ document.addEventListener('DOMContentLoaded', async function() {
     const viewQuarterBtn = document.getElementById('view-quarter');
     
     if (view1monthBtn) view1monthBtn.addEventListener('click', () => {
-        setViewWindow(31);  // Show 31 days at comfortable size
-        console.log('1 Month view: 31 days');
+        zoomLevel = 1.0; // Reset zoom when changing view
+        setViewWindow(31);  // Show exactly 31 days compressed to fit viewport
+        console.log('1 Month view: 31 days auto-compressed');
     });
     if (view2monthsBtn) view2monthsBtn.addEventListener('click', () => {
-        setViewWindow(62);  // Show 62 days compressed to fit viewport
-        console.log('2 Months view: 62 days compressed');
+        zoomLevel = 1.0; // Reset zoom when changing view  
+        setViewWindow(62);  // Show exactly 62 days compressed to fit viewport
+        console.log('2 Months view: 62 days auto-compressed');
     });
     if (viewQuarterBtn) viewQuarterBtn.addEventListener('click', () => {
-        setViewWindow(92);  // Show 92 days highly compressed to fit viewport
-        console.log('Quarter view: 92 days highly compressed');
+        zoomLevel = 1.0; // Reset zoom when changing view
+        setViewWindow(92);  // Show exactly 92 days compressed to fit viewport
+        console.log('Quarter view: 92 days auto-compressed');
     });
     
     // Hook up zoom controls
