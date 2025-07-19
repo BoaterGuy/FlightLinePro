@@ -412,7 +412,10 @@ function renderSchedule() {
 // Dynamic compression calculation - fit entire period in viewport
 function calculatePxPerDay() {
     const scrollContainer = document.querySelector('.scroll-container');
-    if (!scrollContainer) return 20; // Fallback
+    if (!scrollContainer) {
+        console.log('No scroll container found, using fallback');
+        return 20; // Fallback
+    }
     
     // Get available viewport width (minus pilot name column and scrollbar)
     const availableWidth = scrollContainer.clientWidth - 140; // 120px names + 20px buffer
@@ -424,13 +427,13 @@ function calculatePxPerDay() {
     const minPx = 2; // Absolute minimum for any view
     
     const basePx = Math.max(minPx, baseCalculated);
-    console.log(`Base compression: ${availableWidth}px ÷ ${visibleDays} days = ${basePx}px/day`);
+    console.log(`COMPRESSION CALC: Container width: ${scrollContainer.clientWidth}px, Available: ${availableWidth}px, Days: ${visibleDays}, Calculated: ${baseCalculated}px, Final: ${basePx}px/day`);
     
     return basePx;
 }
 
 function setViewWindow(days) {
-    console.log(`Setting view to ${days} days with auto-compression to fit viewport`);
+    console.log(`=== SETTING VIEW WINDOW TO ${days} DAYS ===`);
     
     // Set the exact day range for this view
     visibleDays = days;
@@ -443,7 +446,7 @@ function setViewWindow(days) {
     
     // Auto-compress to fit entire period in viewport
     pxPerDay = calculatePxPerDay();
-    console.log(`View: ${currentViewMode} | Days: ${days} | Compression: ${pxPerDay}px/day | Total width: ${days * pxPerDay}px`);
+    console.log(`View: ${currentViewMode} | Days: ${days} | Start: ${currentViewStart} | Compression: ${pxPerDay}px/day | Total width: ${days * pxPerDay}px`);
     
     renderSchedule(); 
     addMonthHeaders(); 
@@ -451,6 +454,8 @@ function setViewWindow(days) {
     
     updateViewButtons();
     updateZoomDisplay();
+    
+    console.log(`=== VIEW WINDOW SET COMPLETE ===`);
 }
 
 // Navigation functions for seamless year access
