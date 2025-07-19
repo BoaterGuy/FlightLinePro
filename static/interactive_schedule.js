@@ -457,12 +457,12 @@ function renderSchedule() {
     pilots.forEach(pilot => {
         const tr = document.createElement('tr');
         
-        // Pilot name cell
+        // Pilot name cell - use same width as other columns for perfect fit
         const tdName = document.createElement('td');
         tdName.textContent = pilot.name;
-        tdName.style.width = '120px';
-        tdName.style.minWidth = '120px';
-        tdName.style.maxWidth = '120px';
+        tdName.style.width = `${pxPerDay}px`;
+        tdName.style.minWidth = `${pxPerDay}px`;
+        tdName.style.maxWidth = `${pxPerDay}px`;
         tdName.style.cursor = 'pointer';
         tdName.style.position = 'relative'; // Allow for drop zone highlighting
         
@@ -591,6 +591,9 @@ function renderSchedule() {
     // Counter label cell
     const counterLabelCell = document.createElement('td');
     counterLabelCell.textContent = 'Crewing Status';
+    counterLabelCell.style.width = `${pxPerDay}px`;
+    counterLabelCell.style.minWidth = `${pxPerDay}px`;
+    counterLabelCell.style.maxWidth = `${pxPerDay}px`;
     counterLabelCell.style.textAlign = 'center';
     counterLabelCell.style.padding = '8px';
     counterLabelCell.style.color = 'rgba(255, 255, 255, 0.7)';
@@ -1702,17 +1705,13 @@ function updatePTOTable() {
 
 // Dynamic view window function that fits days to viewport
 function setViewWindow(days) {
-    // Calculate container width (accounting for crew name column)
+    // Calculate container width for exact fit
     const container = document.querySelector('.scroll-container');
     if (!container) return;
     
-    const containerWidth = container.clientWidth;
-    const crewColumnWidth = 120;
-    const availableWidth = containerWidth - crewColumnWidth;
-    
-    // Set visible days and calculate optimal cell width
+    // Set visible days and calculate exact pixel width to fill viewport
     visibleDays = days;
-    pxPerDay = Math.max(20, availableWidth / visibleDays); // Minimum 20px per day
+    pxPerDay = Math.floor(container.clientWidth / visibleDays);
     
     // Update active button
     document.querySelectorAll('.view-controls .btn').forEach(btn => btn.classList.remove('active'));
@@ -1803,8 +1802,9 @@ function regenerateScheduleTable() {
         pxPerDay = 40; // Default fallback
     }
     
-    // Calculate total width and set table width
-    const totalWidth = visibleDays * pxPerDay + 120;
+    // Calculate total width to exactly fill container
+    const container = document.querySelector('.scroll-container');
+    const totalWidth = container ? container.clientWidth : visibleDays * pxPerDay;
     table.style.width = `${totalWidth}px`;
     table.style.minWidth = `${totalWidth}px`;
     
@@ -1813,16 +1813,16 @@ function regenerateScheduleTable() {
     const crewHeaderCell = document.createElement('th');
     crewHeaderCell.className = 'month-header';
     crewHeaderCell.textContent = 'Month';
-    crewHeaderCell.style.width = '120px';
-    crewHeaderCell.style.minWidth = '120px';
+    crewHeaderCell.style.width = `${pxPerDay}px`;
+    crewHeaderCell.style.minWidth = `${pxPerDay}px`;
     monthHeaderRow.appendChild(crewHeaderCell);
     
     // Create day header row
     const dayHeaderRow = document.createElement('tr');
     const crewDayHeaderCell = document.createElement('th');
     crewDayHeaderCell.textContent = 'Crew Member';
-    crewDayHeaderCell.style.width = '120px';
-    crewDayHeaderCell.style.minWidth = '120px';
+    crewDayHeaderCell.style.width = `${pxPerDay}px`;
+    crewDayHeaderCell.style.minWidth = `${pxPerDay}px`;
     dayHeaderRow.appendChild(crewDayHeaderCell);
     
     // Track months and their day counts
@@ -2049,17 +2049,11 @@ function navigateToday() {
     scrollToToday();
 }
 
-// Auto-scroll to today's position in the full year view
+// Auto-scroll to today's position (not needed for viewport-fitting views)
 function scrollToToday() {
-    setTimeout(() => {
-        const todayIndex = getTodayIndex();
-        const scrollContainer = document.querySelector('.scroll-container');
-        const todayColumn = todayIndex * pxPerDay + 120; // Account for crew name column
-        
-        if (scrollContainer) {
-            scrollContainer.scrollLeft = Math.max(0, todayColumn - (scrollContainer.clientWidth / 2));
-        }
-    }, 100); // Small delay to ensure table is rendered
+    // For viewport-fitting views, no scrolling is needed since all days are visible
+    // This function remains for compatibility but does nothing
+    console.log('ScrollToToday: No scrolling needed for viewport-fitting views');
 }
 
 function updateAircraftCount(count) {
