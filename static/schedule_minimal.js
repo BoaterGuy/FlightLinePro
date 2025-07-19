@@ -216,6 +216,9 @@ function renderSchedule() {
                 // Add drag functionality
                 addDragFunctionality(bar, pilot.id, block);
                 
+                // Add right-click context menu
+                addContextMenu(bar, pilot.id, block);
+                
                 scheduleCell.appendChild(bar);
             });
         }
@@ -359,35 +362,37 @@ function addDragFunctionality(bar, pilotId, block) {
     let isResizing = false;
     let resizeHandle = null;
     
-    // Add resize handles
+    // Add resize handles with better visibility
     const leftHandle = document.createElement('div');
     leftHandle.className = 'resize-handle-left';
     leftHandle.style.cssText = `
         position: absolute;
-        left: -3px;
-        top: 0;
-        width: 6px;
-        height: 100%;
+        left: -4px;
+        top: 2px;
+        width: 8px;
+        height: calc(100% - 4px);
         cursor: w-resize;
-        background: rgba(255,255,255,0.3);
-        border-radius: 3px 0 0 3px;
+        background: rgba(255,255,255,0.5);
+        border-radius: 4px 0 0 4px;
         opacity: 0;
-        transition: opacity 0.2s;
+        transition: opacity 0.3s;
+        border: 1px solid rgba(255,255,255,0.7);
     `;
     
     const rightHandle = document.createElement('div');
     rightHandle.className = 'resize-handle-right';
     rightHandle.style.cssText = `
         position: absolute;
-        right: -3px;
-        top: 0;
-        width: 6px;
-        height: 100%;
+        right: -4px;
+        top: 2px;
+        width: 8px;
+        height: calc(100% - 4px);
         cursor: e-resize;
-        background: rgba(255,255,255,0.3);
-        border-radius: 0 3px 3px 0;
+        background: rgba(255,255,255,0.5);
+        border-radius: 0 4px 4px 0;
         opacity: 0;
-        transition: opacity 0.2s;
+        transition: opacity 0.3s;
+        border: 1px solid rgba(255,255,255,0.7);
     `;
     
     bar.appendChild(leftHandle);
@@ -426,18 +431,22 @@ function addDragFunctionality(bar, pilotId, block) {
     function handleMouseMove(e) {
         if (isDragging) {
             const deltaX = e.clientX - startX;
-            const newLeft = Math.max(0, Math.min(startLeft + deltaX, (visibleDays - 1) * pxPerDay));
+            const snappedLeft = Math.round((startLeft + deltaX) / pxPerDay) * pxPerDay;
+            const newLeft = Math.max(0, Math.min(snappedLeft, (visibleDays - 1) * pxPerDay));
             bar.style.left = `${newLeft}px`;
         } else if (isResizing && resizeHandle) {
             const deltaX = e.clientX - startX;
             const currentWidth = parseInt(bar.style.width) || pxPerDay;
+            const currentLeft = parseInt(bar.style.left) || 0;
             
             if (resizeHandle === rightHandle) {
-                const newWidth = Math.max(pxPerDay, currentWidth + deltaX);
+                const snappedWidth = Math.round((currentWidth + deltaX) / pxPerDay) * pxPerDay;
+                const newWidth = Math.max(pxPerDay, snappedWidth);
                 bar.style.width = `${newWidth}px`;
             } else if (resizeHandle === leftHandle) {
-                const newLeft = Math.max(0, startLeft + deltaX);
-                const newWidth = Math.max(pxPerDay, currentWidth - deltaX);
+                const snappedDelta = Math.round(deltaX / pxPerDay) * pxPerDay;
+                const newLeft = Math.max(0, currentLeft + snappedDelta);
+                const newWidth = Math.max(pxPerDay, currentWidth - snappedDelta);
                 bar.style.left = `${newLeft}px`;
                 bar.style.width = `${newWidth}px`;
             }
@@ -468,6 +477,160 @@ function updateBlockFromBar(bar, pilotId, block) {
     block.length = Math.round(width / pxPerDay);
     
     console.log(`Updated block for ${pilotId}: start=${block.start}, length=${block.length}`);
+}
+
+// Context menu functionality
+function addContextMenu(bar, pilotId, block) {
+    bar.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+        showContextMenu(e.clientX, e.clientY, bar, pilotId, block);
+    });
+}
+
+function showContextMenu(x, y, bar, pilotId, block) {
+    // Remove existing menu
+    const existingMenu = document.querySelector('.context-menu-active');
+    if (existingMenu) existingMenu.remove();
+    
+    // Create context menu
+    const menu = document.createElement('div');
+    menu.className = 'context-menu-active';
+    menu.style.cssText = `
+        position: fixed;
+        top: ${y}px;
+        left: ${x}px;
+        background: rgba(30, 41, 59, 0.95);
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        border-radius: 8px;
+        padding: 8px 0;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        backdrop-filter: blur(10px);
+        z-index: 1000;
+        font-size: 0.9rem;
+        min-width: 150px;
+    `;
+    
+    // Role options
+    const roles = [
+        { code: 'P', name: 'PIC', color: '#1e3a8a' },
+        { code: 'S', name: 'SIC', color: '#4682b4' },
+        { code: 'H', name: 'Cabin Server', color: '#f39c12' },
+        { code: 'X', name: 'Off Duty', color: '#95a5a6' },
+        { code: 'V', name: 'Vacation', color: '#f1c40f' },
+        { code: 'T', name: 'Travel', color: '#9b59b6' },
+        { code: 'R', name: 'Recurrent', color: '#663399' },
+        { code: 'I', name: 'Incentive', color: '#27ae60' }
+    ];
+    
+    roles.forEach(role => {
+        const item = document.createElement('div');
+        item.style.cssText = `
+            padding: 8px 16px;
+            cursor: pointer;
+            color: white;
+            transition: background-color 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        `;
+        
+        const colorDot = document.createElement('div');
+        colorDot.style.cssText = `
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: ${role.color};
+        `;
+        
+        item.appendChild(colorDot);
+        item.appendChild(document.createTextNode(`${role.name} (${role.code})`));
+        
+        item.addEventListener('mouseenter', () => {
+            item.style.background = 'rgba(59, 130, 246, 0.3)';
+        });
+        
+        item.addEventListener('mouseleave', () => {
+            item.style.background = 'transparent';
+        });
+        
+        item.addEventListener('click', () => {
+            changeBlockRole(bar, block, role.code);
+            menu.remove();
+        });
+        
+        menu.appendChild(item);
+    });
+    
+    // Add separator
+    const separator = document.createElement('div');
+    separator.style.cssText = `
+        height: 1px;
+        background: rgba(148, 163, 184, 0.3);
+        margin: 4px 0;
+    `;
+    menu.appendChild(separator);
+    
+    // Delete option
+    const deleteItem = document.createElement('div');
+    deleteItem.textContent = 'Delete Block';
+    deleteItem.style.cssText = `
+        padding: 8px 16px;
+        cursor: pointer;
+        color: #ef4444;
+        transition: background-color 0.2s;
+    `;
+    
+    deleteItem.addEventListener('mouseenter', () => {
+        deleteItem.style.background = 'rgba(239, 68, 68, 0.2)';
+    });
+    
+    deleteItem.addEventListener('mouseleave', () => {
+        deleteItem.style.background = 'transparent';
+    });
+    
+    deleteItem.addEventListener('click', () => {
+        deleteBlock(bar, pilotId, block);
+        menu.remove();
+    });
+    
+    menu.appendChild(deleteItem);
+    
+    document.body.appendChild(menu);
+    
+    // Close menu on outside click
+    setTimeout(() => {
+        document.addEventListener('click', function closeMenu(e) {
+            if (!menu.contains(e.target)) {
+                menu.remove();
+                document.removeEventListener('click', closeMenu);
+            }
+        });
+    }, 100);
+}
+
+function changeBlockRole(bar, block, newRole) {
+    block.role = newRole;
+    bar.textContent = newRole;
+    bar.dataset.role = newRole;
+    
+    // Update styling
+    const newStyles = getBarStyles(newRole);
+    applyStyles(bar, newStyles);
+    
+    console.log(`Changed block role to: ${newRole}`);
+}
+
+function deleteBlock(bar, pilotId, block) {
+    // Find pilot and remove block
+    const pilot = pilots.find(p => p.id === pilotId);
+    if (pilot && pilot.blocks) {
+        const index = pilot.blocks.indexOf(block);
+        if (index > -1) {
+            pilot.blocks.splice(index, 1);
+            bar.remove();
+            console.log(`Deleted block for ${pilotId}`);
+        }
+    }
 }
 
 // Initialize on DOM ready
