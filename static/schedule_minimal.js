@@ -49,13 +49,13 @@ function initSampleData() {
     ];
 }
 
-// Role styling function
+// Role styling function with bubble design
 function getBarStyles(role) {
     const styles = {
         position: 'absolute',
         height: '28px',
         top: '6px',
-        borderRadius: '4px',
+        borderRadius: '14px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -63,7 +63,11 @@ function getBarStyles(role) {
         fontWeight: 'bold',
         fontSize: '0.8rem',
         cursor: 'grab',
-        zIndex: '5'
+        zIndex: '5',
+        boxShadow: '0 4px 8px rgba(0,0,0,0.3)',
+        border: '2px solid rgba(255,255,255,0.2)',
+        backdropFilter: 'blur(10px)',
+        transition: 'all 0.2s ease'
     };
 
     switch(role) {
@@ -135,16 +139,22 @@ function renderSchedule() {
     pilotHeader.style.cssText = 'width: 120px; position: sticky; left: 0; background: var(--glass-bg); z-index: 10;';
     headerRow.appendChild(pilotHeader);
     
-    // Date headers
+    // Date headers with proper formatting
     for (let i = 0; i < visibleDays; i++) {
         const date = new Date();
         date.setDate(date.getDate() + i);
-        const dayStr = date.toLocaleDateString('en-US', {month: 'numeric', day: 'numeric'});
-        const weekday = date.toLocaleDateString('en-US', {weekday: 'short'});
+        const dayNum = date.getDate();
+        const weekday = date.toLocaleDateString('en-US', {weekday: 'narrow'});
         
         const th = document.createElement('th');
-        th.innerHTML = `${dayStr}<br>${weekday}`;
-        th.style.cssText = `width: ${pxPerDay}px; font-size: 0.8em;`;
+        th.innerHTML = `${dayNum}<br>${weekday}`;
+        th.style.cssText = `width: ${pxPerDay}px; font-size: 0.8em; text-align: center;`;
+        
+        // Weekend styling
+        if (date.getDay() === 0 || date.getDay() === 6) {
+            th.style.background = 'rgba(255, 193, 7, 0.1)';
+        }
+        
         headerRow.appendChild(th);
     }
     
@@ -192,6 +202,20 @@ function renderSchedule() {
                 // Apply role-based styling
                 applyStyles(bar, getBarStyles(block.role));
                 
+                // Add interactive features
+                bar.addEventListener('mouseenter', function() {
+                    this.style.transform = 'scale(1.05)';
+                    this.style.zIndex = '20';
+                });
+                
+                bar.addEventListener('mouseleave', function() {
+                    this.style.transform = 'scale(1)';
+                    this.style.zIndex = '5';
+                });
+                
+                // Add drag functionality
+                addDragFunctionality(bar, pilot.id, block);
+                
                 scheduleCell.appendChild(bar);
             });
         }
@@ -209,6 +233,7 @@ function setViewWindow(days) {
     console.log('Setting view to', days, 'days');
     visibleDays = days;
     renderSchedule(); // Re-render after changing view
+    addMonthHeaders(); // Re-add month headers
     
     // Update button states
     document.querySelectorAll('.btn-outline-primary').forEach(btn => btn.classList.remove('active'));
@@ -269,6 +294,182 @@ function convertScheduleToBlocks(schedule) {
     return blocks;
 }
 
+// Add month headers
+function addMonthHeaders() {
+    const headerContainer = document.querySelector('.schedule-header');
+    if (!headerContainer) return;
+    
+    // Remove existing month headers
+    const existingHeaders = headerContainer.querySelectorAll('.month-header-row');
+    existingHeaders.forEach(h => h.remove());
+    
+    // Create month header row
+    const monthRow = document.createElement('div');
+    monthRow.className = 'month-header-row';
+    monthRow.style.cssText = `
+        display: flex;
+        margin-bottom: 10px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 8px;
+        padding: 8px;
+        color: white;
+        font-weight: bold;
+    `;
+    
+    // Calculate month spans
+    const today = new Date();
+    let currentMonth = today.getMonth();
+    let monthStart = 0;
+    
+    for (let i = 0; i < visibleDays; i++) {
+        const date = new Date(today);
+        date.setDate(date.getDate() + i);
+        
+        if (date.getMonth() !== currentMonth || i === visibleDays - 1) {
+            const monthEnd = i === visibleDays - 1 ? i + 1 : i;
+            const monthSpan = monthEnd - monthStart;
+            
+            if (monthSpan > 0) {
+                const monthHeader = document.createElement('div');
+                const monthName = new Date(today.getFullYear(), currentMonth, 1)
+                    .toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+                monthHeader.textContent = monthName;
+                monthHeader.style.cssText = `
+                    flex: 0 0 ${monthSpan * (pxPerDay || 40) + 120}px;
+                    text-align: center;
+                    border-right: 1px solid rgba(255,255,255,0.3);
+                    padding: 4px 8px;
+                `;
+                monthRow.appendChild(monthHeader);
+            }
+            
+            monthStart = i;
+            currentMonth = date.getMonth();
+        }
+    }
+    
+    headerContainer.appendChild(monthRow);
+}
+
+// Drag functionality
+function addDragFunctionality(bar, pilotId, block) {
+    let isDragging = false;
+    let startX = 0;
+    let startLeft = 0;
+    let isResizing = false;
+    let resizeHandle = null;
+    
+    // Add resize handles
+    const leftHandle = document.createElement('div');
+    leftHandle.className = 'resize-handle-left';
+    leftHandle.style.cssText = `
+        position: absolute;
+        left: -3px;
+        top: 0;
+        width: 6px;
+        height: 100%;
+        cursor: w-resize;
+        background: rgba(255,255,255,0.3);
+        border-radius: 3px 0 0 3px;
+        opacity: 0;
+        transition: opacity 0.2s;
+    `;
+    
+    const rightHandle = document.createElement('div');
+    rightHandle.className = 'resize-handle-right';
+    rightHandle.style.cssText = `
+        position: absolute;
+        right: -3px;
+        top: 0;
+        width: 6px;
+        height: 100%;
+        cursor: e-resize;
+        background: rgba(255,255,255,0.3);
+        border-radius: 0 3px 3px 0;
+        opacity: 0;
+        transition: opacity 0.2s;
+    `;
+    
+    bar.appendChild(leftHandle);
+    bar.appendChild(rightHandle);
+    
+    // Show handles on hover
+    bar.addEventListener('mouseenter', () => {
+        leftHandle.style.opacity = '1';
+        rightHandle.style.opacity = '1';
+    });
+    
+    bar.addEventListener('mouseleave', () => {
+        if (!isDragging && !isResizing) {
+            leftHandle.style.opacity = '0';
+            rightHandle.style.opacity = '0';
+        }
+    });
+    
+    // Drag functionality
+    bar.addEventListener('mousedown', function(e) {
+        if (e.target === leftHandle || e.target === rightHandle) {
+            isResizing = true;
+            resizeHandle = e.target;
+        } else {
+            isDragging = true;
+        }
+        
+        startX = e.clientX;
+        startLeft = parseInt(bar.style.left) || 0;
+        
+        e.preventDefault();
+        document.addEventListener('mousemove', handleMouseMove);
+        document.addEventListener('mouseup', handleMouseUp);
+    });
+    
+    function handleMouseMove(e) {
+        if (isDragging) {
+            const deltaX = e.clientX - startX;
+            const newLeft = Math.max(0, Math.min(startLeft + deltaX, (visibleDays - 1) * pxPerDay));
+            bar.style.left = `${newLeft}px`;
+        } else if (isResizing && resizeHandle) {
+            const deltaX = e.clientX - startX;
+            const currentWidth = parseInt(bar.style.width) || pxPerDay;
+            
+            if (resizeHandle === rightHandle) {
+                const newWidth = Math.max(pxPerDay, currentWidth + deltaX);
+                bar.style.width = `${newWidth}px`;
+            } else if (resizeHandle === leftHandle) {
+                const newLeft = Math.max(0, startLeft + deltaX);
+                const newWidth = Math.max(pxPerDay, currentWidth - deltaX);
+                bar.style.left = `${newLeft}px`;
+                bar.style.width = `${newWidth}px`;
+            }
+        }
+    }
+    
+    function handleMouseUp() {
+        isDragging = false;
+        isResizing = false;
+        resizeHandle = null;
+        leftHandle.style.opacity = '0';
+        rightHandle.style.opacity = '0';
+        
+        document.removeEventListener('mousemove', handleMouseMove);
+        document.removeEventListener('mouseup', handleMouseUp);
+        
+        // Update block data
+        updateBlockFromBar(bar, pilotId, block);
+    }
+}
+
+// Update block data from bar position
+function updateBlockFromBar(bar, pilotId, block) {
+    const left = parseInt(bar.style.left) || 0;
+    const width = parseInt(bar.style.width) || pxPerDay;
+    
+    block.start = Math.round(left / pxPerDay);
+    block.length = Math.round(width / pxPerDay);
+    
+    console.log(`Updated block for ${pilotId}: start=${block.start}, length=${block.length}`);
+}
+
 // Initialize on DOM ready
 document.addEventListener('DOMContentLoaded', function() {
     console.log('Minimal schedule initializing...');
@@ -276,6 +477,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Start with sample data immediately
     initSampleData();
     renderSchedule(); // Critical: Call renderSchedule to draw the table
+    addMonthHeaders(); // Add month headers
     setViewWindow(31);
     
     // Hook up view buttons
