@@ -8,9 +8,7 @@ let currentDate = new Date();
 let scrollOffset = 0;
 let startDate = new Date(); // The actual start date for the schedule (beginning of year)
 
-// Performance optimization: Virtual scrolling - show more days for better UX
-let virtualStartDay = 0;
-let virtualEndDay = 180; // Show 6 months initially for better scrolling experience
+// Removed virtual scrolling - using direct viewport control instead
 
 // Sample data for immediate testing
 async function loadScheduleData() {
@@ -265,11 +263,8 @@ function renderSchedule() {
     `;
     headerRow.appendChild(pilotHeader);
     
-    // Date headers with virtual scrolling for performance
-    const renderStart = Math.max(0, virtualStartDay);
-    const renderEnd = Math.min(totalDays, virtualEndDay);
-    
-    for (let i = renderStart; i < renderEnd; i++) {
+    // Date headers based on current view mode - render full selected window
+    for (let i = 0; i < visibleDays; i++) {
         const date = new Date(startDate);
         date.setDate(startDate.getDate() + i);
         const dayNum = date.getDate();
@@ -328,19 +323,19 @@ function renderSchedule() {
         `;
         row.appendChild(nameCell);
         
-        // Schedule container cell - virtual scrolling width
+        // Schedule container cell - fixed width based on visible days
         const scheduleCell = document.createElement('td');
-        scheduleCell.colSpan = renderEnd - renderStart;
+        scheduleCell.colSpan = visibleDays;
         scheduleCell.style.position = 'relative';
         scheduleCell.style.height = '40px';
-        scheduleCell.style.width = `${(renderEnd - renderStart) * pxPerDay}px`;
+        scheduleCell.style.width = `${visibleDays * pxPerDay}px`;
         
-        // Add blocks - only render visible ones
+        // Add blocks - render all blocks that intersect with current view window
         if (pilot.blocks) {
             pilot.blocks.forEach(block => {
-                // Only render blocks that are visible in current window
-                if (block.start + block.length < renderStart || block.start >= renderEnd) {
-                    return; // Skip blocks outside visible range
+                // Only render blocks that intersect with current visible window
+                if (block.start + block.length < 0 || block.start >= visibleDays) {
+                    return; // Skip blocks outside current view
                 }
                 const bar = document.createElement('div');
                 bar.className = 'schedule-bar';
@@ -348,11 +343,10 @@ function renderSchedule() {
                 bar.dataset.pilot = pilot.id;
                 bar.dataset.role = block.role;
                 
-                // Position and size - adjusted for virtual scrolling
-                const adjustedStart = Math.max(block.start, renderStart) - renderStart;
-                const adjustedEnd = Math.min(block.start + block.length, renderEnd) - renderStart;
-                const startX = adjustedStart * pxPerDay;
-                const width = (adjustedEnd - adjustedStart) * pxPerDay;
+                // Calculate position and size within current view window
+                const startX = Math.max(0, block.start) * pxPerDay;
+                const endX = Math.min(visibleDays, block.start + block.length) * pxPerDay;
+                const width = endX - startX;
                 
                 bar.style.left = `${startX}px`;
                 bar.style.width = `${width}px`;
@@ -508,12 +502,8 @@ function addMonthHeaders() {
     let monthIndex = 0;
     const monthSegments = [];
     
-    // Calculate render window for virtual scrolling
-    const renderStart = Math.max(0, virtualStartDay);
-    const renderEnd = Math.min(totalDays, virtualEndDay);
-    
-    // First pass: identify all month segments - visible window
-    for (let i = renderStart; i < renderEnd; i++) {
+    // First pass: identify all month segments for current view window
+    for (let i = 0; i < visibleDays; i++) {
         const date = new Date(startDate);
         date.setDate(startDate.getDate() + i);
         const month = date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
@@ -522,7 +512,7 @@ function addMonthHeaders() {
             if (currentMonth !== null) {
                 monthSegments.push({
                     name: currentMonth,
-                    start: monthStart - renderStart,
+                    start: monthStart,
                     length: i - monthStart,
                     colorIndex: monthIndex
                 });
@@ -537,8 +527,8 @@ function addMonthHeaders() {
     if (currentMonth !== null) {
         monthSegments.push({
             name: currentMonth,
-            start: monthStart - renderStart,
-            length: renderEnd - monthStart,
+            start: monthStart,
+            length: visibleDays - monthStart,
             colorIndex: monthIndex
         });
     }
@@ -600,11 +590,8 @@ function addMonthSeparators() {
     // Remove existing separators
     document.querySelectorAll('.month-separator').forEach(sep => sep.remove());
     
-    // Create month separators based on startDate - visible window only
-    const renderStart = Math.max(0, virtualStartDay);
-    const renderEnd = Math.min(totalDays, virtualEndDay);
-    
-    for (let i = renderStart + 1; i < renderEnd; i++) {
+    // Create month separators for current view window
+    for (let i = 1; i < visibleDays; i++) {
         const date = new Date(startDate);
         date.setDate(startDate.getDate() + i);
         const prevDate = new Date(startDate);
@@ -616,7 +603,7 @@ function addMonthSeparators() {
             separator.className = 'month-separator';
             separator.style.cssText = `
                 position: absolute;
-                left: ${120 + (i - renderStart) * pxPerDay}px;
+                left: ${120 + i * pxPerDay}px;
                 top: 0;
                 bottom: 0;
                 width: 2px;
@@ -1623,8 +1610,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     // Initialize with 1 month view and center on today
     setViewMode('1month');
     
-    // Setup virtual scrolling for performance
-    setupVirtualScrolling();
+    // No complex virtual scrolling - just smooth CSS-based scrolling
     
     // Hook up view buttons
     const view1monthBtn = document.getElementById('view-1month');
@@ -1757,67 +1743,19 @@ function scrollToToday() {
     const scrollContainer = document.querySelector('.scroll-container');
     if (!scrollContainer) return;
     
+    // Simply scroll to show today within current view
     const today = new Date();
     const daysSinceStart = Math.floor((today - startDate) / (24 * 60 * 60 * 1000));
     
-    // Update virtual window to center on today
-    updateVirtualWindow(daysSinceStart);
-    
-    // Re-render with new virtual window
-    renderSchedule();
-    addMonthHeaders();
-    addMonthSeparators();
-    
-    // Calculate position relative to virtual window
-    const relativePosition = (daysSinceStart - virtualStartDay) * pxPerDay + 120;
+    // Calculate position and scroll to center on today
+    const todayPosition = daysSinceStart * pxPerDay + 120;
     const containerWidth = scrollContainer.clientWidth;
+    const scrollTo = Math.max(0, todayPosition - containerWidth / 2);
     
-    // Center on today within the virtual window
-    const scrollTo = Math.max(0, relativePosition - containerWidth / 2);
     scrollContainer.scrollLeft = scrollTo;
 }
 
-function updateVirtualWindow(centerDay) {
-    // Set virtual window to show 180 days (6 months) centered on the target day
-    const windowSize = 180;
-    virtualStartDay = Math.max(0, centerDay - Math.floor(windowSize / 2));
-    virtualEndDay = Math.min(totalDays, virtualStartDay + windowSize);
-    
-    // Adjust start if we hit the end boundary
-    if (virtualEndDay === totalDays) {
-        virtualStartDay = Math.max(0, totalDays - windowSize);
-    }
-    
-    console.log(`Virtual window updated: days ${virtualStartDay} to ${virtualEndDay}`);
-}
-
-// Add scroll listener for dynamic virtual scrolling
-function setupVirtualScrolling() {
-    const scrollContainer = document.querySelector('.scroll-container');
-    if (!scrollContainer) return;
-    
-    let scrollTimeout;
-    scrollContainer.addEventListener('scroll', function() {
-        clearTimeout(scrollTimeout);
-        scrollTimeout = setTimeout(() => {
-            const scrollLeft = scrollContainer.scrollLeft;
-            const containerWidth = scrollContainer.clientWidth;
-            const currentCenterDay = virtualStartDay + Math.floor((scrollLeft + containerWidth / 2 - 120) / pxPerDay);
-            
-            // Check if we need to update virtual window (when scrolling near edges)
-            const bufferDays = 30; // Larger buffer for smoother scrolling
-            if (currentCenterDay < virtualStartDay + bufferDays || currentCenterDay > virtualEndDay - bufferDays) {
-                updateVirtualWindow(currentCenterDay);
-                renderSchedule();
-                addMonthHeaders();
-                addMonthSeparators();
-                // Maintain scroll position relative to new virtual window
-                const newRelativePosition = (currentCenterDay - virtualStartDay) * pxPerDay + 120;
-                scrollContainer.scrollLeft = newRelativePosition - containerWidth / 2;
-            }
-        }, 250); // Debounce scroll updates
-    });
-}
+// Removed virtual scrolling complexity - now using simple view-based rendering
 
 function highlightToday() {
     // Remove existing today highlights
