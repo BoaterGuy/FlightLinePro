@@ -37,7 +37,7 @@ function getViewConfigs() {
 
 // Main schedule rendering function
 function renderSchedule() {
-    console.log('Rendering schedule with', visibleDays, 'days');
+    console.log("🔄 renderSchedule called, visibleDays=", visibleDays);
     
     // Step 1: Calculate pxPerDay based on container width
     const scrollContainer = document.querySelector('.scroll-container');
@@ -48,8 +48,17 @@ function renderSchedule() {
     
     console.log(`Calculated pxPerDay: ${pxPerDay}px for ${visibleDays} days`);
     
-    // Step 2: Build table headers
-    const thead = document.querySelector('thead');
+    // Step 2: Get correct table element and clear it
+    const table = document.getElementById('scheduleTable');
+    if (!table) {
+        console.error('❌ scheduleTable element not found!');
+        return;
+    }
+    
+    // Clear existing content
+    const thead = table.querySelector('thead');
+    const tbody = table.querySelector('tbody');
+    
     if (thead) {
         thead.innerHTML = '';
         
@@ -87,7 +96,6 @@ function renderSchedule() {
     }
     
     // Step 3: Build pilot rows
-    const tbody = document.querySelector('tbody');
     if (tbody) {
         tbody.innerHTML = '';
         
@@ -2329,35 +2337,39 @@ function updateAircraftCount(count) {
 }
 
 // Initialize when page loads
-// Simple view controls
+// Simple view controls - called from HTML onclick handlers
 function setViewWindow(days) {
+    console.log(`🎯 setViewWindow called with ${days} days`);
     visibleDays = days;
     renderSchedule();
+    
+    // Update active button state
+    document.querySelectorAll('.btn-outline-primary').forEach(btn => btn.classList.remove('active'));
+    const activeBtn = document.getElementById(`view-${days === 31 ? '1month' : days === 62 ? '2months' : 'quarter'}`);
+    if (activeBtn) {
+        activeBtn.classList.add('active');
+        console.log(`✅ Activated button: ${activeBtn.textContent}`);
+    }
 }
 
 document.addEventListener('DOMContentLoaded', function() {
-    console.log('DOM loaded, initializing schedule...');
+    console.log('🚀 DOM loaded, initializing schedule...');
+    
+    // Ensure renderSchedule runs on initial load by calling it at the bottom of loadScheduleData
     loadScheduleData();
     
-    // Setup view control buttons
-    document.querySelectorAll('.view-control-btn').forEach(btn => {
-        btn.addEventListener('click', function() {
-            const text = this.textContent.trim();
-            switch(text) {
-                case '1 Month': setViewWindow(31); break;
-                case '2 Months': setViewWindow(62); break;
-                case 'Quarter': setViewWindow(92); break;
-                default: setViewWindow(365); break;
-            }
-            
-            // Update button states
-            document.querySelectorAll('.view-control-btn').forEach(b => b.classList.remove('active'));
-            this.classList.add('active');
-        });
-    });
+    // The HTML has onclick handlers that call setViewWindow() directly
+    console.log('✅ View control buttons are wired via HTML onclick attributes');
     
     // Add window resize handler
     window.addEventListener('resize', function() {
+        console.log('🔄 Window resized, re-rendering schedule...');
         setTimeout(renderSchedule, 100);
     });
+    
+    // Set initial view to 1 month and ensure it's active
+    setTimeout(() => {
+        setViewWindow(31);
+        document.getElementById('view-1month')?.classList.add('active');
+    }, 500);
 });
