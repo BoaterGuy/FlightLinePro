@@ -1,6 +1,6 @@
 // Configuration
 let pxPerDay = 40;
-let visibleDays = 365; // Always show full year (Jan 1 - Dec 31)
+let visibleDays = 31; // Default to 1 Month view
 let displayDays = 31; // Days to focus on initially
 let zoomLevel = 100;
 let currentViewWindow = '1month';
@@ -10,12 +10,8 @@ let aircraftCount = 2; // Number of aircraft to schedule for (2 pilots per plane
 
 // Calculate today's position for highlighting
 function getTodayIndex() {
-    const today = new Date();
-    const currentYear = today.getFullYear();
-    const yearStart = new Date(currentYear, 0, 1); // January 1st of current year
-    const diffTime = today.getTime() - yearStart.getTime();
-    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-    return diffDays; // Days since January 1st
+    // For dynamic views starting from today, today is always at index 0
+    return 0;
 }
 
 // Initialize schedule start date to beginning of current year
@@ -900,8 +896,8 @@ function loadScheduleData() {
             // Force table regeneration and render after data loads
             regenerateScheduleTable();
             renderSchedule();
-            // Auto-scroll to today's position
-            scrollToToday();
+            // Set initial view to 1 Month and make button active
+            setViewWindow(31);
         })
         .catch(error => {
             console.log('Using sample data:', error);
@@ -916,8 +912,8 @@ function loadScheduleData() {
             // Force table regeneration and render after data loads
             regenerateScheduleTable();
             renderSchedule();
-            // Auto-scroll to today's position
-            scrollToToday();
+            // Set initial view to 1 Month and make button active
+            setViewWindow(31);
         });
 }
 
@@ -1704,66 +1700,83 @@ function updatePTOTable() {
     });
 }
 
-// View window and zoom functions
-function setViewingWindow(windowType) {
-    currentViewWindow = windowType;
-    const viewConfigs = getViewConfigs();
-    visibleDays = 365; // Always show full year regardless of view window
+// Dynamic view window function that fits days to viewport
+function setViewWindow(days) {
+    // Calculate container width (accounting for crew name column)
+    const container = document.querySelector('.scroll-container');
+    if (!container) return;
+    
+    const containerWidth = container.clientWidth;
+    const crewColumnWidth = 120;
+    const availableWidth = containerWidth - crewColumnWidth;
+    
+    // Set visible days and calculate optimal cell width
+    visibleDays = days;
+    pxPerDay = Math.max(20, availableWidth / visibleDays); // Minimum 20px per day
     
     // Update active button
-    document.querySelectorAll('.btn-group .btn').forEach(btn => btn.classList.remove('active'));
-    document.getElementById(`view-${windowType}`).classList.add('active');
+    document.querySelectorAll('.view-controls .btn').forEach(btn => btn.classList.remove('active'));
+    if (days === 31) document.getElementById('view-1month').classList.add('active');
+    if (days === 62) document.getElementById('view-2months').classList.add('active');
+    if (days === 92) document.getElementById('view-quarter').classList.add('active');
     
     // Update schedule header
     const headerElement = document.querySelector('.schedule-header h2');
-    headerElement.innerHTML = `<i class="fas fa-calendar-alt me-2"></i>Interactive Flight Schedule - ${viewConfigs[windowType].title}`;
+    const viewName = days === 31 ? '1 Month' : days === 62 ? '2 Months' : 'Quarter';
+    headerElement.innerHTML = `<i class="fas fa-calendar-alt me-2"></i>Interactive Flight Schedule - ${viewName} View`;
     
-    // Regenerate schedule with new window
+    console.log(`Setting view to ${days} days with ${pxPerDay.toFixed(1)}px per day`);
+    
+    // Regenerate schedule with new dimensions
     regenerateScheduleTable();
     renderSchedule();
 }
 
+// Legacy function for compatibility
+function setViewingWindow(windowType) {
+    // Convert old window types to new day counts
+    const dayMap = { '1month': 31, '2months': 62, 'quarter': 92 };
+    setViewWindow(dayMap[windowType] || 31);
+}
+
 function zoomIn() {
-    if (zoomLevel < 200) {
-        zoomLevel = Math.min(200, zoomLevel + 25);
-        // Keep full year view - only change zoom level, not visible days
-        visibleDays = 365;
+    if (pxPerDay < 80) {
+        pxPerDay = Math.min(80, pxPerDay + 10);
+        console.log(`Zooming in: ${pxPerDay}px per day`);
         updateZoomDisplay();
-        autoFitToWindow();
         regenerateScheduleTable();
         renderSchedule();
     }
 }
 
 function zoomOut() {
-    if (zoomLevel > 50) {
-        zoomLevel = Math.max(50, zoomLevel - 25);
-        // Keep full year view - only change zoom level, not visible days
-        visibleDays = 365;
+    if (pxPerDay > 20) {
+        pxPerDay = Math.max(20, pxPerDay - 10);
+        console.log(`Zooming out: ${pxPerDay}px per day`);
         updateZoomDisplay();
-        autoFitToWindow();
         regenerateScheduleTable();
         renderSchedule();
     }
 }
 
 function updateZoomDisplay() {
-    document.getElementById('zoomLevel').textContent = `${zoomLevel}%`;
+    const zoomPercentage = Math.round((pxPerDay / 40) * 100); // 40px is 100%
+    document.getElementById('zoomLevel').textContent = `${zoomPercentage}%`;
     
-    // Update bar thickness classes based on zoom level
+    // Update bar thickness classes based on pixel size
     const bars = document.querySelectorAll('.bar');
     bars.forEach(bar => {
         // Remove existing zoom classes
         bar.classList.remove('zoom-tiny', 'zoom-small', 'zoom-medium', 'zoom-large', 'zoom-huge');
         
-        // Add appropriate zoom class based on zoom level
-        if (zoomLevel <= 40) {
+        // Add appropriate zoom class based on pixel per day
+        if (pxPerDay <= 25) {
             bar.classList.add('zoom-tiny');
-        } else if (zoomLevel <= 60) {
+        } else if (pxPerDay <= 35) {
             bar.classList.add('zoom-small');
-        } else if (zoomLevel <= 80) {
+        } else if (pxPerDay <= 45) {
             bar.classList.add('zoom-medium');
-        } else if (zoomLevel <= 120) {
+        } else if (pxPerDay <= 60) {
             bar.classList.add('zoom-large');
         } else {
             bar.classList.add('zoom-huge');
@@ -1820,10 +1833,10 @@ function regenerateScheduleTable() {
     // Get today's index for highlighting
     const todayIndex = getTodayIndex();
     
-    // Generate headers and track month groups - start from January 1st of current year
+    // Generate headers and track month groups - start from today for dynamic views
     for (let i = 0; i < visibleDays; i++) {
-        const currentYear = new Date().getFullYear();
-        const date = new Date(currentYear, 0, 1 + i); // January 1st + i days
+        const today = new Date();
+        const date = new Date(today.getTime() + (i * 24 * 60 * 60 * 1000)); // Today + i days
         
         let monthKey;
         try {
@@ -2056,3 +2069,15 @@ function updateAircraftCount(count) {
     // Re-render to update column overlap highlighting
     renderSchedule();
 }
+
+// Initialize when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    loadScheduleData();
+    
+    // Add window resize handler to recalculate dimensions
+    window.addEventListener('resize', function() {
+        // Recalculate current view window to fit new container size
+        const currentDays = visibleDays;
+        setTimeout(() => setViewWindow(currentDays), 100);
+    });
+});
