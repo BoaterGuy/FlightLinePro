@@ -2148,6 +2148,8 @@ function calculatePilotStats(pilot) {
         // Use blocks format (from interactive schedule modifications)
         console.log(`Using blocks format for ${pilot.name}:`, pilot.blocks);
         console.log(`First block details:`, pilot.blocks[0]);
+        console.log(`First block keys:`, Object.keys(pilot.blocks[0] || {}));
+        console.log(`First block JSON:`, JSON.stringify(pilot.blocks[0], null, 2));
         
         pilot.blocks.forEach((block, blockIndex) => {
             console.log(`Block ${blockIndex}:`, block, `Role: ${block.role}, Start: ${block.start}, Length: ${block.length}`);

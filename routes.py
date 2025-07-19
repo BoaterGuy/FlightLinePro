@@ -62,14 +62,23 @@ def get_schedule():
             # Get pilot's schedule blocks
             schedule_blocks = ScheduleBlock.query.filter_by(user_id=pilot.id).all()
             
-            # Convert blocks to the expected JSON format (starts from today)
+            # Convert blocks to both schedule array and blocks format
             schedule_array = [''] * 365  # Initialize with empty days for a year
+            blocks_array = []  # For performance calculations
             today = date.today()
             
             for block in schedule_blocks:
                 # Calculate days from today (index 0 = today)
                 start_day = (block.start_date - today).days
                 end_day = (block.end_date - today).days
+                length = (block.end_date - block.start_date).days + 1
+                
+                # Add to blocks array for performance calculations
+                blocks_array.append({
+                    'start': start_day,
+                    'length': length,
+                    'role': block.duty_type
+                })
                 
                 # Fill the schedule array for this block's duration
                 if start_day <= 364:  # Only if the block starts within our 365-day window
@@ -85,7 +94,8 @@ def get_schedule():
                 'name': f"{pilot.first_name} {pilot.last_name}" if pilot.first_name and pilot.last_name else pilot.username,
                 'role': pilot_schedule.pilot_position if pilot_schedule else 'Pilot',
                 'crew_role': getattr(pilot, 'crew_role', 'Pilot'),  # Add crew role for performance calculations
-                'schedule': schedule_array
+                'schedule': schedule_array,
+                'blocks': blocks_array  # Add blocks for performance calculations
             }
             pilots_data.append(pilot_data)
         
