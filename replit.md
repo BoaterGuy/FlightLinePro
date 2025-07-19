@@ -118,13 +118,12 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
-### July 19, 2025 - Advanced Crew Count Monitoring with Visual Status System
-- **Heatmap + Icons Display**: Visual crew count row showing staffing status with color-coded backgrounds and status icons
-- **Dynamic Aircraft Configuration**: Crew requirements automatically calculated based on aircraft count (2 pilots + 1 cabin server per aircraft)
-- **Overlap Detection**: Smart detection of crew transition days where off-going and on-coming crews overlap
-- **Multi-Status Visualization**: ⚠️ Shortage (red), 🔄 Overlap (yellow), ✅ Adequate (green), 📈 Excess (blue)
-- **Intelligent Tooltips**: Detailed status information on hover with specific crew counts and explanations
-- **Real-time Updates**: Status calculations update automatically with aircraft configuration changes
+### July 19, 2025 - Simplified Crew Count Monitoring with Focused Visual Alerts
+- **Decluttered Interface**: Crew count row only appears when there are actual shortages
+- **Focused Cell Highlighting**: Blue overlay for pilot overlaps (>2 per aircraft), yellow for cabin server overlaps (>1 per aircraft)
+- **Role-Specific Alerts**: Only highlights specific pilot/cabin server cells where their role type exceeds requirements
+- **Column-Precise Indicators**: Exact day-column highlighting preserves role colors while showing overlap issues
+- **Clean Status System**: Shortage indicators in red bottom row, overlap highlighting only where needed
 
 ### July 19, 2025 - Core Functionality Restoration  
 - **Crew Performance Overview**: Restored working performance tables with quarterly/annual statistics

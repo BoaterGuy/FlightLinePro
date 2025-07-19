@@ -828,20 +828,18 @@ strong {
     opacity: 0.5;
 }
 
-/* Overlap highlight for schedule cells */
-.overlap-highlight {
-    position: relative;
+/* Focused overlap highlighting for specific cells */
+.pilot-overlap-marker {
+    background: rgba(59, 130, 246, 0.3) !important;
+    border: 2px solid rgba(59, 130, 246, 0.6) !important;
 }
 
-.overlap-highlight::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    border: 2px solid rgba(255, 193, 7, 0.4);
-    border-radius: 4px;
-    pointer-events: none;
-    z-index: 5;
+.cabin-overlap-marker {
+    background: rgba(255, 193, 7, 0.3) !important;
+    border: 2px solid rgba(255, 193, 7, 0.6) !important;
+}
+
+/* Ensure schedule cells can contain positioned overlays */
+#scheduleTableBody td:nth-child(2) {
+    position: relative;
 }

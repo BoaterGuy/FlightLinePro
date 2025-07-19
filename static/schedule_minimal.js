@@ -2166,25 +2166,33 @@ function checkForShortages(requiredPilots, requiredCabinServers) {
     return false;
 }
 
-// Apply highlighting to overlapping schedule cells
+// Apply focused cell highlighting for crew overlaps
 function applyOverlapHashPatterns(overlapDays) {
     // Clear any existing overlap styling first
     const allCells = document.querySelectorAll('td');
     allCells.forEach(cell => {
-        cell.classList.remove('overlap-highlight');
-        if (cell.style.boxShadow && cell.style.boxShadow.includes('rgba(255, 193, 7')) {
-            cell.style.boxShadow = '';
+        cell.classList.remove('pilot-overlap', 'cabin-overlap');
+        if (cell.style.backgroundColor && (cell.style.backgroundColor.includes('59, 130, 246') || cell.style.backgroundColor.includes('255, 193, 7'))) {
+            cell.style.backgroundColor = '';
         }
     });
     
-    // Apply cell highlighting to overlap days
-    overlapDays.forEach(dayIndex => {
-        // Find which column this day corresponds to in current view
-        const columnIndex = dayIndex - currentViewStart;
+    // Get aircraft count for calculations
+    const aircraftCountInput = document.getElementById('aircraftCount');
+    const aircraftCount = aircraftCountInput ? parseInt(aircraftCountInput.value) : 1;
+    const maxPilotsPerAircraft = 2;
+    const maxCabinServersPerAircraft = 1;
+    
+    // Check each visible day for overlaps
+    for (let dayIndex = 0; dayIndex < visibleDays; dayIndex++) {
+        const actualDayIndex = currentViewStart + dayIndex;
+        const crewCount = getCrewCountForDay(actualDayIndex);
         
-        // Only highlight if the day is within current view
-        if (columnIndex >= 0 && columnIndex < visibleDays) {
-            // Find all pilots that have active assignments on this overlap day
+        const pilotOverlap = crewCount.pilots > (maxPilotsPerAircraft * aircraftCount);
+        const cabinOverlap = crewCount.cabinServers > (maxCabinServersPerAircraft * aircraftCount);
+        
+        if (pilotOverlap || cabinOverlap) {
+            // Find all pilots that have active assignments on this day
             pilots.forEach((pilot, pilotIndex) => {
                 if (!pilot.blocks) return;
                 
@@ -2193,30 +2201,49 @@ function applyOverlapHashPatterns(overlapDays) {
                     const blockEnd = block.start + block.length;
                     
                     // Check if this block covers the overlap day
-                    if (dayIndex >= blockStart && dayIndex < blockEnd) {
-                        // Find the schedule cell for this pilot row
-                        const rows = document.querySelectorAll('#scheduleTableBody tr');
-                        if (rows[pilotIndex]) {
-                            const scheduleCell = rows[pilotIndex].querySelector('td:nth-child(2)');
-                            if (scheduleCell) {
-                                // Add subtle yellow glow to indicate overlap
-                                const existingShadow = scheduleCell.style.boxShadow || '';
-                                const overlapShadow = `inset ${columnIndex * pxPerDay + 5}px 0 ${pxPerDay - 10}px -5px rgba(255, 193, 7, 0.3)`;
-                                
-                                if (existingShadow) {
-                                    scheduleCell.style.boxShadow = `${existingShadow}, ${overlapShadow}`;
-                                } else {
-                                    scheduleCell.style.boxShadow = overlapShadow;
+                    if (actualDayIndex >= blockStart && actualDayIndex < blockEnd) {
+                        const isPilot = block.role === 'P' || block.role === 'S';
+                        const isCabinServer = block.role === 'H';
+                        
+                        // Only highlight cells for the relevant role type that's overlapping
+                        if ((pilotOverlap && isPilot) || (cabinOverlap && isCabinServer)) {
+                            const rows = document.querySelectorAll('#scheduleTableBody tr');
+                            if (rows[pilotIndex]) {
+                                const scheduleCell = rows[pilotIndex].querySelector('td:nth-child(2)');
+                                if (scheduleCell) {
+                                    // Create precise column overlay
+                                    const overlayDiv = document.createElement('div');
+                                    overlayDiv.className = pilotOverlap && isPilot ? 'pilot-overlap-marker' : 'cabin-overlap-marker';
+                                    overlayDiv.style.cssText = `
+                                        position: absolute;
+                                        left: ${dayIndex * pxPerDay}px;
+                                        top: 0;
+                                        width: ${pxPerDay}px;
+                                        height: 100%;
+                                        background: ${pilotOverlap && isPilot ? 'rgba(59, 130, 246, 0.3)' : 'rgba(255, 193, 7, 0.3)'};
+                                        border: 2px solid ${pilotOverlap && isPilot ? 'rgba(59, 130, 246, 0.6)' : 'rgba(255, 193, 7, 0.6)'};
+                                        border-radius: 4px;
+                                        pointer-events: none;
+                                        z-index: 10;
+                                    `;
+                                    
+                                    // Remove any existing overlap markers first
+                                    const existingMarkers = scheduleCell.querySelectorAll('.pilot-overlap-marker, .cabin-overlap-marker');
+                                    existingMarkers.forEach(marker => {
+                                        if (marker.style.left === `${dayIndex * pxPerDay}px`) {
+                                            marker.remove();
+                                        }
+                                    });
+                                    
+                                    scheduleCell.appendChild(overlayDiv);
                                 }
-                                
-                                scheduleCell.classList.add('overlap-highlight');
                             }
                         }
                     }
                 });
             });
         }
-    });
+    }
 }
 
 // Get crew count for specific day
