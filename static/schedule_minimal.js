@@ -445,6 +445,9 @@ function setViewWindow(days) {
     
     // Update button states
     updateViewButtons();
+    
+    // Update zoom display
+    updateZoomDisplay();
 }
 
 // Navigation functions for year access
@@ -1622,39 +1625,60 @@ function hideTooltip() {
     }
 }
 
-// Zoom functionality
-let currentZoom = 100;
-
+// Zoom functionality - compression-based to fit viewport
 function zoomIn() {
-    if (currentZoom < 200) {
-        currentZoom += 25;
-        applyZoom();
+    // Zoom in by reducing the visible days (showing less data at larger size)
+    if (visibleDays > 15) {
+        visibleDays = Math.max(15, visibleDays - 10);
+        
+        // Recalculate compression for new day count
+        pxPerDay = calculatePxPerDay();
+        
+        renderSchedule();
+        addMonthHeaders();
+        addMonthSeparators();
+        
+        console.log(`Zoomed in: showing ${visibleDays} days at ${pxPerDay}px per day`);
     }
 }
 
 function zoomOut() {
-    if (currentZoom > 50) {
-        currentZoom -= 25;
-        applyZoom();
+    // Zoom out by increasing the visible days (showing more data compressed)
+    if (visibleDays < 180) {
+        visibleDays = Math.min(180, visibleDays + 10);
+        
+        // Recalculate compression for new day count
+        pxPerDay = calculatePxPerDay();
+        
+        renderSchedule();
+        addMonthHeaders();
+        addMonthSeparators();
+        
+        console.log(`Zoomed out: showing ${visibleDays} days at ${pxPerDay}px per day`);
     }
 }
 
 function zoomReset() {
-    currentZoom = 100;
-    applyZoom();
+    // Reset to current view mode's default
+    const defaultDays = currentViewMode === '1month' ? 31 : 
+                       currentViewMode === '2months' ? 62 : 92;
+    
+    visibleDays = defaultDays;
+    pxPerDay = calculatePxPerDay();
+    
+    renderSchedule();
+    addMonthHeaders();
+    addMonthSeparators();
+    
+    console.log(`Zoom reset: showing ${visibleDays} days at ${pxPerDay}px per day`);
 }
 
-function applyZoom() {
-    const container = document.querySelector('.scroll-container');
-    if (container) {
-        container.style.transform = `scale(${currentZoom / 100})`;
-        container.style.transformOrigin = 'top left';
-    }
-    
-    // Update zoom display
+// Update zoom display to show current compression level
+function updateZoomDisplay() {
     const zoomDisplay = document.getElementById('zoom-level');
     if (zoomDisplay) {
-        zoomDisplay.textContent = `${currentZoom}%`;
+        const compressionLevel = Math.round((31 / visibleDays) * 100); // Base 31 days as 100%
+        zoomDisplay.textContent = `${compressionLevel}%`;
     }
 }
 
