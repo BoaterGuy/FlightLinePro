@@ -8,29 +8,122 @@ let currentDate = new Date();
 let scrollOffset = 0;
 let startDate = new Date(); // The actual start date for the schedule (beginning of year)
 
+// Performance optimization: Virtual scrolling
+let virtualStartDay = 0;
+let virtualEndDay = 90; // Show 3 months initially for performance
+
 // Sample data for immediate testing
+async function loadScheduleData() {
+    try {
+        console.log('Loading schedule data from database...');
+        const response = await fetch('/api/schedule');
+        
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        console.log('Database data loaded:', data);
+        
+        // Convert database format to blocks format for better performance
+        pilots = data.map(pilot => ({
+            id: pilot.id,
+            name: pilot.name,
+            role: pilot.role,
+            blocks: convertScheduleToBlocks(pilot.schedule || [])
+        }));
+        
+        return pilots;
+    } catch (error) {
+        console.error('Failed to load database data:', error);
+        // Fallback to sample data only if database fails
+        console.log('Using fallback sample data');
+        initSampleData();
+        return pilots;
+    }
+}
+
+function convertScheduleToBlocks(schedule) {
+    const blocks = [];
+    let currentBlock = null;
+    
+    for (let i = 0; i < schedule.length; i++) {
+        const role = schedule[i];
+        
+        if (role && role !== '') {
+            if (currentBlock && currentBlock.role === role) {
+                // Extend current block
+                currentBlock.length++;
+            } else {
+                // Start new block
+                if (currentBlock) {
+                    blocks.push(currentBlock);
+                }
+                currentBlock = {
+                    start: i,
+                    length: 1,
+                    role: role
+                };
+            }
+        } else {
+            // End current block if role is empty
+            if (currentBlock) {
+                blocks.push(currentBlock);
+                currentBlock = null;
+            }
+        }
+    }
+    
+    // Add the last block if it exists
+    if (currentBlock) {
+        blocks.push(currentBlock);
+    }
+    
+    return blocks;
+}
+
 function initSampleData() {
-    // Generate full year data for each pilot
+    // Fallback sample data with reduced complexity
     pilots = [
         {
             id: 'MMOT',
             name: 'Mike Motsis',
-            blocks: generateYearlyBlocks('MMOT')
+            blocks: [
+                { start: 0, length: 2, role: 'P' },
+                { start: 5, length: 4, role: 'S' },
+                { start: 12, length: 3, role: 'V' },
+                { start: 20, length: 5, role: 'P' }
+            ]
         },
         {
             id: 'BOOH',
             name: 'Dylan Booher',
-            blocks: generateYearlyBlocks('BOOH')
+            blocks: [
+                { start: 2, length: 3, role: 'S' },
+                { start: 8, length: 2, role: 'H' },
+                { start: 15, length: 4, role: 'P' },
+                { start: 25, length: 2, role: 'X' }
+            ]
         },
         {
             id: 'JOHN',
             name: 'John Smith',
-            blocks: generateYearlyBlocks('JOHN')
+            blocks: [
+                { start: 1, length: 3, role: 'P' },
+                { start: 7, length: 2, role: 'R' },
+                { start: 14, length: 3, role: 'S' },
+                { start: 22, length: 4, role: 'H' }
+            ]
         },
         {
             id: 'SARA',
             name: 'Sara Williams',
-            blocks: generateYearlyBlocks('SARA')
+            blocks: [
+                { start: 3, length: 2, role: 'H' },
+                { start: 9, length: 5, role: 'P' },
+                { start: 18, length: 2, role: 'I' },
+                { start: 28, length: 3, role: 'V' }
+            ]
         }
     ];
 }
@@ -165,8 +258,11 @@ function renderSchedule() {
     `;
     headerRow.appendChild(pilotHeader);
     
-    // Date headers with proper formatting - always show full year data
-    for (let i = 0; i < totalDays; i++) {
+    // Date headers with virtual scrolling for performance
+    const renderStart = Math.max(0, virtualStartDay);
+    const renderEnd = Math.min(totalDays, virtualEndDay);
+    
+    for (let i = renderStart; i < renderEnd; i++) {
         const date = new Date(startDate);
         date.setDate(startDate.getDate() + i);
         const dayNum = date.getDate();
@@ -225,25 +321,29 @@ function renderSchedule() {
         `;
         row.appendChild(nameCell);
         
-        // Schedule container cell - full year width
+        // Schedule container cell - virtual scrolling width
         const scheduleCell = document.createElement('td');
-        scheduleCell.colSpan = totalDays;
+        scheduleCell.colSpan = renderEnd - renderStart;
         scheduleCell.style.position = 'relative';
         scheduleCell.style.height = '40px';
-        scheduleCell.style.width = `${totalDays * pxPerDay}px`;
+        scheduleCell.style.width = `${(renderEnd - renderStart) * pxPerDay}px`;
         
-        // Add blocks
+        // Add blocks - only render visible ones
         if (pilot.blocks) {
             pilot.blocks.forEach(block => {
+                // Only render blocks that are visible in current window
+                if (block.start + block.length < renderStart || block.start >= renderEnd) {
+                    return; // Skip blocks outside visible range
+                }
                 const bar = document.createElement('div');
                 bar.className = 'schedule-bar';
                 bar.textContent = block.role;
                 bar.dataset.pilot = pilot.id;
                 bar.dataset.role = block.role;
                 
-                // Position and size
-                bar.style.left = `${block.start * pxPerDay}px`;
-                bar.style.width = `${block.length * pxPerDay}px`;
+                // Position and size - adjusted for virtual scrolling
+                bar.style.left = `${startX}px`;
+                bar.style.width = `${width}px`;
                 
                 // Apply role-based styling
                 applyStyles(bar, getBarStyles(block.role));
@@ -395,8 +495,8 @@ function addMonthHeaders() {
     let monthIndex = 0;
     const monthSegments = [];
     
-    // First pass: identify all month segments - full year
-    for (let i = 0; i < totalDays; i++) {
+    // First pass: identify all month segments - only visible window
+    for (let i = renderStart; i < renderEnd; i++) {
         const date = new Date(startDate);
         date.setDate(startDate.getDate() + i);
         const month = date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
@@ -405,7 +505,7 @@ function addMonthHeaders() {
             if (currentMonth !== null) {
                 monthSegments.push({
                     name: currentMonth,
-                    start: monthStart,
+                    start: monthStart - renderStart,
                     length: i - monthStart,
                     colorIndex: monthIndex
                 });
@@ -420,8 +520,8 @@ function addMonthHeaders() {
     if (currentMonth !== null) {
         monthSegments.push({
             name: currentMonth,
-            start: monthStart,
-            length: totalDays - monthStart,
+            start: monthStart - renderStart,
+            length: renderEnd - monthStart,
             colorIndex: monthIndex
         });
     }
@@ -483,8 +583,8 @@ function addMonthSeparators() {
     // Remove existing separators
     document.querySelectorAll('.month-separator').forEach(sep => sep.remove());
     
-    // Create month separators based on startDate - full year
-    for (let i = 1; i < totalDays; i++) {
+    // Create month separators based on startDate - visible window only
+    for (let i = renderStart + 1; i < renderEnd; i++) {
         const date = new Date(startDate);
         date.setDate(startDate.getDate() + i);
         const prevDate = new Date(startDate);
@@ -496,7 +596,7 @@ function addMonthSeparators() {
             separator.className = 'month-separator';
             separator.style.cssText = `
                 position: absolute;
-                left: ${120 + i * pxPerDay}px;
+                left: ${120 + (i - renderStart) * pxPerDay}px;
                 top: 0;
                 bottom: 0;
                 width: 2px;
@@ -1490,16 +1590,20 @@ function goToNext() {
 }
 
 // Initialize on DOM ready
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', async function() {
     console.log('Minimal schedule initializing...');
     
-    // Start with sample data immediately
-    initSampleData();
+    // Load data from database first, fallback to sample if needed
+    await loadScheduleData();
+    
     renderSchedule(); // Critical: Call renderSchedule to draw the table
     addMonthHeaders(); // Add month headers
     
     // Initialize with 1 month view and center on today
     setViewMode('1month');
+    
+    // Setup virtual scrolling for performance
+    setupVirtualScrolling();
     
     // Hook up view buttons
     const view1monthBtn = document.getElementById('view-1month');
@@ -1635,42 +1739,61 @@ function scrollToToday() {
     const today = new Date();
     const daysSinceStart = Math.floor((today - startDate) / (24 * 60 * 60 * 1000));
     
-    // Calculate position of today relative to current view (accounting for pilot name column width)
-    const todayPosition = daysSinceStart * pxPerDay + 120; // 120px for pilot name column
+    // Update virtual window to center on today
+    updateVirtualWindow(daysSinceStart);
+    
+    // Re-render with new virtual window
+    renderSchedule();
+    addMonthHeaders();
+    
+    // Calculate position relative to virtual window
+    const relativePosition = (daysSinceStart - virtualStartDay) * pxPerDay + 120;
     const containerWidth = scrollContainer.clientWidth;
     
-    // For viewport modes, adjust scrolling to show the relevant period
-    let scrollTo = todayPosition - containerWidth / 2;
+    // Center on today within the virtual window
+    const scrollTo = Math.max(0, relativePosition - containerWidth / 2);
+    scrollContainer.scrollLeft = scrollTo;
+}
+
+function updateVirtualWindow(centerDay) {
+    // Set virtual window to show 90 days centered on the target day
+    const windowSize = 90;
+    virtualStartDay = Math.max(0, centerDay - Math.floor(windowSize / 2));
+    virtualEndDay = Math.min(totalDays, virtualStartDay + windowSize);
     
-    switch (currentViewMode) {
-        case '1month':
-            // Center on current month start but allow scrolling
-            const currentMonth = today.getMonth();
-            const monthStart = new Date(today.getFullYear(), currentMonth, 1);
-            const monthDays = Math.floor((monthStart - startDate) / (24 * 60 * 60 * 1000));
-            scrollTo = Math.max(0, monthDays * pxPerDay + 120 - containerWidth / 4);
-            break;
-            
-        case '2months':
-            // Center on current month but show two months worth
-            scrollTo = Math.max(0, todayPosition - containerWidth / 3);
-            break;
-            
-        case 'quarter':
-            // Center on current quarter start
-            const quarter = getCurrentQuarter();
-            const quarterStartMonth = getQuarterStartMonth(quarter);
-            const quarterStart = new Date(today.getFullYear(), quarterStartMonth, 1);
-            const quarterDays = Math.floor((quarterStart - startDate) / (24 * 60 * 60 * 1000));
-            scrollTo = Math.max(0, quarterDays * pxPerDay + 120 - containerWidth / 6);
-            break;
-            
-        default:
-            // Default: center on today
-            scrollTo = Math.max(0, todayPosition - containerWidth / 2);
+    // Adjust start if we hit the end boundary
+    if (virtualEndDay === totalDays) {
+        virtualStartDay = Math.max(0, totalDays - windowSize);
     }
     
-    scrollContainer.scrollLeft = scrollTo;
+    console.log(`Virtual window updated: days ${virtualStartDay} to ${virtualEndDay}`);
+}
+
+// Add scroll listener for dynamic virtual scrolling
+function setupVirtualScrolling() {
+    const scrollContainer = document.querySelector('.scroll-container');
+    if (!scrollContainer) return;
+    
+    let scrollTimeout;
+    scrollContainer.addEventListener('scroll', function() {
+        clearTimeout(scrollTimeout);
+        scrollTimeout = setTimeout(() => {
+            const scrollLeft = scrollContainer.scrollLeft;
+            const containerWidth = scrollContainer.clientWidth;
+            const currentCenterDay = virtualStartDay + Math.floor((scrollLeft + containerWidth / 2 - 120) / pxPerDay);
+            
+            // Check if we need to update virtual window (when scrolling near edges)
+            const bufferDays = 15;
+            if (currentCenterDay < virtualStartDay + bufferDays || currentCenterDay > virtualEndDay - bufferDays) {
+                updateVirtualWindow(currentCenterDay);
+                renderSchedule();
+                addMonthHeaders();
+                // Maintain scroll position relative to new virtual window
+                const newRelativePosition = (currentCenterDay - virtualStartDay) * pxPerDay + 120;
+                scrollContainer.scrollLeft = newRelativePosition - containerWidth / 2;
+            }
+        }, 250); // Debounce scroll updates
+    });
 }
 
 function highlightToday() {
