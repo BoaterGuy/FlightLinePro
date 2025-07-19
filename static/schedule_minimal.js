@@ -107,6 +107,7 @@ function applyStyles(element, styles) {
 
 // Main render function
 function renderSchedule() {
+    console.log('🔄 renderSchedule called, visibleDays=', visibleDays);
     console.log('Rendering schedule with', pilots.length, 'pilots and', visibleDays, 'days');
     
     const table = document.getElementById('scheduleTable');
@@ -114,6 +115,9 @@ function renderSchedule() {
         console.error('Schedule table not found');
         return;
     }
+    
+    // Clear and rebuild the entire table
+    table.innerHTML = '';
 
     // Calculate pixel per day based on container
     const container = document.querySelector('.scroll-container');
@@ -121,24 +125,35 @@ function renderSchedule() {
         pxPerDay = Math.max(30, Math.floor((container.clientWidth - 120) / visibleDays));
     }
 
-    // Clear and rebuild table
-    table.innerHTML = `
-        <thead>
-            <tr>
-                <th style="width: 120px; position: sticky; left: 0; background: var(--glass-bg); z-index: 10;">Pilot</th>
-                ${Array.from({length: visibleDays}, (_, i) => {
-                    const date = new Date();
-                    date.setDate(date.getDate() + i);
-                    const dayStr = date.toLocaleDateString('en-US', {month: 'numeric', day: 'numeric'});
-                    const weekday = date.toLocaleDateString('en-US', {weekday: 'short'});
-                    return `<th style="width: ${pxPerDay}px; font-size: 0.8em;">${dayStr}<br>${weekday}</th>`;
-                }).join('')}
-            </tr>
-        </thead>
-        <tbody id="scheduleTableBody"></tbody>
-    `;
-
-    const tbody = document.getElementById('scheduleTableBody');
+    // Build header
+    const thead = document.createElement('thead');
+    const headerRow = document.createElement('tr');
+    
+    // Pilot column header
+    const pilotHeader = document.createElement('th');
+    pilotHeader.textContent = 'Pilot';
+    pilotHeader.style.cssText = 'width: 120px; position: sticky; left: 0; background: var(--glass-bg); z-index: 10;';
+    headerRow.appendChild(pilotHeader);
+    
+    // Date headers
+    for (let i = 0; i < visibleDays; i++) {
+        const date = new Date();
+        date.setDate(date.getDate() + i);
+        const dayStr = date.toLocaleDateString('en-US', {month: 'numeric', day: 'numeric'});
+        const weekday = date.toLocaleDateString('en-US', {weekday: 'short'});
+        
+        const th = document.createElement('th');
+        th.innerHTML = `${dayStr}<br>${weekday}`;
+        th.style.cssText = `width: ${pxPerDay}px; font-size: 0.8em;`;
+        headerRow.appendChild(th);
+    }
+    
+    thead.appendChild(headerRow);
+    table.appendChild(thead);
+    
+    // Build body
+    const tbody = document.createElement('tbody');
+    tbody.id = 'scheduleTableBody';
     
     pilots.forEach(pilot => {
         const row = document.createElement('tr');
@@ -185,6 +200,7 @@ function renderSchedule() {
         tbody.appendChild(row);
     });
     
+    table.appendChild(tbody);
     console.log('Schedule rendered successfully');
 }
 
@@ -192,7 +208,7 @@ function renderSchedule() {
 function setViewWindow(days) {
     console.log('Setting view to', days, 'days');
     visibleDays = days;
-    renderSchedule();
+    renderSchedule(); // Re-render after changing view
     
     // Update button states
     document.querySelectorAll('.btn-outline-primary').forEach(btn => btn.classList.remove('active'));
@@ -259,7 +275,19 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Start with sample data immediately
     initSampleData();
+    renderSchedule(); // Critical: Call renderSchedule to draw the table
     setViewWindow(31);
+    
+    // Hook up view buttons
+    const view1monthBtn = document.getElementById('view-1month');
+    const view2monthsBtn = document.getElementById('view-2months');
+    const viewQuarterBtn = document.getElementById('view-quarter');
+    
+    if (view1monthBtn) view1monthBtn.addEventListener('click', () => setViewWindow(31));
+    if (view2monthsBtn) view2monthsBtn.addEventListener('click', () => setViewWindow(62));
+    if (viewQuarterBtn) viewQuarterBtn.addEventListener('click', () => setViewWindow(92));
+    
+    console.log('View buttons hooked up');
     
     // Try to load real data after a delay
     setTimeout(loadScheduleData, 1000);
