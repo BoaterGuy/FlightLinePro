@@ -15,6 +15,7 @@ class User(UserMixin, db.Model):
     first_name = db.Column(db.String(50), nullable=True)
     last_name = db.Column(db.String(50), nullable=True)
     role = db.Column(db.String(20), nullable=False, default='pilot')  # admin, manager, pilot, crew
+    crew_role = db.Column(db.String(20), nullable=False, default='Pilot')  # Pilot, Cabin Server
     is_active = db.Column(db.Boolean, default=True)
     employee_id = db.Column(db.String(20), unique=True, nullable=True)
     

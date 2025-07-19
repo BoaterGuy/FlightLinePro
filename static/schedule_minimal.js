@@ -2075,7 +2075,7 @@ function populateCrewPerformanceTable() {
         
         row.innerHTML = `
             <td style="text-align: center; color: #e2e8f0;">${pilot.name}</td>
-            <td style="text-align: center; color: #06b6d4; font-weight: bold;">${pilot.role}</td>
+            <td style="text-align: center; color: #06b6d4; font-weight: bold;">${pilot.crew_role || pilot.role}</td>
             <td style="text-align: center; color: #10b981;">${stats.workedDaysQtr} / ${stats.workedDaysYear}</td>
             <td style="text-align: center; color: #f59e0b;">${stats.offDaysQtr} / ${stats.offDaysYear}</td>
             <td style="text-align: center; color: #8b5cf6;">${stats.incentiveDaysQtr} / ${stats.incentiveDaysYear}</td>
@@ -2119,33 +2119,54 @@ function calculatePilotStats(pilot) {
     let workedDaysQtr = 0, offDaysQtr = 0, incentiveDaysQtr = 0;
     
     const today = new Date();
-    const currentQuarterStart = Math.floor((today.getMonth()) / 3) * 90; 
-    const currentQuarterEnd = currentQuarterStart + 90;
+    
+    // Get current quarter properly
+    const currentMonth = today.getMonth(); // 0-11
+    let quarterStartMonth;
+    if (currentMonth <= 2) quarterStartMonth = 0; // Q1: Jan-Mar
+    else if (currentMonth <= 5) quarterStartMonth = 3; // Q2: Apr-Jun  
+    else if (currentMonth <= 8) quarterStartMonth = 6; // Q3: Jul-Sep
+    else quarterStartMonth = 9; // Q4: Oct-Dec
+    
+    const quarterStartDate = new Date(today.getFullYear(), quarterStartMonth, 1);
+    const yearStartDate = new Date(today.getFullYear(), 0, 1);
+    
+    // Calculate days from year start to quarter start and today  
+    const yearStartIndex = Math.floor((yearStartDate - today) / (24 * 60 * 60 * 1000));
+    const qtrStartIndex = Math.floor((quarterStartDate - today) / (24 * 60 * 60 * 1000));
+    const todayIndex = 0; // Today is index 0 in the schedule array
     
     pilot.blocks.forEach(block => {
         const blockEnd = block.start + block.length;
         
-        // Count year stats
-        if (block.role === 'P' || block.role === 'S' || block.role === 'H') {
-            workedDaysYear += block.length;
-        } else if (block.role === 'X' || block.role === 'V') {
-            offDaysYear += block.length;
-        } else if (block.role === 'I') {
-            incentiveDaysYear += block.length;
-        }
+        // Only count days up to today (not future)
+        const blockStartFromToday = block.start;
+        const blockEndFromToday = block.start + block.length - 1;
         
-        // Count quarter stats (if block intersects current quarter)
-        if (block.start < currentQuarterEnd && blockEnd > currentQuarterStart) {
-            const qtrStart = Math.max(block.start, currentQuarterStart);
-            const qtrEnd = Math.min(blockEnd, currentQuarterEnd);
-            const qtrLength = qtrEnd - qtrStart;
-            
-            if (block.role === 'P' || block.role === 'S' || block.role === 'H') {
-                workedDaysQtr += qtrLength;
-            } else if (block.role === 'X' || block.role === 'V') {
-                offDaysQtr += qtrLength;
-            } else if (block.role === 'I') {
-                incentiveDaysQtr += qtrLength;
+        for (let dayIndex = blockStartFromToday; dayIndex <= blockEndFromToday; dayIndex++) {
+            // Only count past and present days (dayIndex <= 0, where 0 is today)
+            if (dayIndex <= todayIndex) {
+                // Count for annual (year to date)
+                if (dayIndex >= yearStartIndex) {
+                    if (block.role === 'P' || block.role === 'S' || block.role === 'H') {
+                        workedDaysYear++;
+                    } else if (block.role === 'X') {
+                        offDaysYear++;
+                    } else if (block.role === 'I') {
+                        incentiveDaysYear++;
+                    }
+                }
+                
+                // Count for quarter (quarter to date)  
+                if (dayIndex >= qtrStartIndex) {
+                    if (block.role === 'P' || block.role === 'S' || block.role === 'H') {
+                        workedDaysQtr++;
+                    } else if (block.role === 'X') {
+                        offDaysQtr++;
+                    } else if (block.role === 'I') {
+                        incentiveDaysQtr++;
+                    }
+                }
             }
         }
     });

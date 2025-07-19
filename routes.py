@@ -84,6 +84,7 @@ def get_schedule():
                 'id': pilot.employee_id or str(pilot.id),
                 'name': f"{pilot.first_name} {pilot.last_name}" if pilot.first_name and pilot.last_name else pilot.username,
                 'role': pilot_schedule.pilot_position if pilot_schedule else 'Pilot',
+                'crew_role': getattr(pilot, 'crew_role', 'Pilot'),  # Add crew role for performance calculations
                 'schedule': schedule_array
             }
             pilots_data.append(pilot_data)
