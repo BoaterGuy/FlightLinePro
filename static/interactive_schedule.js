@@ -448,9 +448,7 @@ function addBarEventListeners(bar) {
 
 function renderSchedule() {
     const tbody = document.getElementById('scheduleTableBody');
-    const crewTbody = document.getElementById('crewNamesTableBody');
     tbody.innerHTML = '';
-    crewTbody.innerHTML = '';
     
     // Clear all existing weekend classes from all table cells to prevent persistence
     const allCells = document.querySelectorAll('#scheduleTable th, #scheduleTable td');
@@ -459,20 +457,24 @@ function renderSchedule() {
     });
     
     pilots.forEach(pilot => {
-        // Create crew name row for fixed table
-        const crewTr = document.createElement('tr');
-        const crewTd = document.createElement('td');
-        crewTd.textContent = pilot.name;
-        crewTd.className = 'crew-name-cell';
-        crewTd.addEventListener('contextmenu', function(e) {
+        const tr = document.createElement('tr');
+        
+        // Pilot name cell
+        const tdName = document.createElement('td');
+        tdName.textContent = pilot.name;
+        tdName.style.width = '120px';
+        tdName.style.minWidth = '120px';
+        tdName.style.maxWidth = '120px';
+        tdName.style.cursor = 'pointer';
+        tdName.style.position = 'relative'; // Allow for drop zone highlighting
+        
+        // Add right-click context menu for pilot name
+        tdName.addEventListener('contextmenu', function(e) {
             e.preventDefault();
             showRowContextMenu(e, pilot);
         });
-        crewTr.appendChild(crewTd);
-        crewTbody.appendChild(crewTr);
         
-        // Create schedule row for scrollable table
-        const tr = document.createElement('tr');
+        tr.appendChild(tdName);
         
         // Schedule cells with month grouping
         for (let day = 0; day < visibleDays; day++) {
@@ -628,18 +630,6 @@ function renderSchedule() {
     }
     
     tbody.appendChild(counterRow);
-    
-    // Add corresponding counter row to the fixed column table
-    const crewCounterRow = document.createElement('tr');
-    const crewCounterCell = document.createElement('td');
-    crewCounterCell.textContent = 'Crewing Status';
-    crewCounterCell.className = 'crew-name-cell';
-    crewCounterCell.style.backgroundColor = 'transparent';
-    crewCounterCell.style.borderTop = '1px solid rgba(255, 255, 255, 0.3)';
-    crewCounterCell.style.color = 'rgba(255, 255, 255, 0.7)';
-    crewCounterCell.style.fontSize = '0.8em';
-    crewCounterRow.appendChild(crewCounterCell);
-    crewTbody.appendChild(crewCounterRow);
     
     // Update tooltips
     document.querySelectorAll('.bar').forEach(updateTooltip);
@@ -1808,11 +1798,22 @@ function regenerateScheduleTable() {
     table.style.width = `${totalWidth}px`;
     table.style.minWidth = `${totalWidth}px`;
     
-    // Create month header row (only for schedule table, not crew names)
+    // Create month header row
     const monthHeaderRow = document.createElement('tr');
+    const crewHeaderCell = document.createElement('th');
+    crewHeaderCell.className = 'month-header';
+    crewHeaderCell.textContent = 'Month';
+    crewHeaderCell.style.width = '120px';
+    crewHeaderCell.style.minWidth = '120px';
+    monthHeaderRow.appendChild(crewHeaderCell);
     
-    // Create day header row (only for schedule table, not crew names)
+    // Create day header row
     const dayHeaderRow = document.createElement('tr');
+    const crewDayHeaderCell = document.createElement('th');
+    crewDayHeaderCell.textContent = 'Crew Member';
+    crewDayHeaderCell.style.width = '120px';
+    crewDayHeaderCell.style.minWidth = '120px';
+    dayHeaderRow.appendChild(crewDayHeaderCell);
     
     // Track months and their day counts
     const monthGroups = {};

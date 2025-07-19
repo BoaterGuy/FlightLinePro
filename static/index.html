@@ -704,80 +704,7 @@
 
 
 
-        /* Locked column table wrapper */
-        .locked-table-wrapper {
-            display: flex;
-            background: var(--glass-bg);
-            backdrop-filter: blur(20px);
-            border: 1px solid var(--glass-border);
-            border-radius: 12px;
-            overflow: hidden;
-            box-shadow: 0 8px 32px var(--shadow-dark);
-        }
-        
-        .fixed-column {
-            flex-shrink: 0;
-            background: rgba(30, 41, 59, 0.95);
-            border-right: 2px solid var(--glass-border);
-            z-index: 10;
-        }
-        
-        .crew-names-table {
-            width: 120px;
-            min-width: 120px;
-        }
-        
-        .crew-header-cell {
-            width: 120px;
-            min-width: 120px;
-            max-width: 120px;
-            background: rgba(30, 41, 59, 1) !important;
-            color: #e2e8f0;
-            padding: 0.75rem;
-            border-bottom: 1px solid var(--glass-border);
-            font-weight: bold;
-            text-align: center;
-        }
-        
-        .crew-name-cell {
-            width: 120px;
-            min-width: 120px;
-            max-width: 120px;
-            background: rgba(30, 41, 59, 1) !important;
-            color: #e2e8f0;
-            padding: 0.75rem;
-            border-bottom: 1px solid var(--glass-border);
-            cursor: pointer;
-            font-weight: 500;
-            text-align: left;
-        }
 
-        /* Scroll enhancements for zoom */
-        .scroll-container {
-            flex: 1;
-            overflow-x: auto;
-            overflow-y: visible;
-            scrollbar-width: thin;
-            scrollbar-color: rgba(107, 114, 128, 0.6) rgba(255, 255, 255, 0.1);
-        }
-
-        .scroll-container::-webkit-scrollbar {
-            height: 8px;
-        }
-
-        .scroll-container::-webkit-scrollbar-track {
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 4px;
-        }
-
-        .scroll-container::-webkit-scrollbar-thumb {
-            background: var(--gradient-primary);
-            border-radius: 4px;
-        }
-
-        .scroll-container::-webkit-scrollbar-thumb:hover {
-            background: var(--gradient-secondary);
-        }
 
         /* Today highlighting */
         .today {
@@ -938,34 +865,15 @@
                 <h2><i class="fas fa-calendar-alt me-2"></i>Interactive Flight Schedule - August 2025</h2>
             </div>
 
-            <div class="locked-table-wrapper">
-                <!-- Fixed crew names table -->
-                <div class="fixed-column">
-                    <table class="crew-names-table" id="crewNamesTable">
-                        <thead>
-                            <tr>
-                                <th class="crew-header-cell">Month</th>
-                            </tr>
-                            <tr>
-                                <th class="crew-header-cell">Crew Member</th>
-                            </tr>
-                        </thead>
-                        <tbody id="crewNamesTableBody">
-                            <!-- Crew names will be populated here -->
-                        </tbody>
-                    </table>
-                </div>
-                
-                <!-- Scrollable schedule table -->
-                <div class="scroll-container">
-                    <table class="schedule-table" id="scheduleTable">
-                        <thead>
-                            <!-- Headers will be dynamically generated -->
-                        </thead>
-                        <tbody id="scheduleTableBody">
-                            <!-- Dynamic content will be inserted here -->
-                        </tbody>
-                    </table>
+            <div class="table-container">
+                <table class="schedule-table" id="scheduleTable">
+                    <thead>
+                        <!-- Headers will be dynamically generated -->
+                    </thead>
+                    <tbody id="scheduleTableBody">
+                        <!-- Dynamic content will be inserted here -->
+                    </tbody>
+                </table>
             </div>
             
             <!-- Color-coded Legend at Bottom -->
