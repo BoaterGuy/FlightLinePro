@@ -2137,6 +2137,7 @@ function calculatePilotStats(pilot) {
     let workedDaysQtr = 0, offDaysQtr = 0, incentiveDaysQtr = 0;
     
     const today = new Date();
+    console.log(`=== TODAY IS: ${today.toDateString()} (${today.toISOString()}) ===`);
     
     // Get current quarter properly
     const currentMonth = today.getMonth(); // 0-11
@@ -2149,9 +2150,14 @@ function calculatePilotStats(pilot) {
     const quarterStartDate = new Date(today.getFullYear(), quarterStartMonth, 1);
     const yearStartDate = new Date(today.getFullYear(), 0, 1);
     
-    console.log(`Calculating stats for ${pilot.name}:`);
+    console.log(`=== CALCULATING STATS FOR ${pilot.name} ===`);
     console.log(`Quarter: ${quarterStartMonth/3 + 1}, Quarter start: ${quarterStartDate.toDateString()}`);
+    console.log(`Year start: ${yearStartDate.toDateString()}`);
+    console.log(`Today: ${today.toDateString()}`);
     console.log(`Has blocks:`, !!pilot.blocks, `Has schedule:`, !!pilot.schedule);
+    
+    // Add debugging for date counting boundaries
+    console.log(`Date boundaries - Year start: ${yearStartDate}, Quarter start: ${quarterStartDate}, Today: ${today}`);
     
     // Handle both blocks format (from interactive) and schedule format (from JSON)
     if (pilot.blocks && pilot.blocks.length > 0) {
@@ -2165,7 +2171,7 @@ function calculatePilotStats(pilot) {
             console.log(`Block ${blockIndex}:`, block, `Role: ${block.role}, Start: ${block.start}, Length: ${block.length}`);
             
             // Skip blocks without proper data
-            if (!block.role || block.start === undefined || !block.length) {
+            if (!block.role || block.start === undefined || block.length === undefined || block.length === 0) {
                 console.warn(`Skipping invalid block ${blockIndex} for ${pilot.name}:`, block);
                 return;
             }
@@ -2180,9 +2186,13 @@ function calculatePilotStats(pilot) {
                 const scheduleDate = new Date(today);
                 scheduleDate.setDate(scheduleDate.getDate() + dayIndex);
                 
-                // Only count past and present days (not future)
-                if (scheduleDate <= today) {
-                    console.log(`Counting day ${dayIndex} (${scheduleDate.toDateString()}) for ${pilot.name}, role: ${block.role}`);
+                // Count ALL days for now to debug (remove future filter temporarily)
+                // if (scheduleDate <= today) {
+                if (true) {  // DEBUG: Count all days to see totals
+                    console.log(`Day ${dayIndex} (${scheduleDate.toDateString()}) - ${block.role} for ${pilot.name}`);
+                    console.log(`  Past/present? ${scheduleDate <= today}`);
+                    console.log(`  In year range? ${scheduleDate >= yearStartDate}`);
+                    console.log(`  In quarter range? ${scheduleDate >= quarterStartDate}`);
                     
                     // Count for annual (year to date)
                     if (scheduleDate >= yearStartDate) {
@@ -2228,8 +2238,9 @@ function calculatePilotStats(pilot) {
             const scheduleDate = new Date(today);
             scheduleDate.setDate(scheduleDate.getDate() + dayIndex);
             
-            // Only count past and present days (not future)
-            if (scheduleDate <= today) {
+            // Count ALL days for now to debug (remove future filter temporarily)  
+            // if (scheduleDate <= today) {
+            if (true) {  // DEBUG: Count all days to see totals
                 // Count for annual (year to date)
                 if (scheduleDate >= yearStartDate) {
                     // Days worked: P, S, R, T, H
