@@ -63,7 +63,7 @@ function renderSchedule() {
     
     // Clear existing content
     const thead = table.querySelector('thead');
-    const tbody = table.querySelector('tbody');
+    const tbody = document.getElementById('scheduleTableBody'); // Use the correct ID
     
     if (thead) {
         thead.innerHTML = '';
@@ -104,6 +104,7 @@ function renderSchedule() {
     
     // Step 3: Build pilot rows
     if (tbody) {
+        console.log('✅ Found tbody element, building pilot rows...');
         tbody.innerHTML = '';
         
         pilots.forEach(pilot => {
@@ -155,7 +156,11 @@ function renderSchedule() {
             }
             
             tbody.appendChild(tr);
+            console.log(`✅ Added pilot row for ${pilot.id} with ${pilot.blocks?.length || 0} blocks`);
         });
+        console.log('✅ All pilot rows added to table');
+    } else {
+        console.error('❌ tbody element not found!');
     }
     
     // Step 4: Initialize interactions
