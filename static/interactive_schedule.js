@@ -128,10 +128,9 @@ function renderSchedule() {
                     bar.dataset.blockIndex = blockIndex;
                     bar.dataset.role = block.role;
                     
-                    // Position and size
+                    // Position and size - handle both formats
                     const blockStart = block.start || 0;
-                    const blockEnd = block.end || blockStart;
-                    const blockLength = blockEnd - blockStart + 1;
+                    const blockLength = block.length || (block.end ? block.end - blockStart + 1 : 1);
                     
                     bar.style.left = `${blockStart * pxPerDay}px`;
                     bar.style.width = `${blockLength * pxPerDay}px`;
@@ -154,6 +153,56 @@ function renderSchedule() {
     
     // Step 4: Initialize interactions
     initInteract();
+}
+
+// Role-based styling for schedule blocks
+function applyRoleStyling(element, role) {
+    element.style.borderRadius = '6px';
+    element.style.border = '1px solid rgba(255, 255, 255, 0.2)';
+    element.style.cursor = 'grab';
+    element.style.display = 'flex';
+    element.style.alignItems = 'center';
+    element.style.justifyContent = 'center';
+    element.style.color = 'white';
+    element.style.fontWeight = 'bold';
+    element.style.fontSize = '0.85rem';
+    element.style.textShadow = '1px 1px 2px rgba(0,0,0,0.7)';
+    element.textContent = role;
+    
+    switch(role) {
+        case 'P': // PIC - Pilot in Command
+            element.style.background = 'linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #1d4ed8 100%)';
+            break;
+        case 'S': // SIC - Second in Command  
+            element.style.background = 'linear-gradient(135deg, #87ceeb 0%, #4682b4 100%)';
+            element.style.border = '2px solid #2c3e50';
+            element.style.color = '#2c3e50';
+            break;
+        case 'H': // CS - Cabin Server
+            element.style.background = 'linear-gradient(135deg, #f39c12 0%, #e67e22 100%)';
+            break;
+        case 'X': // Off duty
+            element.style.background = 'linear-gradient(135deg, #95a5a6 0%, #7f8c8d 100%)';
+            break;
+        case 'V': // Vacation
+            element.style.background = 'linear-gradient(135deg, #f1c40f 0%, #f39c12 50%, #e67e22 100%)';
+            element.innerHTML = '🌴 V';
+            break;
+        case 'T': // Travel
+            element.style.background = 'linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%)';
+            break;
+        case 'R': // Recurrent training
+            element.style.background = 'linear-gradient(135deg, #663399 0%, #4b0082 100%)';
+            element.innerHTML = '🏫 R';
+            break;
+        case 'I': // Incentive
+            element.style.background = 'linear-gradient(135deg, #27ae60 0%, #1e8449 100%)';
+            element.innerHTML = '💰 I';
+            break;
+        default:
+            element.style.background = '#95a5a6';
+            break;
+    }
 }
 
 // Initialize drag/drop interactions and tooltips
@@ -199,7 +248,7 @@ function checkSameRowOverlap(pilotId, startDay, endDay, newRole, excludeBlockInd
         // Skip the block we're currently moving
         if (index === excludeBlockIndex) return;
         
-        const blockEnd = block.start + block.length;
+        const blockEnd = block.length ? block.start + block.length : (block.end || block.start) + 1;
         
         // Check if blocks overlap
         if (block.start < endDay && blockEnd > startDay) {
@@ -1023,16 +1072,16 @@ function loadScheduleData() {
                     blocks: convertScheduleToBlocks(pilot.schedule || [])
                 }));
             } else {
-                // Create sample data in blocks format
+                // Create sample data in blocks format (using length for consistency)
                 pilots = [
                     {
                         id: 'MMOT',
                         name: 'Captain Martin',
                         role: 'Pilot',
                         blocks: [
-                            { start: 2, end: 6, role: 'P' },
-                            { start: 10, end: 12, role: 'S' },
-                            { start: 20, end: 25, role: 'H' }
+                            { start: 2, length: 5, role: 'P' },
+                            { start: 10, length: 3, role: 'S' },
+                            { start: 20, length: 6, role: 'H' }
                         ]
                     },
                     {
@@ -1040,9 +1089,9 @@ function loadScheduleData() {
                         name: 'Sarah Chen',
                         role: 'Pilot', 
                         blocks: [
-                            { start: 1, end: 4, role: 'S' },
-                            { start: 8, end: 15, role: 'P' },
-                            { start: 28, end: 30, role: 'V' }
+                            { start: 1, length: 4, role: 'S' },
+                            { start: 8, length: 8, role: 'P' },
+                            { start: 28, length: 3, role: 'V' }
                         ]
                     },
                     {
@@ -1050,9 +1099,9 @@ function loadScheduleData() {
                         name: 'James Wilson',
                         role: 'Cabin Server',
                         blocks: [
-                            { start: 3, end: 7, role: 'H' },
-                            { start: 12, end: 18, role: 'H' },
-                            { start: 25, end: 27, role: 'X' }
+                            { start: 3, length: 5, role: 'H' },
+                            { start: 12, length: 7, role: 'H' },
+                            { start: 25, length: 3, role: 'X' }
                         ]
                     },
                     {
@@ -1060,9 +1109,9 @@ function loadScheduleData() {
                         name: 'Emma Taylor',
                         role: 'Pilot',
                         blocks: [
-                            { start: 5, end: 9, role: 'P' },
-                            { start: 15, end: 22, role: 'S' },
-                            { start: 29, end: 31, role: 'R' }
+                            { start: 5, length: 5, role: 'P' },
+                            { start: 15, length: 8, role: 'S' },
+                            { start: 29, length: 3, role: 'R' }
                         ]
                     }
                 ];
@@ -1074,16 +1123,16 @@ function loadScheduleData() {
         .catch(error => {
             console.log('Using sample data due to error:', error);
             
-            // Create sample data in blocks format  
+            // Create sample data in blocks format (using length for consistency)
             pilots = [
                 {
                     id: 'MMOT',
                     name: 'Captain Martin',
                     role: 'Pilot',
                     blocks: [
-                        { start: 2, end: 6, role: 'P' },
-                        { start: 10, end: 12, role: 'S' },
-                        { start: 20, end: 25, role: 'H' }
+                        { start: 2, length: 5, role: 'P' },
+                        { start: 10, length: 3, role: 'S' },
+                        { start: 20, length: 6, role: 'H' }
                     ]
                 },
                 {
@@ -1091,9 +1140,9 @@ function loadScheduleData() {
                     name: 'Sarah Chen', 
                     role: 'Pilot',
                     blocks: [
-                        { start: 1, end: 4, role: 'S' },
-                        { start: 8, end: 15, role: 'P' },
-                        { start: 28, end: 30, role: 'V' }
+                        { start: 1, length: 4, role: 'S' },
+                        { start: 8, length: 8, role: 'P' },
+                        { start: 28, length: 3, role: 'V' }
                     ]
                 },
                 {
@@ -1101,9 +1150,9 @@ function loadScheduleData() {
                     name: 'James Wilson',
                     role: 'Cabin Server',
                     blocks: [
-                        { start: 3, end: 7, role: 'H' },
-                        { start: 12, end: 18, role: 'H' },
-                        { start: 25, end: 27, role: 'X' }
+                        { start: 3, length: 5, role: 'H' },
+                        { start: 12, length: 7, role: 'H' },
+                        { start: 25, length: 3, role: 'X' }
                     ]
                 },
                 {
@@ -1111,9 +1160,9 @@ function loadScheduleData() {
                     name: 'Emma Taylor',
                     role: 'Pilot',
                     blocks: [
-                        { start: 5, end: 9, role: 'P' },
-                        { start: 15, end: 22, role: 'S' },
-                        { start: 29, end: 31, role: 'R' }
+                        { start: 5, length: 5, role: 'P' },
+                        { start: 15, length: 8, role: 'S' },
+                        { start: 29, length: 3, role: 'R' }
                     ]
                 }
             ];
@@ -1822,7 +1871,7 @@ function updatePerformanceTable() {
         
         pilot.blocks.forEach(block => {
             const blockStart = block.start;
-            const blockEnd = block.start + block.length;
+            const blockEnd = block.length ? block.start + block.length : (block.end || block.start) + 1;
             
             // Count days worked (P, S, V, T, R)
             if (['P', 'S', 'V', 'T', 'R'].includes(block.role)) {
