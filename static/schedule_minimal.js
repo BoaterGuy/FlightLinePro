@@ -2256,6 +2256,11 @@ function getCrewCountForDay(dayIndex) {
     let pilotCount = 0;
     let cabinServerCount = 0;
     
+    // Calculate what day this represents for debugging
+    const date = new Date(startDate);
+    date.setDate(startDate.getDate() + dayIndex);
+    const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    
     pilots.forEach(pilot => {
         if (pilot.blocks) {
             pilot.blocks.forEach(block => {
@@ -2266,13 +2271,25 @@ function getCrewCountForDay(dayIndex) {
                 if (dayIndex >= blockStart && dayIndex < blockEnd) {
                     if (block.role === 'P' || block.role === 'S') {
                         pilotCount++;
+                        // Debug logging for July 25th area
+                        if (dateStr.includes('Jul 25')) {
+                            console.log(`${dateStr} (day ${dayIndex}): Found pilot ${pilot.id} with ${block.role} (block: ${blockStart}-${blockEnd})`);
+                        }
                     } else if (block.role === 'H') {
                         cabinServerCount++;
+                        if (dateStr.includes('Jul 25')) {
+                            console.log(`${dateStr} (day ${dayIndex}): Found cabin server ${pilot.id} with ${block.role} (block: ${blockStart}-${blockEnd})`);
+                        }
                     }
                 }
             });
         }
     });
+    
+    // Additional debug for July 25th
+    if (dateStr.includes('Jul 25')) {
+        console.log(`${dateStr} TOTAL: ${pilotCount} pilots, ${cabinServerCount} cabin servers`);
+    }
     
     return { pilots: pilotCount, cabinServers: cabinServerCount };
 }
