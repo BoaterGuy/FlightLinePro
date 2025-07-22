@@ -84,57 +84,87 @@ async function init() {
     }
 }
 
-// Initialize the vis-timeline
+// Initialize or update timeline
 function initializeTimeline() {
-    if (!window.timeline) {
-        const container = document.getElementById('timeline');
-        const options = {
-            editable: true,
-            orientation: 'top',
-            start: new Date(YEAR, 0, 1),
-            end: new Date(YEAR, 2, 31), // Start with 3 months view
-            zoomMin: 1000 * 60 * 60 * 24, // 1 day
-            zoomMax: 1000 * 60 * 60 * 24 * 365, // 1 year
-            stack: false,
-            showCurrentTime: true,
-            format: {
-                minorLabels: {
-                    millisecond: 'SSS',
-                    second: 's',
-                    minute: 'HH:mm',
-                    hour: 'HH:mm',
-                    weekday: 'ddd D',
-                    day: 'D',
-                    week: 'w',
-                    month: 'MMM',
-                    year: 'YYYY'
-                },
-                majorLabels: {
-                    millisecond: 'HH:mm:ss',
-                    second: 'D MMMM HH:mm',
-                    minute: 'ddd D MMMM',
-                    hour: 'ddd D MMMM',
-                    weekday: 'MMMM YYYY',
-                    day: 'MMMM YYYY',
-                    week: 'MMMM YYYY',
-                    month: 'YYYY',
-                    year: ''
-                }
+    const container = document.getElementById('timeline');
+    if (!container) {
+        console.error('Timeline container not found!');
+        return;
+    }
+
+    // Check if vis library is loaded
+    if (typeof vis === 'undefined') {
+        console.error('vis-timeline library not loaded!');
+        return;
+    }
+
+    // Configure timeline options
+    const options = {
+        editable: {
+            add: false,
+            updateTime: true,
+            updateGroup: false,
+            remove: false
+        },
+        selectable: true,
+        multiselect: false,
+        orientation: 'top',
+        stack: false,
+        start: new Date(YEAR, 0, 1),
+        end: new Date(YEAR, 2, 31), // Start with 3 months view
+        zoomMin: 1000 * 60 * 60 * 24, // 1 day
+        zoomMax: 1000 * 60 * 60 * 24 * 365, // 1 year
+        showCurrentTime: true,
+        margin: {
+            item: 10,
+            axis: 5
+        },
+        format: {
+            minorLabels: {
+                millisecond:'SSS',
+                second:     's',
+                minute:     'HH:mm',
+                hour:       'HH:mm',
+                weekday:    'ddd D',
+                day:        'D',
+                week:       'w',
+                month:      'MMM',
+                year:       'YYYY'
+            },
+            majorLabels: {
+                millisecond:'HH:mm:ss',
+                second:     'D MMMM HH:mm',
+                minute:     'ddd D MMMM',
+                hour:       'ddd D MMMM',
+                weekday:    'MMMM YYYY',
+                day:        'MMMM YYYY',
+                week:       'MMMM YYYY',
+                month:      'YYYY',
+                year:       ''
             }
-        };
+        }
+    };
+    
+    if (!timeline) {
+        // Create new timeline instance
+        timeline = new vis.Timeline(container, items, groups, options);
+        window.timeline = timeline;
         
-        window.timeline = new vis.Timeline(container, items, groups, options);
+        // Setup event handlers after timeline is created
+        ['itemmove', 'itemresize', 'itemover', 'itemout', 'itemcontextmenu'].forEach(evt => {
+            timeline.on(evt, handlers[evt]);
+        });
         
-        // Setup event handlers
-        ['itemmove', 'itemresize', 'itemover', 'itemout', 'itemcontextmenu'].forEach(evt =>
-            timeline.on(evt, handlers[evt])
-        );
-        
-        console.log('vis-timeline initialized');
+        console.log('vis-timeline initialized with', items.length, 'items and', groups.length, 'groups');
     } else {
-        timeline.setGroups(groups);
-        timeline.setItems(items);
-        console.log('vis-timeline updated with new data');
+        // Update existing timeline
+        if (timeline && typeof timeline.setGroups === 'function') {
+            timeline.setGroups(groups);
+            timeline.setItems(items);
+            console.log('vis-timeline updated with new data');
+        } else {
+            console.error('Timeline object exists but setGroups method not available');
+        }
     }
 }
 
@@ -776,39 +806,8 @@ function showTooltip(properties) {
     `;
     
     // Position tooltip near mouse
-    const rect = properties.event.target.getBoundingClientRect();
     tooltip.style.left = (properties.event.clientX + 10) + 'px';
     tooltip.style.top = (properties.event.clientY - 40) + 'px';
-    tooltip.style.display = 'block';
-    
-    let tooltip = document.getElementById('tooltip');
-    if (!tooltip) {
-        tooltip = document.createElement('div');
-        tooltip.id = 'tooltip';
-        tooltip.className = 'timeline-tooltip';
-        tooltip.style.cssText = `
-            position: absolute;
-            background: rgba(0,0,0,0.8);
-            color: white;
-            padding: 8px;
-            border-radius: 4px;
-            font-size: 12px;
-            z-index: 9999;
-            pointer-events: none;
-        `;
-        document.body.appendChild(tooltip);
-    }
-    
-    tooltip.innerHTML = `
-        <strong>${pilot.name}</strong><br>
-        Role: ${getRoleDisplayName(item.role)}<br>
-        Duration: ${duration} day${duration !== 1 ? 's' : ''}<br>
-        Start: ${startDate.toLocaleDateString()}<br>
-        End: ${endDate.toLocaleDateString()}
-    `;
-    
-    tooltip.style.left = properties.event.pageX + 10 + 'px';
-    tooltip.style.top = properties.event.pageY - 10 + 'px';
     tooltip.style.display = 'block';
 }
 
