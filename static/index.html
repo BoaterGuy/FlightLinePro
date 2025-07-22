@@ -323,10 +323,106 @@
             <button id="btn-year" class="view-btn">
                 <i class="fas fa-calendar-year me-2"></i>Year
             </button>
+            <button id="btn-export" class="view-btn" style="margin-left: 1rem;">
+                <i class="fas fa-download me-2"></i>Export CSV
+            </button>
         </div>
 
         <!-- Timeline -->
         <div id="timeline"></div>
+
+        <!-- Performance Tables Section -->
+        <div class="performance-section mt-4">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card" style="background: var(--glass-bg); border: 1px solid var(--glass-border); backdrop-filter: blur(20px);">
+                        <div class="card-header" style="background: transparent; border-bottom: 1px solid var(--glass-border);">
+                            <h3 style="color: #e2e8f0; margin: 0;"><i class="fas fa-users me-2"></i>Crew Performance Overview</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table id="crewPerformanceTable" class="table table-dark table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>Pilot</th>
+                                            <th>Role</th>
+                                            <th>Active Days</th>
+                                            <th>Off Days</th>
+                                            <th>Vacation Days</th>
+                                            <th>Current Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <!-- Populated by JavaScript -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="card" style="background: var(--glass-bg); border: 1px solid var(--glass-border); backdrop-filter: blur(20px);">
+                        <div class="card-header" style="background: transparent; border-bottom: 1px solid var(--glass-border);">
+                            <h3 style="color: #e2e8f0; margin: 0;"><i class="fas fa-calendar-check me-2"></i>PTO Balance Tracking</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table id="ptoBalanceTable" class="table table-dark table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>Pilot</th>
+                                            <th>Allocated</th>
+                                            <th>Used</th>
+                                            <th>Available</th>
+                                            <th>Usage</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <!-- Populated by JavaScript -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="legend mt-4" style="background: var(--glass-bg); border: 1px solid var(--glass-border); backdrop-filter: blur(20px); border-radius: 20px; padding: 1.5rem;">
+            <h3 style="color: #e2e8f0; margin-bottom: 1rem;"><i class="fas fa-info-circle me-2"></i>Schedule Legend</h3>
+            <div class="legend-items" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                <div class="legend-item" style="display: flex; align-items: center; gap: 0.5rem;">
+                    <span class="legend-color" style="background-color: #1f2937; width: 20px; height: 20px; border-radius: 4px; display: inline-block;"></span>
+                    <span style="color: #e2e8f0;">PIC (Pilot in Command)</span>
+                </div>
+                <div class="legend-item" style="display: flex; align-items: center; gap: 0.5rem;">
+                    <span class="legend-color" style="background-color: #3b82f6; width: 20px; height: 20px; border-radius: 4px; display: inline-block;"></span>
+                    <span style="color: #e2e8f0;">SIC (Second in Command)</span>
+                </div>
+                <div class="legend-item" style="display: flex; align-items: center; gap: 0.5rem;">
+                    <span class="legend-color" style="background-color: #f97316; width: 20px; height: 20px; border-radius: 4px; display: inline-block;"></span>
+                    <span style="color: #e2e8f0;">Cabin Server</span>
+                </div>
+                <div class="legend-item" style="display: flex; align-items: center; gap: 0.5rem;">
+                    <span class="legend-color" style="background-color: #eab308; width: 20px; height: 20px; border-radius: 4px; display: inline-block;"></span>
+                    <span style="color: #e2e8f0;">Vacation</span>
+                </div>
+                <div class="legend-item" style="display: flex; align-items: center; gap: 0.5rem;">
+                    <span class="legend-color" style="background-color: #6b7280; width: 20px; height: 20px; border-radius: 4px; display: inline-block;"></span>
+                    <span style="color: #e2e8f0;">Off Duty</span>
+                </div>
+                <div class="legend-item" style="display: flex; align-items: center; gap: 0.5rem;">
+                    <span class="legend-color" style="background-color: #7c3aed; width: 20px; height: 20px; border-radius: 4px; display: inline-block;"></span>
+                    <span style="color: #e2e8f0;">Recurrent Training</span>
+                </div>
+                <div class="legend-item" style="display: flex; align-items: center; gap: 0.5rem;">
+                    <span class="legend-color" style="background-color: #059669; width: 20px; height: 20px; border-radius: 4px; display: inline-block;"></span>
+                    <span style="color: #e2e8f0;">Training</span>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Bootstrap JS -->

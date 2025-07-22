@@ -1,0 +1,37 @@
+I just replaced our old table-based schedule with vis-timeline, but now I need to re-attach *all* of my business logic and interactivity. In your next commit, please:
+
+1. **schedule.js**  
+   - Import the existing `pilots` array (with `.blocks` and `.schedule` data).  
+   - After timeline initialization, hook into its events:
+     - `timeline.on('itemmove', onItemMove)` → call our `/api/timeline/update` and update the in-memory `pilots` blocks.  
+     - `timeline.on('itemresize', onItemResize)` → same update/save logic.  
+     - `timeline.on('select', onItemSelect)` → show our custom right-click context menu.  
+   - Re-implement `calculatePilotStats()`, `calculatePTOStats()`, `getCrewCountForDay()`, `detectOverlapDays()` exactly as before, pulling from the in-memory `pilots`.  
+   - On every drag/resize finish, re–render the **Crew Performance** and **PTO Balance** tables.
+
+2. **index.html**  
+   - Re-add the two `<table>` containers and IDs for:
+     - `#crewPerformanceTable`  
+     - `#ptoBalanceTable`  
+   - Keep the vis-timeline `<div id="timeline"></div>` but ensure it sits *above* those two tables.  
+
+3. **controls**  
+   - Hook your “Export CSV” button: call a new `exportTimelineToCSV()` that iterates `pilots` & their `.blocks` and downloads the old “Pilot,Start,Length,Role” format.  
+   - Hook Zoom buttons to `timeline.setWindow(...)` for 1-month, 2-month, quarter, year so that they scroll/center properly.  
+   - After any view change, still call your `highlightToday()`, `addMonthSeparators()`, and reapply custom CSS classes for “weekend” and “today”.
+
+4. **Context menus & tooltips**  
+   - Re-attach your hover‐tooltip logic to `timeline.on('itemover', ...)` and `itemout`.  
+   - Move your old `<div class="context-menu">…</div>` markup back into the page and call `showContextMenu(x,y,itemId)` on `itemcontextmenu`.  
+
+5. **Cleanup**  
+   - Delete any remaining unused files: `schedule_minimal.js`, `interactive_schedule.js`, old `<table>` markup in CSS.  
+   - Remove any CSS rules no longer used by vis-timeline.
+
+When you’re done, the timeline should:  
+- Load *all* 365 days and scroll infinitely  
+- Still let me drag & resize with my database persisting  
+- Regenerate my performance & PTO tables dynamically  
+- Show right-click menus, tooltips, CSV export, shortage/overlap highlights, and “today” pinning exactly as before  
+
+Please implement this in one cohesive PR. Thank you!

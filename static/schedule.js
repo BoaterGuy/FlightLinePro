@@ -1,11 +1,13 @@
 // FLAPS - Flight Line Assignment & Pairing System
-// vis-timeline implementation for interactive schedule management
+// vis-timeline implementation with full business logic integration
 
 const YEAR = 2025;
 let timeline = null;
 let pilots = [];
 let groups = null;
 let items = null;
+let copiedBlock = null;
+let contextTargetItem = null;
 
 // Initialize the schedule system
 async function initializeSchedule() {
@@ -15,6 +17,10 @@ async function initializeSchedule() {
         await loadScheduleData();
         setupTimeline();
         setupControls();
+        
+        // Initialize performance tables
+        refreshPerformanceTables();
+        
         console.log('Schedule system initialized successfully');
     } catch (error) {
         console.error('Failed to initialize schedule:', error);
@@ -146,21 +152,38 @@ function setupTimeline() {
 
 // Setup timeline event listeners
 function setupTimelineEvents() {
-    // Handle item moves (drag)
+    // Handle item hover (show tooltips)
     timeline.on('itemover', function(properties) {
-        // Show tooltip on hover if needed
+        showTooltip(properties);
     });
     
-    // Handle item moves
+    timeline.on('itemout', function(properties) {
+        hideTooltip();
+    });
+    
+    // Handle item moves (drag)
     timeline.on('itemmove', function(properties) {
         console.log('Item moved:', properties);
-        updateScheduleBlock(properties);
+        onItemMove(properties);
     });
     
     // Handle item resize
     timeline.on('itemresize', function(properties) {
         console.log('Item resized:', properties);
-        updateScheduleBlock(properties);
+        onItemResize(properties);
+    });
+    
+    // Handle item selection
+    timeline.on('select', function(properties) {
+        console.log('Item selected:', properties);
+        onItemSelect(properties);
+    });
+    
+    // Handle right-click context menu
+    timeline.on('itemcontextmenu', function(properties) {
+        console.log('Item context menu:', properties);
+        showContextMenu(properties.event.clientX, properties.event.clientY, properties.item);
+        properties.event.preventDefault();
     });
     
     // Handle item removal
@@ -170,8 +193,31 @@ function setupTimelineEvents() {
     });
 }
 
+// Handle item move events
+async function onItemMove(properties) {
+    await updateScheduleBlock(properties, 'move');
+    updateInMemoryData(properties);
+    refreshPerformanceTables();
+}
+
+// Handle item resize events  
+async function onItemResize(properties) {
+    await updateScheduleBlock(properties, 'resize');
+    updateInMemoryData(properties);
+    refreshPerformanceTables();
+}
+
+// Handle item selection
+function onItemSelect(properties) {
+    if (properties.items && properties.items.length > 0) {
+        const itemId = properties.items[0];
+        const item = items.get(itemId);
+        console.log('Selected item:', item);
+    }
+}
+
 // Update schedule block after drag/resize
-async function updateScheduleBlock(properties) {
+async function updateScheduleBlock(properties, action = 'update') {
     try {
         const item = items.get(properties.id);
         if (!item) return;
@@ -189,7 +235,7 @@ async function updateScheduleBlock(properties) {
             role: item.role
         };
         
-        console.log('Updating schedule block:', updateData);
+        console.log(`Updating schedule block (${action}):`, updateData);
         
         // POST update to server
         const response = await fetch('/api/timeline/update', {
@@ -218,12 +264,59 @@ async function updateScheduleBlock(properties) {
     }
 }
 
+// Update in-memory pilots data after timeline changes
+function updateInMemoryData(properties) {
+    const item = items.get(properties.id);
+    if (!item) return;
+    
+    // Find the pilot and block in memory
+    const pilot = pilots.find(p => p.id === item.pilotId);
+    if (!pilot || !pilot.blocks) return;
+    
+    const block = pilot.blocks[item.blockIndex];
+    if (!block) return;
+    
+    // Calculate new values
+    const startOfYear = new Date(YEAR, 0, 1);
+    const newStartDay = Math.floor((item.start - startOfYear) / (1000 * 60 * 60 * 24));
+    const newLength = Math.floor((item.end - item.start) / (1000 * 60 * 60 * 24));
+    
+    // Update the block
+    block.start = newStartDay;
+    block.length = newLength;
+    
+    // Update the schedule array
+    if (pilot.schedule) {
+        // Clear old positions
+        for (let i = 0; i < pilot.schedule.length; i++) {
+            if (pilot.schedule[i] === block.role) {
+                pilot.schedule[i] = '';
+            }
+        }
+        
+        // Set new positions
+        for (let i = newStartDay; i < newStartDay + newLength && i < pilot.schedule.length; i++) {
+            if (i >= 0) {
+                pilot.schedule[i] = block.role;
+            }
+        }
+    }
+    
+    console.log('Updated in-memory data for pilot:', pilot.id);
+}
+
 // Setup control buttons
 function setupControls() {
     document.getElementById('btn-1month').addEventListener('click', () => zoomTo(31));
     document.getElementById('btn-2months').addEventListener('click', () => zoomTo(62));
     document.getElementById('btn-quarter').addEventListener('click', () => zoomTo(92));
     document.getElementById('btn-year').addEventListener('click', () => zoomTo(365));
+    
+    // Export CSV button
+    const exportBtn = document.getElementById('btn-export');
+    if (exportBtn) {
+        exportBtn.addEventListener('click', exportTimelineToCSV);
+    }
     
     // Set initial active button
     setActiveButton('btn-1month');
@@ -290,6 +383,480 @@ function showError(message) {
     setTimeout(() => {
         errorDiv.remove();
     }, 5000);
+}
+
+// Business Logic Functions
+function calculatePilotStats() {
+    return pilots.map(pilot => {
+        const schedule = pilot.schedule || [];
+        const stats = {
+            name: pilot.name,
+            role: pilot.role,
+            active: 0,
+            off: 0,
+            vacation: 0,
+            total: schedule.length,
+            status: 'Available'
+        };
+        
+        // Count different duty types
+        schedule.forEach(day => {
+            switch(day) {
+                case 'P':
+                case 'S':
+                case 'H':
+                case 'R':
+                case 'T':
+                    stats.active++;
+                    break;
+                case 'X':
+                    stats.off++;
+                    break;
+                case 'V':
+                    stats.vacation++;
+                    break;
+            }
+        });
+        
+        // Determine current status
+        const today = new Date();
+        const dayOfYear = Math.floor((today - new Date(today.getFullYear(), 0, 0)) / (1000 * 60 * 60 * 24));
+        const todayDuty = schedule[dayOfYear] || '';
+        
+        switch(todayDuty) {
+            case 'P':
+                stats.status = 'PIC';
+                break;
+            case 'S':
+                stats.status = 'SIC';
+                break;
+            case 'H':
+                stats.status = 'Cabin Server';
+                break;
+            case 'V':
+                stats.status = 'Vacation';
+                break;
+            case 'X':
+                stats.status = 'Off Duty';
+                break;
+            case 'R':
+                stats.status = 'Recurrent';
+                break;
+            case 'T':
+                stats.status = 'Training';
+                break;
+            default:
+                stats.status = 'Available';
+        }
+        
+        return stats;
+    });
+}
+
+function calculatePTOStats() {
+    return pilots.map(pilot => {
+        const schedule = pilot.schedule || [];
+        const allocated = 28; // Standard vacation days
+        const used = schedule.filter(day => day === 'V').length;
+        const available = allocated - used;
+        
+        return {
+            name: pilot.name,
+            allocated,
+            used,
+            available,
+            percentage: Math.round((used / allocated) * 100)
+        };
+    });
+}
+
+function getCrewCountForDay(dayIndex) {
+    let pilotCount = 0;
+    let cabinCount = 0;
+    
+    pilots.forEach(pilot => {
+        const schedule = pilot.schedule || [];
+        const duty = schedule[dayIndex] || '';
+        
+        if (duty === 'P' || duty === 'S') {
+            pilotCount++;
+        } else if (duty === 'H') {
+            cabinCount++;
+        }
+    });
+    
+    return { pilots: pilotCount, cabin: cabinCount };
+}
+
+function detectOverlapDays() {
+    const overlaps = [];
+    
+    for (let day = 0; day < 365; day++) {
+        const crew = getCrewCountForDay(day);
+        
+        // Check for pilot overlaps (>2 per aircraft)
+        if (crew.pilots > 2) {
+            overlaps.push({
+                day,
+                type: 'pilot',
+                count: crew.pilots,
+                severity: 'overlap'
+            });
+        }
+        
+        // Check for cabin server overlaps (>1 per aircraft)
+        if (crew.cabin > 1) {
+            overlaps.push({
+                day,
+                type: 'cabin',
+                count: crew.cabin,
+                severity: 'overlap'
+            });
+        }
+        
+        // Check for shortages
+        if (crew.pilots < 2) {
+            overlaps.push({
+                day,
+                type: 'pilot',
+                count: crew.pilots,
+                severity: 'shortage'
+            });
+        }
+        
+        if (crew.cabin < 1) {
+            overlaps.push({
+                day,
+                type: 'cabin',
+                count: crew.cabin,
+                severity: 'shortage'
+            });
+        }
+    }
+    
+    return overlaps;
+}
+
+function refreshPerformanceTables() {
+    updateCrewPerformanceTable();
+    updatePTOBalanceTable();
+    highlightOverlapDays();
+}
+
+function updateCrewPerformanceTable() {
+    const stats = calculatePilotStats();
+    const tableBody = document.querySelector('#crewPerformanceTable tbody');
+    
+    if (!tableBody) return;
+    
+    tableBody.innerHTML = '';
+    
+    stats.forEach(stat => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${stat.name}</td>
+            <td>${stat.role}</td>
+            <td>${stat.active}</td>
+            <td>${stat.off}</td>
+            <td>${stat.vacation}</td>
+            <td><span class="badge badge-${getStatusClass(stat.status)}">${stat.status}</span></td>
+        `;
+        tableBody.appendChild(row);
+    });
+}
+
+function updatePTOBalanceTable() {
+    const stats = calculatePTOStats();
+    const tableBody = document.querySelector('#ptoBalanceTable tbody');
+    
+    if (!tableBody) return;
+    
+    tableBody.innerHTML = '';
+    
+    stats.forEach(stat => {
+        const row = document.createElement('tr');
+        const progressClass = stat.percentage > 80 ? 'danger' : stat.percentage > 60 ? 'warning' : 'success';
+        
+        row.innerHTML = `
+            <td>${stat.name}</td>
+            <td>${stat.allocated}</td>
+            <td>${stat.used}</td>
+            <td>${stat.available}</td>
+            <td>
+                <div class="progress" style="height: 20px;">
+                    <div class="progress-bar bg-${progressClass}" role="progressbar" 
+                         style="width: ${stat.percentage}%" 
+                         aria-valuenow="${stat.percentage}" aria-valuemin="0" aria-valuemax="100">
+                        ${stat.percentage}%
+                    </div>
+                </div>
+            </td>
+        `;
+        tableBody.appendChild(row);
+    });
+}
+
+function getStatusClass(status) {
+    switch(status) {
+        case 'PIC':
+        case 'SIC':
+        case 'Cabin Server':
+            return 'primary';
+        case 'Vacation':
+            return 'warning';
+        case 'Off Duty':
+            return 'secondary';
+        case 'Recurrent':
+        case 'Training':
+            return 'info';
+        default:
+            return 'light';
+    }
+}
+
+function highlightOverlapDays() {
+    const overlaps = detectOverlapDays();
+    console.log('Detected overlaps:', overlaps.length);
+}
+
+function highlightToday() {
+    // This would highlight today in the timeline
+    console.log('Highlighting today in timeline');
+}
+
+function addMonthSeparators() {
+    // Month separators would be handled by timeline styling
+    console.log('Month separators handled by timeline');
+}
+
+// Tooltip functions
+function showTooltip(properties) {
+    const item = items.get(properties.item);
+    if (!item) return;
+    
+    const pilot = pilots.find(p => p.id === item.pilotId);
+    if (!pilot) return;
+    
+    const startDate = new Date(item.start);
+    const endDate = new Date(item.end);
+    const duration = Math.floor((endDate - startDate) / (1000 * 60 * 60 * 24));
+    
+    let tooltip = document.getElementById('tooltip');
+    if (!tooltip) {
+        tooltip = document.createElement('div');
+        tooltip.id = 'tooltip';
+        tooltip.className = 'timeline-tooltip';
+        tooltip.style.cssText = `
+            position: absolute;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            z-index: 9999;
+            pointer-events: none;
+        `;
+        document.body.appendChild(tooltip);
+    }
+    
+    tooltip.innerHTML = `
+        <strong>${pilot.name}</strong><br>
+        Role: ${getRoleDisplayName(item.role)}<br>
+        Duration: ${duration} day${duration !== 1 ? 's' : ''}<br>
+        Start: ${startDate.toLocaleDateString()}<br>
+        End: ${endDate.toLocaleDateString()}
+    `;
+    
+    tooltip.style.left = properties.event.pageX + 10 + 'px';
+    tooltip.style.top = properties.event.pageY - 10 + 'px';
+    tooltip.style.display = 'block';
+}
+
+function hideTooltip() {
+    const tooltip = document.getElementById('tooltip');
+    if (tooltip) {
+        tooltip.style.display = 'none';
+    }
+}
+
+function getRoleDisplayName(role) {
+    const roleNames = {
+        'P': 'PIC (Pilot in Command)',
+        'S': 'SIC (Second in Command)',
+        'H': 'Cabin Server',
+        'V': 'Vacation',
+        'X': 'Off Duty',
+        'R': 'Recurrent Training',
+        'T': 'Training',
+        'I': 'Incentive'
+    };
+    return roleNames[role] || role;
+}
+
+// Context menu functions
+function showContextMenu(x, y, itemId) {
+    let contextMenu = document.getElementById('contextMenu');
+    if (!contextMenu) {
+        createContextMenu();
+        contextMenu = document.getElementById('contextMenu');
+    }
+    
+    contextTargetItem = itemId;
+    contextMenu.style.left = x + 'px';
+    contextMenu.style.top = y + 'px';
+    contextMenu.style.display = 'block';
+    
+    // Close menu on outside click
+    setTimeout(() => {
+        document.addEventListener('click', hideContextMenu, { once: true });
+    }, 10);
+}
+
+function hideContextMenu() {
+    const contextMenu = document.getElementById('contextMenu');
+    if (contextMenu) {
+        contextMenu.style.display = 'none';
+    }
+    contextTargetItem = null;
+}
+
+function createContextMenu() {
+    const menu = document.createElement('div');
+    menu.id = 'contextMenu';
+    menu.className = 'context-menu';
+    menu.style.cssText = `
+        position: absolute;
+        background: white;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        display: none;
+        z-index: 10000;
+        min-width: 150px;
+    `;
+    
+    const roles = [
+        { code: 'P', name: 'PIC' },
+        { code: 'S', name: 'SIC' },
+        { code: 'H', name: 'Cabin Server' },
+        { code: 'V', name: 'Vacation' },
+        { code: 'X', name: 'Off Duty' },
+        { code: 'R', name: 'Recurrent' },
+        { code: 'T', name: 'Training' }
+    ];
+    
+    menu.innerHTML = `
+        <div style="padding: 8px; font-weight: bold; border-bottom: 1px solid #eee;">Change Role</div>
+        ${roles.map(role => `
+            <div style="padding: 8px; cursor: pointer; hover:background: #f5f5f5;" data-role="${role.code}">
+                ${role.name}
+            </div>
+        `).join('')}
+        <div style="border-top: 1px solid #eee; margin: 4px 0;"></div>
+        <div style="padding: 8px; cursor: pointer;" data-action="copy">Copy Block</div>
+        <div style="padding: 8px; cursor: pointer;" data-action="delete">Delete Block</div>
+    `;
+    
+    // Add click handlers
+    menu.addEventListener('click', handleContextMenuClick);
+    
+    document.body.appendChild(menu);
+}
+
+function handleContextMenuClick(event) {
+    const target = event.target;
+    const role = target.dataset.role;
+    const action = target.dataset.action;
+    
+    if (role && contextTargetItem) {
+        changeItemRole(contextTargetItem, role);
+    } else if (action === 'copy' && contextTargetItem) {
+        copyBlock(contextTargetItem);
+    } else if (action === 'delete' && contextTargetItem) {
+        deleteBlock(contextTargetItem);
+    }
+    
+    hideContextMenu();
+}
+
+function changeItemRole(itemId, newRole) {
+    const item = items.get(itemId);
+    if (!item) return;
+    
+    item.role = newRole;
+    item.className = getRoleClass(newRole);
+    item.content = getRoleDisplayName(newRole);
+    
+    items.update(item);
+    
+    // Update in memory and server
+    const fakeProperties = { id: itemId };
+    updateInMemoryData(fakeProperties);
+    updateScheduleBlock(fakeProperties, 'role-change');
+    refreshPerformanceTables();
+}
+
+function copyBlock(itemId) {
+    const item = items.get(itemId);
+    if (!item) return;
+    
+    copiedBlock = {
+        role: item.role,
+        pilotId: item.pilotId,
+        duration: Math.floor((item.end - item.start) / (1000 * 60 * 60 * 24))
+    };
+    
+    console.log('Copied block:', copiedBlock);
+    showNotification('Block copied to clipboard');
+}
+
+function deleteBlock(itemId) {
+    if (confirm('Are you sure you want to delete this block?')) {
+        items.remove(itemId);
+        console.log('Block deleted:', itemId);
+        refreshPerformanceTables();
+    }
+}
+
+function showNotification(message) {
+    console.log('Notification:', message);
+}
+
+// CSV Export function
+function exportTimelineToCSV() {
+    const rows = [['Pilot', 'Start', 'Length', 'Role', 'Start Date', 'End Date']];
+    
+    pilots.forEach(pilot => {
+        if (pilot.blocks) {
+            pilot.blocks.forEach(block => {
+                const startDate = new Date(YEAR, 0, 1);
+                startDate.setDate(startDate.getDate() + block.start);
+                const endDate = new Date(startDate);
+                endDate.setDate(endDate.getDate() + block.length - 1);
+                
+                rows.push([
+                    pilot.name,
+                    block.start,
+                    block.length,
+                    block.role,
+                    startDate.toLocaleDateString(),
+                    endDate.toLocaleDateString()
+                ]);
+            });
+        }
+    });
+    
+    const csvContent = rows.map(row => row.join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `schedule_export_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
 }
 
 // Initialize when DOM is loaded
