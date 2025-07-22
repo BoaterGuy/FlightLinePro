@@ -43,6 +43,7 @@ async function init() {
         }));
         
         console.log(`Loaded ${pilots.length} pilots with schedule data`);
+        console.log('Pilots data:', pilots);
         
         // Build vis-timeline data structures
         groups = new vis.DataSet(
