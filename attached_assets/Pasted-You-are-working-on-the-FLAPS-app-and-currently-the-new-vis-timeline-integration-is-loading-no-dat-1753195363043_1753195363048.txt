@@ -1,0 +1,53 @@
+You are working on the “FLAPS” app, and currently the new vis-timeline integration is loading no data and your view buttons aren’t firing. Let’s fix it end-to-end:
+
+1. **Fix 404 on schedule.js**  
+   - Inspect the `<script src="…">` tags in `index.html`. Ensure the path to your timeline initialization script matches the actual file name in your Replit file tree (e.g. if your file is `schedule.js` in `static/`, your tag should be `<script src="/static/schedule.js"></script>`).
+   - Remove any `<script>` tags referencing missing files (`schedule_minimal.js`, `interactive_schedule.js`).
+
+2. **Load and log your timeline data**  
+   - In your timeline init file (`schedule.js`), wrap your fetch in debug logs:
+     ```js
+     const resp = await fetch('/api/timeline');
+     console.log('API /api/timeline status:', resp.status);
+     const data = await resp.json();
+     console.log('Timeline payload:', data);
+     ```
+   - Verify you get back an array of pilot objects. If you see `404` or empty, fix your backend route.
+
+3. **Convert & feed vis-timeline**  
+   - After `console.log('Timeline payload', data)`, map it into groups/items, then:
+     ```js
+     const items = new vis.DataSet(blocks);
+     console.log('Vis items count:', items.length);
+     timeline = new vis.Timeline(container, items, options);
+     ```
+   - Confirm in the console you see the correct item count.
+
+4. **Wire up view buttons**  
+   - In `index.html`, ensure your buttons have IDs `view-1month`, `view-2months`, `view-quarter`, `view-year`.  
+   - In `schedule.js` (or your init), attach listeners _after_ the DOM loads:
+     ```js
+     window.addEventListener('DOMContentLoaded', () => {
+       ['1month','2months','quarter','year'].forEach(mode => {
+         document.getElementById(`view-${mode}`)
+           .addEventListener('click', () => {
+             console.log(`${mode} clicked`);
+             setViewMode(mode);
+           });
+       });
+     });
+     ```
+   - Add a `console.log` inside each handler to confirm clicks.
+
+5. **Implement `setViewMode()`**  
+   Make it:
+   ```js
+   function setViewMode(mode) {
+     const range = calculateDaysForMode(mode);
+     const start = new Date(); // or center on today
+     const end = new Date(start);
+     end.setDate(start.getDate()+range);
+     timeline.setWindow(start, end);
+     document.querySelectorAll('.view-controls .btn').forEach(b=>b.classList.remove('active'));
+     document.getElementById(`view-${mode}`).classList.add('active');
+   }

@@ -26,11 +26,13 @@ async function init() {
     try {
         // Fetch data from API
         const resp = await fetch('/api/timeline');
+        console.log('API /api/timeline status:', resp.status);
         if (!resp.ok) {
             throw new Error(`HTTP ${resp.status}: ${resp.statusText}`);
         }
         
         const data = await resp.json();
+        console.log('Timeline payload:', data);
         
         // Transform data into pilots array
         pilots = data.map(p => ({
@@ -53,21 +55,22 @@ async function init() {
             }))
         );
         
-        items = new vis.DataSet(
-            pilots.flatMap((p, i) =>
-                p.blocks.map((b, j) => ({
-                    id: `${p.id}-${j}`,
-                    group: i,
-                    start: new Date(scheduleStartDate.getFullYear(), 0, 1 + b.start),
-                    end: new Date(scheduleStartDate.getFullYear(), 0, 1 + b.start + b.length),
-                    content: b.role,
-                    className: `role-${b.role}`,
-                    pilotId: p.id,
-                    blockIndex: j,
-                    role: b.role
-                }))
-            )
+        const blocks = pilots.flatMap((p, i) =>
+            p.blocks.map((b, j) => ({
+                id: `${p.id}-${j}`,
+                group: i,
+                start: new Date(scheduleStartDate.getFullYear(), 0, 1 + b.start),
+                end: new Date(scheduleStartDate.getFullYear(), 0, 1 + b.start + b.length),
+                content: b.role,
+                className: `role-${b.role}`,
+                pilotId: p.id,
+                blockIndex: j,
+                role: b.role
+            }))
         );
+        
+        items = new vis.DataSet(blocks);
+        console.log('Vis items count:', items.length);
         
         // Initialize or update timeline
         initializeTimeline();
@@ -329,10 +332,15 @@ function updateInMemoryData(properties) {
 
 // Setup control buttons
 function setupControls() {
-    document.getElementById('btn-1month').addEventListener('click', () => zoomTo(31));
-    document.getElementById('btn-2months').addEventListener('click', () => zoomTo(62));
-    document.getElementById('btn-quarter').addEventListener('click', () => zoomTo(92));
-    document.getElementById('btn-year').addEventListener('click', () => zoomTo(365));
+    ['1month', '2months', 'quarter', 'year'].forEach(mode => {
+        const btn = document.getElementById(`view-${mode}`);
+        if (btn) {
+            btn.addEventListener('click', () => {
+                console.log(`${mode} button clicked`);
+                setViewMode(mode);
+            });
+        }
+    });
     
     // Export CSV button
     const exportBtn = document.getElementById('btn-export');
@@ -341,29 +349,47 @@ function setupControls() {
     }
     
     // Set initial active button
-    setActiveButton('btn-1month');
+    setActiveButton('view-1month');
 }
 
-// Zoom to specific number of days
+// Set view mode based on button clicked
+function setViewMode(mode) {
+    if (!timeline) return;
+    
+    const range = calculateDaysForMode(mode);
+    const start = new Date(); // Center on today
+    const end = new Date(start);
+    end.setDate(start.getDate() + range);
+    
+    timeline.setWindow(start, end);
+    
+    // Update active button styling
+    document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(`view-${mode}`).classList.add('active');
+    
+    console.log(`Set view mode: ${mode} (${range} days)`);
+}
+
+// Calculate days for view mode
+function calculateDaysForMode(mode) {
+    const modeMap = {
+        '1month': 31,
+        '2months': 62,
+        'quarter': 92,
+        'year': 365
+    };
+    return modeMap[mode] || 31;
+}
+
+// Legacy zoom function for backward compatibility
 function zoomTo(days) {
     if (!timeline) return;
     
-    const window = timeline.getWindow();
-    const mid = (window.start.valueOf() + window.end.valueOf()) / 2;
-    const span = 1000 * 60 * 60 * 24 * days;
+    const start = new Date();
+    const end = new Date(start);
+    end.setDate(start.getDate() + days);
     
-    timeline.setWindow(mid - span/2, mid + span/2);
-    
-    // Update active button
-    const buttonMap = {
-        31: 'btn-1month',
-        62: 'btn-2months', 
-        92: 'btn-quarter',
-        365: 'btn-year'
-    };
-    
-    setActiveButton(buttonMap[days]);
-    
+    timeline.setWindow(start, end);
     console.log(`Zoomed to ${days} days view`);
 }
 
@@ -1006,5 +1032,8 @@ function exportTimelineToCSV() {
     window.URL.revokeObjectURL(url);
 }
 
-// Initialize when DOM is loaded
-document.addEventListener('DOMContentLoaded', init);
+// Initialize when DOM is loaded  
+document.addEventListener('DOMContentLoaded', () => {
+    console.log('DOM loaded, initializing FLAPS timeline...');
+    init();
+});
