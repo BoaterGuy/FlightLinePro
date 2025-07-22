@@ -10,6 +10,84 @@ let scrollOffset = 0;
 let startDate = new Date(); // The actual start date for the schedule (beginning of year)
 let currentViewStart = 0; // Current viewing window start (day offset from startDate)
 
+// Helper function to calculate days for each view mode
+function calculateDaysForMode(mode) {
+    const today = new Date();
+    
+    switch(mode) {
+        case '1month':
+            return 31;
+            
+        case '2months':
+            // Get current month days + next month days
+            const currentMonth = today.getMonth();
+            const currentYear = today.getFullYear();
+            const currentMonthDays = new Date(currentYear, currentMonth + 1, 0).getDate();
+            const nextMonthDays = new Date(currentYear, currentMonth + 2, 0).getDate();
+            return currentMonthDays + nextMonthDays;
+            
+        case 'quarter':
+            // Calculate days in current quarter
+            const quarter = Math.floor(currentMonth / 3);
+            const quarterStartMonth = quarter * 3;
+            let quarterDays = 0;
+            
+            // Add days for each month in the quarter
+            for (let i = 0; i < 3; i++) {
+                const monthIndex = quarterStartMonth + i;
+                quarterDays += new Date(currentYear, monthIndex + 1, 0).getDate();
+            }
+            return quarterDays;
+            
+        default:
+            return 31;
+    }
+}
+
+// Helper function to center view on today's date
+function centerOnToday() {
+    const today = new Date();
+    const dayOfYear = Math.floor((today - startDate) / (1000 * 60 * 60 * 24));
+    
+    // Center the view window on today, ensuring we don't go out of bounds
+    const halfVisible = Math.floor(visibleDays / 2);
+    currentViewStart = Math.max(0, Math.min(dayOfYear - halfVisible, totalDays - visibleDays));
+    
+    console.log(`Centered on today: day ${dayOfYear}, view start: ${currentViewStart}`);
+}
+
+// Main function to set view mode (called by HTML onclick handlers)
+function setViewMode(mode) {
+    console.log(`=== SET VIEW MODE: ${mode} ===`);
+    
+    currentViewMode = mode;
+    visibleDays = calculateDaysForMode(mode);
+    
+    // Get container width for pxPerDay calculation
+    const scrollContainer = document.querySelector('.scroll-container');
+    if (scrollContainer) {
+        pxPerDay = Math.floor(scrollContainer.clientWidth / visibleDays);
+    } else {
+        pxPerDay = Math.floor(800 / visibleDays); // fallback width
+    }
+    
+    // Center on today when switching modes
+    centerOnToday();
+    
+    // Re-render with new settings
+    renderSchedule();
+    addMonthHeaders();
+    addMonthSeparators();
+    
+    // Update zoom level indicator
+    const zoomLevelElement = document.getElementById('zoomLevel');
+    if (zoomLevelElement) {
+        zoomLevelElement.textContent = '100%';
+    }
+    
+    console.log(`${mode} view: ${visibleDays} days, ${pxPerDay}px per day`);
+}
+
 // Removed virtual scrolling - using direct viewport control instead
 
 // Sample data for immediate testing
@@ -1951,22 +2029,93 @@ document.addEventListener('DOMContentLoaded', async function() {
     const viewQuarterBtn = document.getElementById('view-quarter');
     
     if (view1monthBtn) view1monthBtn.addEventListener('click', () => {
-        zoomLevel = 1.0; // Reset zoom when changing view
-        setViewWindow(31);  // Show exactly 31 days compressed to fit viewport
-        console.log('1 Month view: 31 days auto-compressed');
+        console.log('=== 1 MONTH VIEW BUTTON CLICKED ===');
+        currentViewMode = '1month';
+        visibleDays = calculateDaysForMode('1month');
+        
+        // Get container width for pxPerDay calculation
+        const scrollContainer = document.querySelector('.scroll-container');
+        if (scrollContainer) {
+            pxPerDay = Math.floor(scrollContainer.clientWidth / visibleDays);
+        } else {
+            pxPerDay = Math.floor(800 / visibleDays); // fallback width
+        }
+        
+        // Center on today when switching modes
+        centerOnToday();
+        
+        // Re-render with new settings
+        renderSchedule();
+        addMonthHeaders();
+        addMonthSeparators();
+        
+        // Update zoom level indicator
+        const zoomLevelElement = document.getElementById('zoomLevel');
+        if (zoomLevelElement) {
+            zoomLevelElement.textContent = '100%';
+        }
+        
+        console.log(`1 Month view: ${visibleDays} days, ${pxPerDay}px per day`);
     });
+    
     if (view2monthsBtn) view2monthsBtn.addEventListener('click', () => {
-        console.log('=== 2 MONTH VIEW BUTTON CLICKED ===');
-        console.log('Current pilots before view change:', pilots ? pilots.length : 'NONE');
-        zoomLevel = 1.0; // Reset zoom when changing view  
-        setViewWindow(62);  // Show exactly 62 days compressed to fit viewport
-        console.log('2 Months view: 62 days auto-compressed');
-        console.log('Pilots after setViewWindow:', pilots ? pilots.length : 'NONE');
+        console.log('=== 2 MONTHS VIEW BUTTON CLICKED ===');
+        currentViewMode = '2months';
+        visibleDays = calculateDaysForMode('2months');
+        
+        // Get container width for pxPerDay calculation
+        const scrollContainer = document.querySelector('.scroll-container');
+        if (scrollContainer) {
+            pxPerDay = Math.floor(scrollContainer.clientWidth / visibleDays);
+        } else {
+            pxPerDay = Math.floor(800 / visibleDays); // fallback width
+        }
+        
+        // Center on today when switching modes
+        centerOnToday();
+        
+        // Re-render with new settings
+        renderSchedule();
+        addMonthHeaders();
+        addMonthSeparators();
+        
+        // Update zoom level indicator
+        const zoomLevelElement = document.getElementById('zoomLevel');
+        if (zoomLevelElement) {
+            zoomLevelElement.textContent = '100%';
+        }
+        
+        console.log(`2 Months view: ${visibleDays} days, ${pxPerDay}px per day`);
     });
+    
     if (viewQuarterBtn) viewQuarterBtn.addEventListener('click', () => {
-        zoomLevel = 1.0; // Reset zoom when changing view
-        setViewWindow(92);  // Show exactly 92 days compressed to fit viewport
-        console.log('Quarter view: 92 days auto-compressed');
+        console.log('=== QUARTER VIEW BUTTON CLICKED ===');
+        currentViewMode = 'quarter';
+        visibleDays = calculateDaysForMode('quarter');
+        
+        // Get container width for pxPerDay calculation
+        const scrollContainer = document.querySelector('.scroll-container');
+        if (scrollContainer) {
+            pxPerDay = Math.floor(scrollContainer.clientWidth / visibleDays);
+        } else {
+            pxPerDay = Math.floor(800 / visibleDays); // fallback width
+        }
+        
+        // Center on today when switching modes
+        centerOnToday();
+        
+        // Re-render with new settings
+        renderSchedule();
+        addMonthHeaders();
+        addMonthSeparators();
+        
+        // Update zoom level indicator
+        const zoomLevelElement = document.getElementById('zoomLevel');
+        if (zoomLevelElement) {
+            zoomLevelElement.textContent = '100%';
+        }
+        
+        console.log(`Quarter view: ${visibleDays} days, ${pxPerDay}px per day`);
     });
     
     // Hook up zoom controls
