@@ -341,6 +341,61 @@ def bulk_update_schedule():
         return jsonify({'error': 'Failed to update schedule'}), 500
 
 
+@app.route('/api/timeline/update', methods=['POST'])
+def update_timeline_block():
+    """Update individual schedule block for vis-timeline drag/resize operations"""
+    data = request.json
+    
+    try:
+        pilot_id = data.get('pilotId')
+        block_index = data.get('blockIndex')
+        new_start = data.get('newStart')
+        new_length = data.get('newLength')
+        role = data.get('role')
+        
+        if not all([pilot_id, block_index is not None, new_start is not None, new_length is not None]):
+            return jsonify({'error': 'Missing required fields'}), 400
+        
+        # Find the user by employee_id (string) first, then try by username
+        user = User.query.filter_by(employee_id=pilot_id).first()
+        if not user:
+            user = User.query.filter_by(username=pilot_id).first()
+        if not user:
+            user = User.query.filter_by(first_name=pilot_id).first()
+        
+        if not user:
+            return jsonify({'error': 'Pilot not found'}), 404
+        
+        # Get the schedule block by index (this is a simplified approach)
+        # In a real system, you'd want to use proper block IDs
+        blocks = ScheduleBlock.query.filter_by(user_id=user.id).order_by(ScheduleBlock.start_date).all()
+        
+        if block_index >= len(blocks):
+            return jsonify({'error': 'Block not found'}), 404
+        
+        # Update the block
+        block = blocks[block_index]
+        today = date.today()
+        
+        new_start_date = today + timedelta(days=new_start)
+        new_end_date = today + timedelta(days=new_start + new_length - 1)
+        
+        block.start_date = new_start_date
+        block.end_date = new_end_date
+        block.duty_type = role
+        block.updated_at = datetime.now()
+        
+        db.session.commit()
+        logging.info(f"Updated block {block_index} for pilot {pilot_id}")
+        
+        return jsonify({'message': 'Block updated successfully'}), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"Error updating timeline block: {e}")
+        return jsonify({'error': 'Failed to update block'}), 500
+
+
 # Static file serving routes (for development)
 @app.route('/script.js')
 def serve_script():
