@@ -10,6 +10,21 @@ let items = null;
 let copiedBlock = null;
 let contextTargetItem = null;
 
+// Role display name mapping
+function getRoleDisplayName(role) {
+    const roleMap = {
+        'P': 'PIC',     // Pilot in Command
+        'S': 'SIC',     // Second in Command  
+        'H': 'CS',      // Cabin Server
+        'V': 'VAC',     // Vacation
+        'X': 'OFF',     // Off Duty
+        'R': 'REC',     // Recurrent Training
+        'T': 'TRN',     // Training
+        'I': 'INS'      // Instructor
+    };
+    return roleMap[role] || role;
+}
+
 // Timeline event handlers
 const handlers = {
     itemmove: onItemMove,
@@ -58,17 +73,25 @@ async function init() {
         console.log('Groups created:', groups.length);
         
         const blocks = pilots.flatMap((p, i) =>
-            p.blocks.map((b, j) => ({
-                id: `${p.id}-${j}`,
-                group: i,
-                start: new Date(scheduleStartDate.getFullYear(), 0, 1 + b.start),
-                end: new Date(scheduleStartDate.getFullYear(), 0, 1 + b.start + b.length),
-                content: getRoleDisplayName(b.role),
-                className: `role-${b.role}`,
-                pilotId: p.id,
-                blockIndex: j,
-                role: b.role
-            }))
+            p.blocks.map((b, j) => {
+                // Create true Date objects at midnight for daily granularity
+                const startDate = new Date(scheduleStartDate.getFullYear(), 0, 1 + b.start);
+                const endDate = new Date(scheduleStartDate.getFullYear(), 0, 1 + b.start + b.length);
+                startDate.setHours(0,0,0,0);
+                endDate.setHours(0,0,0,0);
+                
+                return {
+                    id: `${p.id}-${j}`,
+                    group: i,
+                    start: startDate,
+                    end: endDate,
+                    content: getRoleDisplayName(b.role),
+                    className: `role-${b.role}`,
+                    pilotId: p.id,
+                    blockIndex: j,
+                    role: b.role
+                };
+            })
         );
         
         items = new vis.DataSet(blocks);
@@ -100,7 +123,7 @@ function initializeTimeline() {
         return;
     }
 
-    // Configure timeline options
+    // Configure timeline options with true daily granularity
     const options = {
         editable: {
             add: false,
@@ -108,43 +131,35 @@ function initializeTimeline() {
             updateGroup: false,
             remove: false
         },
-        selectable: true,
-        multiselect: false,
+        margin: { item: 8, axis: 4 },
         orientation: 'top',
-        stack: false,
-        start: new Date(YEAR, 0, 1),
-        end: new Date(YEAR, 2, 31), // Start with 3 months view
-        zoomMin: 1000 * 60 * 60 * 24, // 1 day
-        zoomMax: 1000 * 60 * 60 * 24 * 365, // 1 year
-        showCurrentTime: true,
-        margin: {
-            item: 10,
-            axis: 5
+        timeAxis: {
+            scale: 'day',
+            step: 1
         },
+        // Snap all moves/resizes to midnight boundaries
+        snap: (date) => {
+            date.setHours(0,0,0,0);
+            return date;
+        },
+        // Prevent month-only jumps
+        zoomMin: 24 * 60 * 60 * 1000,        // 1 day
+        zoomMax: 365 * 24 * 60 * 60 * 1000,  // 1 year
+        // Format axis labels to day-of-month
         format: {
             minorLabels: {
-                millisecond:'SSS',
-                second:     's',
-                minute:     'HH:mm',
-                hour:       'HH:mm',
-                weekday:    'ddd D',
-                day:        'D',
-                week:       'w',
-                month:      'MMM',
-                year:       'YYYY'
+                day: 'D',
             },
             majorLabels: {
-                millisecond:'HH:mm:ss',
-                second:     'D MMMM HH:mm',
-                minute:     'ddd D MMMM',
-                hour:       'ddd D MMMM',
-                weekday:    'MMMM YYYY',
-                day:        'MMMM YYYY',
-                week:       'MMMM YYYY',
-                month:      'YYYY',
-                year:       ''
+                month: 'MMM YYYY'
             }
-        }
+        },
+        start: new Date(YEAR, 0, 1),
+        end: new Date(YEAR, 2, 31), // Start with 3 months view
+        showCurrentTime: true,
+        selectable: true,
+        multiselect: false,
+        stack: false
     };
     
     // Ensure we have valid data before creating timeline
