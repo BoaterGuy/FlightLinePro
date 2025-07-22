@@ -391,10 +391,10 @@ function renderSchedule() {
     `;
     headerRow.appendChild(pilotHeader);
     
-    // Date headers based on current view mode - render full selected window
-    for (let i = 0; i < visibleDays; i++) {
+    // Date headers for full year - render all 365 days
+    for (let i = 0; i < totalDays; i++) {
         const date = new Date(startDate);
-        date.setDate(startDate.getDate() + currentViewStart + i);
+        date.setDate(startDate.getDate() + i);
         const dayNum = date.getDate();
         const weekday = date.toLocaleDateString('en-US', {weekday: 'narrow'});
         const monthName = date.toLocaleDateString('en-US', { month: 'short' });
@@ -451,35 +451,17 @@ function renderSchedule() {
         `;
         row.appendChild(nameCell);
         
-        // Schedule container cell - width fits all visible days in viewport
+        // Schedule container cell - spans all 365 days for full scrolling
         const scheduleCell = document.createElement('td');
-        scheduleCell.colSpan = visibleDays;
+        scheduleCell.colSpan = totalDays;
         scheduleCell.style.position = 'relative';
         scheduleCell.style.height = '40px';
-        scheduleCell.style.width = `${visibleDays * pxPerDay}px`;
-        scheduleCell.style.minWidth = `${visibleDays * pxPerDay}px`;
+        scheduleCell.style.width = `${totalDays * pxPerDay}px`;
+        scheduleCell.style.minWidth = `${totalDays * pxPerDay}px`;
         
-        // Add blocks - render blocks within current view window
+        // Add blocks - render all blocks across full year
         if (pilot.blocks && pilot.blocks.length > 0) {
             pilot.blocks.forEach(block => {
-                // Calculate actual position relative to current view window
-                const blockStart = block.start;
-                const blockEnd = block.start + block.length;
-                const viewStart = currentViewStart;
-                const viewEnd = currentViewStart + visibleDays;
-                
-                // Check if block intersects with current view window
-                if (blockEnd <= viewStart || blockStart >= viewEnd) {
-                    return; // Skip blocks completely outside view window
-                }
-                
-                // Calculate visible portion of block within view window
-                const visibleStart = Math.max(0, blockStart - viewStart);
-                const visibleEnd = Math.min(visibleDays, blockEnd - viewStart);
-                const visibleLength = visibleEnd - visibleStart;
-                
-                if (visibleLength <= 0) return; // Skip if no visible portion
-                
                 const bar = document.createElement('div');
                 bar.className = 'schedule-bar';
                 bar.textContent = block.role;
@@ -489,13 +471,13 @@ function renderSchedule() {
                 bar.dataset.startDay = block.start;
                 bar.dataset.length = block.length;
                 
-                // Position block within visible view window
-                const startX = visibleStart * pxPerDay;
-                // Ensure minimum width for visibility in compressed views
-                const minWidth = currentViewMode === '2months' ? 12 : 8; // Increased minimum width
-                const width = Math.max(minWidth, visibleLength * pxPerDay);
+                // Position block at absolute position in full year
+                const startX = block.start * pxPerDay;
+                // Ensure minimum width for visibility in compressed views  
+                const minWidth = currentViewMode === '2months' ? 12 : (currentViewMode === 'quarter' ? 8 : 16);
+                const width = Math.max(minWidth, block.length * pxPerDay);
                 
-                console.log(`Rendering bar: pilot=${pilot.id}, role=${block.role}, left=${startX}px, width=${width}px, pxPerDay=${pxPerDay}, visibleLength=${visibleLength}`);
+                console.log(`Rendering bar: pilot=${pilot.id}, role=${block.role}, left=${startX}px, width=${width}px, pxPerDay=${pxPerDay}, length=${block.length}`);
                 
                 // Apply styles first, then set position
                 applyStyles(bar, getBarStyles(block.role));
@@ -1078,7 +1060,7 @@ function addDragFunctionality(bar, pilotId, block) {
             } else {
                 // Normal horizontal drag within same row
                 const snappedLeft = Math.round((startLeft + deltaX) / pxPerDay) * pxPerDay;
-                const newLeft = Math.max(0, Math.min(snappedLeft, (visibleDays - 1) * pxPerDay));
+                const newLeft = Math.max(0, Math.min(snappedLeft, (totalDays - 1) * pxPerDay));
                 bar.style.left = `${newLeft}px`;
             }
         } else if (isResizing && resizeHandle) {
