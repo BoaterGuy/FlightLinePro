@@ -152,53 +152,87 @@
             height: 600px;
         }
 
-        /* vis-timeline custom role colors */
-        .vis-item.P {
-            background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #1d4ed8 100%);
-            border-color: #1d4ed8;
-            color: white;
+        /* vis-timeline custom styling */
+        .vis-timeline {
+            background: transparent !important;
+        }
+        
+        .vis-panel.vis-center,
+        .vis-panel.vis-left,
+        .vis-panel.vis-right {
+            border: none !important;
+        }
+        
+        .vis-labelset .vis-label {
+            background: rgba(255, 255, 255, 0.1) !important;
+            border: 1px solid rgba(255, 255, 255, 0.2) !important;
+            color: #e2e8f0 !important;
+            font-weight: 600;
+        }
+        
+        .vis-time-axis {
+            background: rgba(255, 255, 255, 0.05) !important;
+        }
+        
+        .vis-time-axis .vis-text {
+            color: #e2e8f0 !important;
+        }
+        
+        .vis-item {
+            border-radius: 8px !important;
+            font-weight: 600 !important;
+            font-size: 12px !important;
+            padding: 4px 8px !important;
+            min-height: 24px !important;
+        }
+        
+        /* Role-based timeline item colors */
+        .vis-item.role-P {
+            background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #1d4ed8 100%) !important;
+            border-color: #1d4ed8 !important;
+            color: white !important;
         }
 
-        .vis-item.S {
-            background: linear-gradient(135deg, #87ceeb 0%, #4682b4 100%);
-            border-color: #2c3e50;
-            color: #2c3e50;
+        .vis-item.role-S {
+            background: linear-gradient(135deg, #87ceeb 0%, #4682b4 100%) !important;
+            border-color: #2c3e50 !important;
+            color: #2c3e50 !important;
         }
 
-        .vis-item.H {
-            background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
-            border-color: #b91c1c;
-            color: white;
+        .vis-item.role-H {
+            background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important;
+            border-color: #b91c1c !important;
+            color: white !important;
         }
 
-        .vis-item.X {
-            background: linear-gradient(135deg, #95a5a6 0%, #7f8c8d 100%);
-            border-color: #7f8c8d;
-            color: white;
+        .vis-item.role-V {
+            background: linear-gradient(135deg, #eab308 0%, #f59e0b 100%) !important;
+            border-color: #d97706 !important;
+            color: #92400e !important;
         }
 
-        .vis-item.V {
-            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
-            border-color: #f59e0b;
-            color: #000;
+        .vis-item.role-X {
+            background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%) !important;
+            border-color: #374151 !important;
+            color: white !important;
         }
 
-        .vis-item.T {
-            background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%);
-            border-color: #8e44ad;
-            color: white;
+        .vis-item.role-R {
+            background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%) !important;
+            border-color: #5b21b6 !important;
+            color: white !important;
         }
 
-        .vis-item.R {
-            background: linear-gradient(135deg, #663399 0%, #4b0082 50%, #36013f 100%);
-            border-color: #4b0082;
-            color: white;
+        .vis-item.role-T {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
+            border-color: #065f46 !important;
+            color: white !important;
         }
-
-        .vis-item.I {
-            background: linear-gradient(135deg, #27ae60 0%, #1e8449 50%, #148a55 100%);
-            border-color: #1e8449;
-            color: white;
+        
+        .vis-item.role-I {
+            background: linear-gradient(135deg, #27ae60 0%, #1e8449 50%, #148a55 100%) !important;
+            border-color: #1e8449 !important;
+            color: white !important;
         }
 
         /* Timeline theme customization */

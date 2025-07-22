@@ -47,13 +47,15 @@ async function init() {
         console.log(`Loaded ${pilots.length} pilots with schedule data`);
         console.log('Pilots data:', pilots);
         
-        // Build vis-timeline data structures
+        // Build vis-timeline data structures  
+        console.log('Creating groups from pilots:', pilots.length);
         groups = new vis.DataSet(
             pilots.map((p, i) => ({ 
                 id: i, 
                 content: p.name 
             }))
         );
+        console.log('Groups created:', groups.length);
         
         const blocks = pilots.flatMap((p, i) =>
             p.blocks.map((b, j) => ({
@@ -61,7 +63,7 @@ async function init() {
                 group: i,
                 start: new Date(scheduleStartDate.getFullYear(), 0, 1 + b.start),
                 end: new Date(scheduleStartDate.getFullYear(), 0, 1 + b.start + b.length),
-                content: b.role,
+                content: getRoleDisplayName(b.role),
                 className: `role-${b.role}`,
                 pilotId: p.id,
                 blockIndex: j,
@@ -144,6 +146,12 @@ function initializeTimeline() {
             }
         }
     };
+    
+    // Ensure we have valid data before creating timeline
+    if (!groups || !items) {
+        console.error('Groups or items not ready for timeline initialization');
+        return;
+    }
     
     if (!timeline) {
         // Create new timeline instance
