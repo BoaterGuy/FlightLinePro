@@ -2,6 +2,7 @@
 // vis-timeline implementation with full business logic integration
 
 const YEAR = 2025;
+const scheduleStartDate = new Date(YEAR, 0, 1);
 let timeline = null;
 let pilots = [];
 let groups = null;
@@ -9,16 +10,67 @@ let items = null;
 let copiedBlock = null;
 let contextTargetItem = null;
 
+// Timeline event handlers
+const handlers = {
+    itemmove: onItemMove,
+    itemresize: onItemResize,
+    itemover: showTooltip,
+    itemout: hideTooltip,
+    itemcontextmenu: onItemContextMenu
+};
+
 // Initialize the schedule system
-async function initializeSchedule() {
+async function init() {
     console.log('Initializing vis-timeline schedule system...');
     
     try {
-        await loadScheduleData();
-        setupTimeline();
-        setupControls();
+        // Fetch data from API
+        const resp = await fetch('/api/timeline');
+        if (!resp.ok) {
+            throw new Error(`HTTP ${resp.status}: ${resp.statusText}`);
+        }
         
-        // Initialize performance tables
+        const data = await resp.json();
+        
+        // Transform data into pilots array
+        pilots = data.map(p => ({
+            id: p.id,
+            name: p.name,
+            crew_role: p.crew_role,
+            role: p.crew_role,
+            schedule: p.schedule,
+            blocks: convertScheduleToBlocks(p.schedule)
+        }));
+        
+        console.log(`Loaded ${pilots.length} pilots with schedule data`);
+        
+        // Build vis-timeline data structures
+        groups = new vis.DataSet(
+            pilots.map((p, i) => ({ 
+                id: i, 
+                content: p.name 
+            }))
+        );
+        
+        items = new vis.DataSet(
+            pilots.flatMap((p, i) =>
+                p.blocks.map((b, j) => ({
+                    id: `${p.id}-${j}`,
+                    group: i,
+                    start: new Date(scheduleStartDate.getFullYear(), 0, 1 + b.start),
+                    end: new Date(scheduleStartDate.getFullYear(), 0, 1 + b.start + b.length),
+                    content: b.role,
+                    className: `role-${b.role}`,
+                    pilotId: p.id,
+                    blockIndex: j,
+                    role: b.role
+                }))
+            )
+        );
+        
+        // Initialize or update timeline
+        initializeTimeline();
+        setupControls();
         refreshPerformanceTables();
         
         console.log('Schedule system initialized successfully');
@@ -28,26 +80,65 @@ async function initializeSchedule() {
     }
 }
 
-// Load schedule data from API
-async function loadScheduleData() {
-    console.log('Loading schedule data from API...');
-    
-    const response = await fetch('/api/timeline');
-    if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+// Initialize the vis-timeline
+function initializeTimeline() {
+    if (!window.timeline) {
+        const container = document.getElementById('timeline');
+        const options = {
+            editable: true,
+            orientation: 'top',
+            start: new Date(YEAR, 0, 1),
+            end: new Date(YEAR, 2, 31), // Start with 3 months view
+            zoomMin: 1000 * 60 * 60 * 24, // 1 day
+            zoomMax: 1000 * 60 * 60 * 24 * 365, // 1 year
+            stack: false,
+            showCurrentTime: true,
+            format: {
+                minorLabels: {
+                    millisecond: 'SSS',
+                    second: 's',
+                    minute: 'HH:mm',
+                    hour: 'HH:mm',
+                    weekday: 'ddd D',
+                    day: 'D',
+                    week: 'w',
+                    month: 'MMM',
+                    year: 'YYYY'
+                },
+                majorLabels: {
+                    millisecond: 'HH:mm:ss',
+                    second: 'D MMMM HH:mm',
+                    minute: 'ddd D MMMM',
+                    hour: 'ddd D MMMM',
+                    weekday: 'MMMM YYYY',
+                    day: 'MMMM YYYY',
+                    week: 'MMMM YYYY',
+                    month: 'YYYY',
+                    year: ''
+                }
+            }
+        };
+        
+        window.timeline = new vis.Timeline(container, items, groups, options);
+        
+        // Setup event handlers
+        ['itemmove', 'itemresize', 'itemover', 'itemout', 'itemcontextmenu'].forEach(evt =>
+            timeline.on(evt, handlers[evt])
+        );
+        
+        console.log('vis-timeline initialized');
+    } else {
+        timeline.setGroups(groups);
+        timeline.setItems(items);
+        console.log('vis-timeline updated with new data');
     }
-    
-    const data = await response.json();
-    pilots = data.map(p => ({
-        id: p.id,
-        name: p.name,
-        role: p.crew_role,
-        schedule: p.schedule,
-        blocks: convertScheduleToBlocks(p.schedule)
-    }));
-    
-    console.log(`Loaded ${pilots.length} pilots with schedule data`);
-    return pilots;
+}
+
+// Handle item context menu
+function onItemContextMenu(properties) {
+    console.log('Item context menu:', properties);
+    showContextMenu(properties.event.clientX, properties.event.clientY, properties.item);
+    properties.event.preventDefault();
 }
 
 // Convert schedule array to blocks format
@@ -91,154 +182,22 @@ function convertScheduleToBlocks(schedule) {
     return blocks;
 }
 
-// Convert pilot data to vis-timeline format
-function convertToTimelineData() {
-    // Create groups (one per pilot)
-    const groupsData = pilots.map(pilot => ({
-        id: pilot.id,
-        content: pilot.id
-    }));
-    
-    // Create items (schedule blocks)
-    const itemsData = pilots.flatMap(pilot => {
-        if (!pilot.blocks || pilot.blocks.length === 0) {
-            return [];
-        }
-        
-        return pilot.blocks.map((block, index) => {
-            // Convert day index to actual date
-            const startDate = new Date(YEAR, 0, 1);
-            startDate.setDate(startDate.getDate() + block.start);
-            
-            const endDate = new Date(startDate);
-            endDate.setDate(endDate.getDate() + block.length);
-            
-            return {
-                id: `${pilot.id}-${index}`,
-                group: pilot.id,
-                start: startDate,
-                end: endDate,
-                className: block.role,
-                content: block.role,
-                title: `${pilot.id}: ${block.role} (${block.length} days)`,
-                pilotId: pilot.id,
-                blockIndex: index,
-                role: block.role
-            };
-        });
-    });
-    
-    console.log(`Converted to ${groupsData.length} groups and ${itemsData.length} items`);
-    
-    groups = new vis.DataSet(groupsData);
-    items = new vis.DataSet(itemsData);
-    
-    return { groups, items };
-}
-
-// Setup the vis-timeline
-function setupTimeline() {
-    console.log('Setting up vis-timeline...');
-    
-    const { groups, items } = convertToTimelineData();
-    
-    const options = {
-        stack: false,
-        editable: {
-            updateTime: true,
-            updateGroup: false,
-            remove: true,
-            add: false
-        },
-        min: new Date(YEAR, 0, 1),
-        max: new Date(YEAR, 11, 31),
-        zoomKey: 'ctrlKey',
-        margin: {
-            item: 10,
-            axis: 5
-        },
-        orientation: 'top',
-        showCurrentTime: true,
-        format: {
-            minorLabels: {
-                millisecond:'SSS',
-                second:     's',
-                minute:     'HH:mm',
-                hour:       'HH:mm',
-                weekday:    'ddd D',
-                day:        'D',
-                week:       'w',
-                month:      'MMM',
-                year:       'YYYY'
-            },
-            majorLabels: {
-                millisecond:'HH:mm:ss',
-                second:     'D MMMM HH:mm',
-                minute:     'ddd D MMMM',
-                hour:       'ddd D MMMM',
-                weekday:    'MMMM YYYY',
-                day:        'MMMM YYYY',
-                week:       'MMMM YYYY',
-                month:      'YYYY',
-                year:       ''
-            }
-        }
+// Get role CSS class for styling
+function getRoleClass(role) {
+    const roleClasses = {
+        'P': 'role-P',
+        'S': 'role-S', 
+        'H': 'role-H',
+        'V': 'role-V',
+        'X': 'role-X',
+        'R': 'role-R',
+        'T': 'role-T',
+        'I': 'role-I'
     };
-    
-    const container = document.getElementById('timeline');
-    timeline = new vis.Timeline(container, items, groups, options);
-    
-    // Setup event listeners
-    setupTimelineEvents();
-    
-    // Set initial view to current month
-    zoomTo(31);
-    
-    console.log('vis-timeline setup complete');
+    return roleClasses[role] || 'role-default';
 }
 
-// Setup timeline event listeners
-function setupTimelineEvents() {
-    // Handle item hover (show tooltips)
-    timeline.on('itemover', function(properties) {
-        showTooltip(properties);
-    });
-    
-    timeline.on('itemout', function(properties) {
-        hideTooltip();
-    });
-    
-    // Handle item moves (drag)
-    timeline.on('itemmove', function(properties) {
-        console.log('Item moved:', properties);
-        onItemMove(properties);
-    });
-    
-    // Handle item resize
-    timeline.on('itemresize', function(properties) {
-        console.log('Item resized:', properties);
-        onItemResize(properties);
-    });
-    
-    // Handle item selection
-    timeline.on('select', function(properties) {
-        console.log('Item selected:', properties);
-        onItemSelect(properties);
-    });
-    
-    // Handle right-click context menu
-    timeline.on('itemcontextmenu', function(properties) {
-        console.log('Item context menu:', properties);
-        showContextMenu(properties.event.clientX, properties.event.clientY, properties.item);
-        properties.event.preventDefault();
-    });
-    
-    // Handle item removal
-    timeline.on('remove', function(properties) {
-        console.log('Item removed:', properties);
-        // Handle removal if needed
-    });
-}
+
 
 // Handle item move events
 async function onItemMove(properties) {
@@ -907,4 +866,4 @@ function exportTimelineToCSV() {
 }
 
 // Initialize when DOM is loaded
-document.addEventListener('DOMContentLoaded', initializeSchedule);
+document.addEventListener('DOMContentLoaded', init);
