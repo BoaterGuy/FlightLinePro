@@ -149,7 +149,8 @@
             border: 1px solid var(--glass-border);
             box-shadow: 0 8px 32px var(--shadow-dark);
             overflow: hidden;
-            height: 600px;
+            height: 500px;
+            margin-bottom: 2rem;
         }
 
         /* vis-timeline custom styling */
@@ -164,10 +165,14 @@
         }
         
         .vis-labelset .vis-label {
-            background: rgba(255, 255, 255, 0.1) !important;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05)) !important;
             border: 1px solid rgba(255, 255, 255, 0.2) !important;
+            border-radius: 8px !important;
             color: #e2e8f0 !important;
             font-weight: 600;
+            font-size: 13px !important;
+            padding: 8px 12px !important;
+            margin: 2px !important;
         }
         
         .vis-time-axis {
@@ -179,11 +184,22 @@
         }
         
         .vis-item {
-            border-radius: 8px !important;
+            border-radius: 12px !important;
             font-weight: 600 !important;
-            font-size: 12px !important;
-            padding: 4px 8px !important;
-            min-height: 24px !important;
+            font-size: 11px !important;
+            padding: 6px 12px !important;
+            min-height: 28px !important;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
+            transition: all 0.2s ease !important;
+        }
+        
+        .vis-item:hover {
+            transform: translateY(-1px) !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4) !important;
+        }
+        
+        .vis-item.vis-selected {
+            box-shadow: 0 0 0 2px #60a5fa !important;
         }
         
         /* Role-based timeline item colors */
@@ -332,6 +348,57 @@
             box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
         }
 
+        /* Performance Tables Styling */
+        .performance-tables {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .performance-table {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px var(--shadow-dark);
+            padding: 1.5rem;
+        }
+        
+        .performance-table h5 {
+            color: #e2e8f0;
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+        
+        .table-dark {
+            background: transparent !important;
+        }
+        
+        .table-dark th,
+        .table-dark td {
+            border-color: rgba(255, 255, 255, 0.1) !important;
+            color: #e2e8f0 !important;
+            font-size: 13px;
+        }
+        
+        .table-dark th {
+            background: rgba(255, 255, 255, 0.05) !important;
+            font-weight: 600;
+        }
+        
+        .badge {
+            font-size: 11px;
+            padding: 4px 8px;
+            border-radius: 8px;
+        }
+        
+        .badge-success { background: #059669; }
+        .badge-warning { background: #d97706; }
+        .badge-danger { background: #dc2626; }
+        .badge-info { background: #0891b2; }
+        .badge-secondary { background: #6b7280; }
+
         /* Responsive design */
         @media (max-width: 768px) {
             .main-container {
@@ -354,6 +421,10 @@
             
             .header h1 {
                 font-size: 2rem;
+            }
+            
+            .performance-tables {
+                grid-template-columns: 1fr;
             }
         }
     </style>

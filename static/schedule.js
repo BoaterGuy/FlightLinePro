@@ -645,17 +645,35 @@ function refreshPerformanceTables() {
 }
 
 function renderPerformanceTables() {
-    calculatePilotStats();
-    calculatePTOStats();
+    console.log('Rendering performance tables...');
     populateCrewPerformanceTable();
     populatePTOBalanceTable();
+    console.log('Performance tables rendered successfully');
+}
+
+// Get status class for badge styling
+function getStatusClass(status) {
+    const statusMap = {
+        'Available': 'success',
+        'PIC': 'info',
+        'SIC': 'info', 
+        'Cabin Server': 'warning',
+        'Vacation': 'secondary',
+        'Off Duty': 'secondary',
+        'Recurrent': 'danger',
+        'Training': 'warning'
+    };
+    return statusMap[status] || 'secondary';
 }
 
 function populateCrewPerformanceTable() {
     const stats = calculatePilotStats();
     const tableBody = document.querySelector('#crewPerformanceTable tbody');
     
-    if (!tableBody) return;
+    if (!tableBody) {
+        console.warn('Crew performance table body not found');
+        return;
+    }
     
     tableBody.innerHTML = '';
     
@@ -671,13 +689,18 @@ function populateCrewPerformanceTable() {
         `;
         tableBody.appendChild(row);
     });
+    
+    console.log('Populated crew performance table with', stats.length, 'pilots');
 }
 
 function populatePTOBalanceTable() {
     const stats = calculatePTOStats();
     const tableBody = document.querySelector('#ptoBalanceTable tbody');
     
-    if (!tableBody) return;
+    if (!tableBody) {
+        console.warn('PTO balance table body not found');
+        return;
+    }
     
     tableBody.innerHTML = '';
     
@@ -691,7 +714,7 @@ function populatePTOBalanceTable() {
             <td>${stat.used}</td>
             <td>${stat.available}</td>
             <td>
-                <div class="progress" style="height: 20px;">
+                <div class="progress" style="height: 20px; background: rgba(255,255,255,0.1);">
                     <div class="progress-bar bg-${progressClass}" role="progressbar" 
                          style="width: ${stat.percentage}%" 
                          aria-valuenow="${stat.percentage}" aria-valuemin="0" aria-valuemax="100">
@@ -702,6 +725,8 @@ function populatePTOBalanceTable() {
         `;
         tableBody.appendChild(row);
     });
+    
+    console.log('Populated PTO balance table with', stats.length, 'pilots');
 }
 
 function updateCrewPerformanceTable() {
