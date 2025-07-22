@@ -727,6 +727,38 @@ function showTooltip(properties) {
     if (!tooltip) {
         tooltip = document.createElement('div');
         tooltip.id = 'tooltip';
+        tooltip.style.cssText = `
+            position: absolute;
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            z-index: 10000;
+            pointer-events: none;
+            max-width: 200px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        `;
+        document.body.appendChild(tooltip);
+    }
+    
+    tooltip.innerHTML = `
+        <strong>${pilot.name}</strong><br>
+        ${getRoleDisplayName(item.role)}<br>
+        ${startDate.toLocaleDateString()} - ${endDate.toLocaleDateString()}<br>
+        Duration: ${duration} day${duration !== 1 ? 's' : ''}
+    `;
+    
+    // Position tooltip near mouse
+    const rect = properties.event.target.getBoundingClientRect();
+    tooltip.style.left = (properties.event.clientX + 10) + 'px';
+    tooltip.style.top = (properties.event.clientY - 40) + 'px';
+    tooltip.style.display = 'block';
+    
+    let tooltip = document.getElementById('tooltip');
+    if (!tooltip) {
+        tooltip = document.createElement('div');
+        tooltip.id = 'tooltip';
         tooltip.className = 'timeline-tooltip';
         tooltip.style.cssText = `
             position: absolute;
@@ -836,6 +868,7 @@ function createContextMenu() {
         `).join('')}
         <div style="border-top: 1px solid #eee; margin: 4px 0;"></div>
         <div style="padding: 8px; cursor: pointer;" data-action="copy">Copy Block</div>
+        <div style="padding: 8px; cursor: pointer;" data-action="paste">Paste Block</div>
         <div style="padding: 8px; cursor: pointer;" data-action="delete">Delete Block</div>
     `;
     
@@ -854,6 +887,8 @@ function handleContextMenuClick(event) {
         changeItemRole(contextTargetItem, role);
     } else if (action === 'copy' && contextTargetItem) {
         copyBlock(contextTargetItem);
+    } else if (action === 'paste' && contextTargetItem && copiedBlock) {
+        pasteBlock(contextTargetItem);
     } else if (action === 'delete' && contextTargetItem) {
         deleteBlock(contextTargetItem);
     }
@@ -890,6 +925,36 @@ function copyBlock(itemId) {
     
     console.log('Copied block:', copiedBlock);
     showNotification('Block copied to clipboard');
+}
+
+function pasteBlock(itemId) {
+    if (!copiedBlock) return;
+    
+    const item = items.get(itemId);
+    if (!item) return;
+    
+    // Update the target block with copied properties
+    item.role = copiedBlock.role;
+    item.className = getRoleClass(copiedBlock.role);
+    item.content = getRoleDisplayName(copiedBlock.role);
+    
+    // Update the duration if needed
+    const currentDuration = Math.floor((item.end - item.start) / (1000 * 60 * 60 * 24));
+    if (currentDuration !== copiedBlock.duration) {
+        const newEnd = new Date(item.start.getTime() + (copiedBlock.duration * 24 * 60 * 60 * 1000));
+        item.end = newEnd;
+    }
+    
+    items.update(item);
+    
+    // Update in memory and server
+    const fakeProperties = { id: itemId };
+    updateInMemoryData(fakeProperties);
+    updateScheduleBlock(fakeProperties, 'paste');
+    renderPerformanceTables();
+    
+    console.log('Pasted block:', copiedBlock);
+    showNotification('Block pasted successfully');
 }
 
 function deleteBlock(itemId) {
