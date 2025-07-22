@@ -32,16 +32,63 @@ async function initializeSchedule() {
 async function loadScheduleData() {
     console.log('Loading schedule data from API...');
     
-    const response = await fetch('/api/schedule');
+    const response = await fetch('/api/timeline');
     if (!response.ok) {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
     }
     
     const data = await response.json();
-    pilots = data.pilots || [];
+    pilots = data.map(p => ({
+        id: p.id,
+        name: p.name,
+        role: p.crew_role,
+        schedule: p.schedule,
+        blocks: convertScheduleToBlocks(p.schedule)
+    }));
     
     console.log(`Loaded ${pilots.length} pilots with schedule data`);
     return pilots;
+}
+
+// Convert schedule array to blocks format
+function convertScheduleToBlocks(schedule) {
+    const blocks = [];
+    let currentBlock = null;
+    
+    for (let day = 0; day < schedule.length; day++) {
+        const duty = schedule[day];
+        
+        if (!duty || duty === '') {
+            // End current block if it exists
+            if (currentBlock) {
+                blocks.push(currentBlock);
+                currentBlock = null;
+            }
+        } else {
+            // Start new block or continue existing one
+            if (currentBlock && currentBlock.role === duty) {
+                // Continue current block
+                currentBlock.length++;
+            } else {
+                // End previous block and start new one
+                if (currentBlock) {
+                    blocks.push(currentBlock);
+                }
+                currentBlock = {
+                    start: day,
+                    length: 1,
+                    role: duty
+                };
+            }
+        }
+    }
+    
+    // Don't forget the last block
+    if (currentBlock) {
+        blocks.push(currentBlock);
+    }
+    
+    return blocks;
 }
 
 // Convert pilot data to vis-timeline format

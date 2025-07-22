@@ -118,6 +118,19 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
+### July 22, 2025 - Complete vis-timeline Integration with Full Business Logic Restoration
+- **Major Architecture Transition**: Replaced custom table-based schedule system with professional vis-timeline library
+- **New API Endpoint**: Added `/api/timeline` endpoint providing schedule data in array format for vis-timeline consumption
+- **Business Logic Integration**: Restored all original functions: calculatePilotStats(), calculatePTOStats(), getCrewCountForDay(), detectOverlapDays()
+- **Performance Tables Restoration**: Re-integrated Crew Performance Overview and PTO Balance Tracking tables with real-time updates
+- **Complete Event System**: Implemented vis-timeline event handlers for itemmove, itemresize, select, itemcontextmenu, itemover/itemout
+- **Context Menus & Tooltips**: Restored right-click context menus for role changes and hover tooltips with pilot details
+- **CSV Export**: Re-implemented CSV export functionality compatible with vis-timeline data structure
+- **Data Synchronization**: Established in-memory data updates with database persistence for all drag/resize operations
+- **Professional UI**: Maintained glassmorphism dark theme with Bootstrap integration and aviation color scheme
+- **Eliminated Technical Debt**: Removed thousands of lines of custom drag/resize code by leveraging vis-timeline's proven functionality
+- **Enhanced Maintainability**: System now uses industry-standard timeline library with robust drag/resize capabilities
+
 ### July 19, 2025 - Dynamic Bar Scaling & Enhanced View Compression
 - **Adaptive Bar Heights**: Schedule bars now scale dynamically - 28px (1-month), 20px (2-month), 16px (quarter view)
 - **View-Responsive Sizing**: Font sizes and border radius adjust automatically for optimal readability at each compression level

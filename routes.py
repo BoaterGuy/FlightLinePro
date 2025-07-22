@@ -396,6 +396,47 @@ def update_timeline_block():
         return jsonify({'error': 'Failed to update block'}), 500
 
 
+@app.route('/api/timeline', methods=['GET'])
+def get_timeline_data():
+    """Get timeline data for vis-timeline with schedule arrays"""
+    try:
+        # Get all users with their schedule data
+        users = User.query.all()
+        timeline_data = []
+        
+        for user in users:
+            # Get schedule blocks for this user
+            blocks = ScheduleBlock.query.filter_by(user_id=user.id).order_by(ScheduleBlock.start_date).all()
+            
+            # Create 365-day schedule array
+            schedule = [''] * 365
+            today = date.today()
+            
+            for block in blocks:
+                # Calculate day offset from today
+                start_offset = (block.start_date - today).days
+                end_offset = (block.end_date - today).days
+                
+                # Fill schedule array for this block
+                for day in range(max(0, start_offset), min(365, end_offset + 1)):
+                    if 0 <= day < 365:
+                        schedule[day] = block.duty_type
+            
+            timeline_data.append({
+                'id': user.employee_id or user.username,
+                'name': f"{user.first_name} {user.last_name}".strip(),
+                'crew_role': user.role,
+                'schedule': schedule
+            })
+        
+        logging.info(f"Retrieved timeline data for {len(timeline_data)} users")
+        return jsonify(timeline_data)
+        
+    except Exception as e:
+        logging.error(f"Error retrieving timeline data: {e}")
+        return jsonify({'error': 'Failed to retrieve timeline data'}), 500
+
+
 # Static file serving routes (for development)
 @app.route('/script.js')
 def serve_script():
