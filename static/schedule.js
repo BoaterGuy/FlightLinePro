@@ -71,7 +71,7 @@ async function init() {
         // Initialize or update timeline
         initializeTimeline();
         setupControls();
-        refreshPerformanceTables();
+        renderPerformanceTables();
         
         console.log('Schedule system initialized successfully');
     } catch (error) {
@@ -197,20 +197,35 @@ function getRoleClass(role) {
     return roleClasses[role] || 'role-default';
 }
 
+// Get role display name for UI
+function getRoleDisplayName(role) {
+    const roleNames = {
+        'P': 'PIC',
+        'S': 'SIC',
+        'H': 'Cabin Server',
+        'V': 'Vacation',
+        'X': 'Off Duty',
+        'R': 'Recurrent',
+        'T': 'Training',
+        'I': 'Incentive'
+    };
+    return roleNames[role] || role;
+}
+
 
 
 // Handle item move events
 async function onItemMove(properties) {
     await updateScheduleBlock(properties, 'move');
     updateInMemoryData(properties);
-    refreshPerformanceTables();
+    renderPerformanceTables();
 }
 
 // Handle item resize events  
 async function onItemResize(properties) {
     await updateScheduleBlock(properties, 'resize');
     updateInMemoryData(properties);
-    refreshPerformanceTables();
+    renderPerformanceTables();
 }
 
 // Handle item selection
@@ -549,6 +564,66 @@ function refreshPerformanceTables() {
     highlightOverlapDays();
 }
 
+function renderPerformanceTables() {
+    calculatePilotStats();
+    calculatePTOStats();
+    populateCrewPerformanceTable();
+    populatePTOBalanceTable();
+}
+
+function populateCrewPerformanceTable() {
+    const stats = calculatePilotStats();
+    const tableBody = document.querySelector('#crewPerformanceTable tbody');
+    
+    if (!tableBody) return;
+    
+    tableBody.innerHTML = '';
+    
+    stats.forEach(stat => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${stat.name}</td>
+            <td>${stat.role}</td>
+            <td>${stat.active}</td>
+            <td>${stat.off}</td>
+            <td>${stat.vacation}</td>
+            <td><span class="badge badge-${getStatusClass(stat.status)}">${stat.status}</span></td>
+        `;
+        tableBody.appendChild(row);
+    });
+}
+
+function populatePTOBalanceTable() {
+    const stats = calculatePTOStats();
+    const tableBody = document.querySelector('#ptoBalanceTable tbody');
+    
+    if (!tableBody) return;
+    
+    tableBody.innerHTML = '';
+    
+    stats.forEach(stat => {
+        const row = document.createElement('tr');
+        const progressClass = stat.percentage > 80 ? 'danger' : stat.percentage > 60 ? 'warning' : 'success';
+        
+        row.innerHTML = `
+            <td>${stat.name}</td>
+            <td>${stat.allocated}</td>
+            <td>${stat.used}</td>
+            <td>${stat.available}</td>
+            <td>
+                <div class="progress" style="height: 20px;">
+                    <div class="progress-bar bg-${progressClass}" role="progressbar" 
+                         style="width: ${stat.percentage}%" 
+                         aria-valuenow="${stat.percentage}" aria-valuemin="0" aria-valuemax="100">
+                        ${stat.percentage}%
+                    </div>
+                </div>
+            </td>
+        `;
+        tableBody.appendChild(row);
+    });
+}
+
 function updateCrewPerformanceTable() {
     const stats = calculatePilotStats();
     const tableBody = document.querySelector('#crewPerformanceTable tbody');
@@ -799,7 +874,7 @@ function changeItemRole(itemId, newRole) {
     const fakeProperties = { id: itemId };
     updateInMemoryData(fakeProperties);
     updateScheduleBlock(fakeProperties, 'role-change');
-    refreshPerformanceTables();
+    renderPerformanceTables();
 }
 
 function copyBlock(itemId) {
@@ -820,7 +895,7 @@ function deleteBlock(itemId) {
     if (confirm('Are you sure you want to delete this block?')) {
         items.remove(itemId);
         console.log('Block deleted:', itemId);
-        refreshPerformanceTables();
+        renderPerformanceTables();
     }
 }
 
