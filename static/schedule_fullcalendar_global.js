@@ -154,8 +154,14 @@ async function initializeFullCalendar() {
                 return `${dayOfWeek} ${dayOfMonth}`;
             },
             
-            // Events (schedule assignments)
-            events: events,
+            // Events (schedule assignments + background month indicators)
+            events: function(info, successCallback, failureCallback) {
+                // Combine regular events with background month events
+                const regularEvents = events;
+                const backgroundEvents = generateMonthBackgroundEvents(info.start, info.end);
+                const allEvents = [...regularEvents, ...backgroundEvents];
+                successCallback(allEvents);
+            },
             
             // Interaction settings
             editable: true,
@@ -772,101 +778,11 @@ function adjustSlotWidth(viewType) {
     console.log(`Adjusted slot width to ${slotMinWidth}px for ${viewType} view`);
 }
 
-// Add month grouping visual indicators with alternating backgrounds
+// Add month grouping visual indicators (now handled by background events)
 function addMonthGrouping(viewType) {
-    if (!calendar) return;
-    
-    // Apply to all timeline views for better month visualization
-    if (!viewType.includes('Timeline')) {
-        return;
-    }
-    
-    console.log('Adding month grouping for view:', viewType);
-    
-    // Remove existing month indicators
-    const existingIndicators = document.querySelectorAll('.month-group-indicator, .month-header-label');
-    existingIndicators.forEach(el => el.remove());
-    
-    // Wait for DOM to be ready
-    setTimeout(() => {
-        // Get all timeline slot cells (not just headers)
-        const timelineSlots = document.querySelectorAll('.fc-timeline-slot[data-date]');
-        if (!timelineSlots.length) return;
-        
-        let currentMonth = null;
-        let monthGroups = [];
-        let monthStartIndex = 0;
-        
-        // Define alternating colors - dark and light
-        const alternatingColors = [
-            'rgba(30, 41, 59, 0.4)',     // Dark slate
-            'rgba(71, 85, 105, 0.25)',   // Lighter slate
-            'rgba(30, 41, 59, 0.4)',     // Dark slate
-            'rgba(71, 85, 105, 0.25)',   // Lighter slate
-            'rgba(30, 41, 59, 0.4)',     // Dark slate
-            'rgba(71, 85, 105, 0.25)',   // Lighter slate
-            'rgba(30, 41, 59, 0.4)',     // Dark slate
-            'rgba(71, 85, 105, 0.25)',   // Lighter slate
-            'rgba(30, 41, 59, 0.4)',     // Dark slate
-            'rgba(71, 85, 105, 0.25)',   // Lighter slate
-            'rgba(30, 41, 59, 0.4)',     // Dark slate
-            'rgba(71, 85, 105, 0.25)'    // Lighter slate
-        ];
-        
-        // First pass: identify month groups
-        timelineSlots.forEach((slot, index) => {
-            const dateStr = slot.getAttribute('data-date');
-            if (!dateStr) return;
-            
-            const date = new Date(dateStr);
-            const month = date.getMonth();
-            const year = date.getFullYear();
-            
-            if (currentMonth !== month || currentMonth === null) {
-                // New month started
-                if (currentMonth !== null) {
-                    monthGroups.push({
-                        month: currentMonth,
-                        year: year,
-                        startIndex: monthStartIndex,
-                        endIndex: index - 1,
-                        slots: Array.from(timelineSlots).slice(monthStartIndex, index)
-                    });
-                }
-                currentMonth = month;
-                monthStartIndex = index;
-            }
-        });
-        
-        // Handle the last month
-        if (currentMonth !== null && monthStartIndex < timelineSlots.length) {
-            const lastDate = new Date(timelineSlots[timelineSlots.length - 1].getAttribute('data-date'));
-            monthGroups.push({
-                month: currentMonth,
-                year: lastDate.getFullYear(),
-                startIndex: monthStartIndex,
-                endIndex: timelineSlots.length - 1,
-                slots: Array.from(timelineSlots).slice(monthStartIndex)
-            });
-        }
-        
-        // Second pass: apply alternating backgrounds
-        monthGroups.forEach((group, groupIndex) => {
-            const color = alternatingColors[groupIndex % alternatingColors.length];
-            
-            // Apply background color to all slots in this month (entire column)
-            group.slots.forEach(slot => {
-                // Apply to the entire column including all rows
-                const colIndex = Array.from(timelineSlots).indexOf(slot);
-                const allColumSlots = document.querySelectorAll(`[data-date="${slot.getAttribute('data-date')}"]`);
-                allColumSlots.forEach(columnSlot => {
-                    columnSlot.style.backgroundColor = color;
-                });
-            });
-        });
-        
-        console.log('Month grouping applied successfully with', monthGroups.length, 'months');
-    }, 100);
+    // Month backgrounds are now handled by background events
+    // This function is kept for compatibility but no longer needed
+    console.log('Month grouping handled by background events for view:', viewType);
 }
 
 // Override FullCalendar's slot label format to show only day numbers
@@ -955,6 +871,17 @@ function customizeSlotLabels() {
             font-weight: 600;
             letter-spacing: 0.5px;
         }
+        
+        /* Month background events styling */
+        .month-background {
+            opacity: 0.3 !important;
+            z-index: -1 !important;
+        }
+        
+        /* Ensure schedule events appear above month backgrounds */
+        .fc-timeline-event {
+            z-index: 5 !important;
+        }
     `;
     document.head.appendChild(style);
     
@@ -973,6 +900,37 @@ function customizeSlotLabels() {
         childList: true,
         subtree: true
     });
+}
+
+// Generate background events for alternating month colors
+function generateMonthBackgroundEvents(startDate, endDate) {
+    const backgroundEvents = [];
+    const currentDate = new Date(startDate);
+    currentDate.setDate(1); // Start from first day of month
+    
+    // Alternating background colors - darker and lighter
+    const monthColors = ['#1e1e2f', '#262638']; // Dark slate alternating
+    
+    let colorIndex = 0;
+    
+    while (currentDate < endDate) {
+        const monthStart = new Date(currentDate);
+        const monthEnd = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1);
+        
+        backgroundEvents.push({
+            start: monthStart.toISOString().split('T')[0],
+            end: monthEnd.toISOString().split('T')[0],
+            display: 'background',
+            backgroundColor: monthColors[colorIndex % monthColors.length],
+            classNames: ['month-background'],
+            allDay: true
+        });
+        
+        colorIndex++;
+        currentDate.setMonth(currentDate.getMonth() + 1);
+    }
+    
+    return backgroundEvents;
 }
 
 // Function to update slot labels to show only day numbers
