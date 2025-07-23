@@ -7,15 +7,20 @@ let pilotsData = [];
 let copiedEvent = null;
 let currentViewMode = 'timeline'; // 'timeline' or 'calendar'
 
-// Zoom system variables
-let currentZoomLevel = 2; // Default to 'month' view
+// Zoom system variables with granular 7-day increments
+let currentZoomLevel = 4; // Default to '4 weeks' view
 const zoomLevels = [
-    { name: 'year', view: 'resourceTimelineYear', slotDuration: { months: 1 }, slotMinWidth: 8, label: 'Year' },
-    { name: 'quarter', view: 'resourceTimelineQuarter', slotDuration: { weeks: 1 }, slotMinWidth: 18, label: 'Quarter' },
-    { name: 'month', view: 'resourceTimelineMonth', slotDuration: { days: 1 }, slotMinWidth: 50, label: 'Month' },
-    { name: 'week', view: 'resourceTimelineWeek', slotDuration: { days: 1 }, slotMinWidth: 100, label: 'Week' },
-    { name: 'day', view: 'resourceTimelineDay', slotDuration: { hours: 2 }, slotMinWidth: 60, label: 'Day' },
-    { name: 'hour', view: 'resourceTimelineDay', slotDuration: { hours: 1 }, slotMinWidth: 120, label: 'Hour' }
+    { name: '6months', view: 'resourceTimelineCustom', duration: { months: 6 }, slotDuration: { weeks: 1 }, slotMinWidth: 15, label: '6 Months' },
+    { name: '3months', view: 'resourceTimelineCustom', duration: { months: 3 }, slotDuration: { weeks: 1 }, slotMinWidth: 20, label: '3 Months' },
+    { name: '2months', view: 'resourceTimelineCustom', duration: { months: 2 }, slotDuration: { days: 1 }, slotMinWidth: 25, label: '8 Weeks' },
+    { name: '6weeks', view: 'resourceTimelineCustom', duration: { days: 42 }, slotDuration: { days: 1 }, slotMinWidth: 35, label: '6 Weeks' },
+    { name: '4weeks', view: 'resourceTimelineCustom', duration: { days: 28 }, slotDuration: { days: 1 }, slotMinWidth: 45, label: '4 Weeks' },
+    { name: '3weeks', view: 'resourceTimelineCustom', duration: { days: 21 }, slotDuration: { days: 1 }, slotMinWidth: 55, label: '3 Weeks' },
+    { name: '2weeks', view: 'resourceTimelineCustom', duration: { days: 14 }, slotDuration: { days: 1 }, slotMinWidth: 65, label: '2 Weeks' },
+    { name: '1week', view: 'resourceTimelineCustom', duration: { days: 7 }, slotDuration: { days: 1 }, slotMinWidth: 80, label: '1 Week' },
+    { name: '4days', view: 'resourceTimelineCustom', duration: { days: 4 }, slotDuration: { hours: 6 }, slotMinWidth: 100, label: '4 Days' },
+    { name: '2days', view: 'resourceTimelineCustom', duration: { days: 2 }, slotDuration: { hours: 3 }, slotMinWidth: 120, label: '2 Days' },
+    { name: '1day', view: 'resourceTimelineDay', duration: { days: 1 }, slotDuration: { hours: 2 }, slotMinWidth: 150, label: '1 Day' }
 ];
 
 // Aviation role colors and names
@@ -1359,74 +1364,77 @@ function updateViewConfigForZoom(zoomConfig) {
     // Dynamically update view configurations based on zoom level
     const viewConfigs = {};
     
-    switch (zoomConfig.name) {
-        case 'year':
-            viewConfigs.resourceTimelineYear = {
-                duration: { months: 12 },
-                slotDuration: zoomConfig.slotDuration,
-                slotMinWidth: zoomConfig.slotMinWidth,
-                slotLabelFormat: [
-                    { month: 'short', year: 'numeric' },
-                    { month: 'narrow' }
-                ]
-            };
-            break;
-            
-        case 'quarter':
-            viewConfigs.resourceTimelineQuarter = {
-                duration: { months: 3 },
-                slotDuration: zoomConfig.slotDuration,
-                slotMinWidth: zoomConfig.slotMinWidth,
-                slotLabelFormat: [
-                    { month: 'short', year: 'numeric' },
-                    { weekday: 'narrow' }
-                ]
-            };
-            break;
-            
-        case 'month':
-            viewConfigs.resourceTimelineMonth = {
-                duration: { months: 1 },
-                slotDuration: zoomConfig.slotDuration,
-                slotMinWidth: zoomConfig.slotMinWidth,
-                slotLabelFormat: [
-                    { month: 'long', year: 'numeric' },
-                    { day: 'numeric' },
-                    { weekday: 'narrow' }
-                ]
-            };
-            break;
-            
-        case 'week':
-            viewConfigs.resourceTimelineWeek = {
-                duration: { weeks: 1 },
-                slotDuration: zoomConfig.slotDuration,
-                slotMinWidth: zoomConfig.slotMinWidth,
-                slotLabelFormat: [
-                    { month: 'long', year: 'numeric' },
-                    { day: 'numeric' },
-                    { weekday: 'narrow' }
-                ]
-            };
-            break;
-            
-        case 'day':
-        case 'hour':
-            viewConfigs.resourceTimelineDay = {
-                duration: { days: 1 },
-                slotDuration: zoomConfig.slotDuration,
-                slotMinWidth: zoomConfig.slotMinWidth,
-                slotLabelFormat: zoomConfig.name === 'hour' 
-                    ? [
-                        { weekday: 'long', day: 'numeric', month: 'short' },
-                        { hour: 'numeric', minute: '2-digit' }
-                      ]
-                    : [
-                        { weekday: 'long', day: 'numeric', month: 'short' },
-                        { hour: 'numeric' }
-                      ]
-            };
-            break;
+    // Determine slot label format based on duration and slot size
+    let slotLabelFormat;
+    
+    if (zoomConfig.slotDuration.months) {
+        // Monthly slots - show month/year
+        slotLabelFormat = [
+            { month: 'short', year: 'numeric' },
+            { month: 'narrow' }
+        ];
+    } else if (zoomConfig.slotDuration.weeks) {
+        // Weekly slots - show week info
+        slotLabelFormat = [
+            { month: 'short', year: 'numeric' },
+            { day: 'numeric', weekday: 'narrow' }
+        ];
+    } else if (zoomConfig.slotDuration.days === 1) {
+        // Daily slots - show full three-row header
+        slotLabelFormat = [
+            { month: 'long', year: 'numeric' },
+            { day: 'numeric' },
+            { weekday: 'narrow' }
+        ];
+    } else if (zoomConfig.slotDuration.hours && zoomConfig.slotDuration.hours >= 3) {
+        // Multi-hour slots - show day and time range
+        slotLabelFormat = [
+            { weekday: 'long', day: 'numeric', month: 'short' },
+            { hour: 'numeric' }
+        ];
+    } else {
+        // Hourly or sub-hourly slots - show detailed time
+        slotLabelFormat = [
+            { weekday: 'long', day: 'numeric', month: 'short' },
+            { hour: 'numeric', minute: '2-digit' }
+        ];
+    }
+    
+    // Create custom view configuration
+    if (zoomConfig.view === 'resourceTimelineCustom') {
+        viewConfigs.resourceTimelineCustom = {
+            type: 'resourceTimeline',
+            duration: zoomConfig.duration,
+            slotDuration: zoomConfig.slotDuration,
+            slotMinWidth: zoomConfig.slotMinWidth,
+            slotLabelFormat: slotLabelFormat,
+            slotLabelClassNames: function(arg) {
+                const classes = [];
+                const day = arg.date.getDay();
+                const date = arg.date.getDate();
+                
+                // Weekend detection
+                if (day === 0 || day === 6) {
+                    classes.push('fc-weekend');
+                }
+                
+                // Month start detection
+                if (date === 1) {
+                    classes.push('month-start');
+                }
+                
+                return classes;
+            },
+            dayHeaders: true
+        };
+    } else {
+        // Use existing day view
+        viewConfigs.resourceTimelineDay = {
+            duration: zoomConfig.duration,
+            slotDuration: zoomConfig.slotDuration,
+            slotMinWidth: zoomConfig.slotMinWidth,
+            slotLabelFormat: slotLabelFormat
+        };
     }
     
     // Apply view configurations

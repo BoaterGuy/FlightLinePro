@@ -118,17 +118,17 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
-### July 23, 2025 - Infinite Zoom System Implementation (Gantt-like Timeline Control)
-- **Complete Zoom Infrastructure**: Six-level zoom system from year→quarter→month→week→day→hour granularity
+### July 23, 2025 - Granular Zoom System Implementation (7-Day Incremental Control)
+- **11-Level Granular Zoom**: Smooth transitions from 6 months → 3 months → 8 weeks → 6 weeks → 4 weeks → 3 weeks → 2 weeks → 1 week → 4 days → 2 days → 1 day
+- **7-Day Step Increments**: Each zoom level provides approximately 7-day granularity changes for precise timeline control
+- **Custom Duration Views**: Dynamic resourceTimelineCustom view configurations for non-standard durations (21 days, 28 days, 42 days)
+- **Adaptive Slot Formatting**: Smart slot label format adaptation based on time scale (monthly/weekly/daily/hourly display modes)
 - **Mouse Wheel + Ctrl Zoom**: Native scroll-to-zoom functionality with Ctrl/Cmd modifier keys for precise control
-- **Touch/Pinch Zoom Support**: Two-finger pinch gestures for mobile and trackpad zoom operations with distance thresholds
-- **Custom Zoom Buttons**: Stylized +/- buttons in FullCalendar toolbar with hover effects and visual feedback
-- **Dynamic View Switching**: Automatic view transitions between resourceTimelineYear/Quarter/Month/Week/Day based on zoom level
-- **Adaptive Slot Configuration**: Dynamic slotDuration and slotMinWidth adjustments for optimal viewing at each zoom level
-- **Keyboard Shortcuts**: Ctrl+Plus and Ctrl+Minus keyboard shortcuts for accessibility and power user workflow
-- **Performance Optimized**: Zoom levels respect slotMinWidth constraints to maintain smooth performance
-- **Visual Feedback**: Toast notifications showing current zoom level and smooth transition animations
-- **Header Format Adaptation**: Three-row headers adapt formatting based on zoom level (year shows months, day shows hours)
+- **Touch/Pinch Zoom Support**: Two-finger pinch gestures for mobile and trackpad zoom operations
+- **Manual Zoom Buttons**: Stylized +/- buttons in FullCalendar toolbar with hover effects and visual feedback
+- **Performance Optimized**: Minimum width constraints scale appropriately for each zoom level
+- **Weekend/Month Detection**: Consistent weekend and month boundary detection across all custom zoom levels
+- **Smooth Transitions**: Toast notifications and seamless view switching between granular levels
 
 ### July 23, 2025 - FullCalendar Premium Native Date Formatting Implementation
 - **Native slotLabelFormat Implementation**: Proper two-row timeline headers using FullCalendar's built-in formatting
