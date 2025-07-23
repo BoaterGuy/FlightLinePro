@@ -75,21 +75,31 @@ async function initializeFullCalendar() {
                     duration: { weeks: 1 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'long' },                 
-                        { weekday: 'narrow', day: 'numeric' } // "M 1", "T 2", etc.
-                    ]
+                        { month: 'long' },                        // Top row: "July"  
+                        { weekday: 'narrow', day: 'numeric' }     // Bottom row: "M 1", "T 2", etc.
+                    ],
+                    slotLabelClassNames: function(arg) {
+                        const dayOfWeek = arg.date.getDay();
+                        return (dayOfWeek === 0 || dayOfWeek === 6) ? 'fc-weekend' : '';
+                    }
                 },
                 resourceTimelineMonth: {
                     type: 'resourceTimeline',
                     duration: { months: 1 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'long' },                 
-                        { weekday: 'narrow', day: 'numeric' } // "M 1", "T 2", etc.
+                        { month: 'long' },                        // Top row: "July"
+                        { weekday: 'narrow', day: 'numeric' }     // Bottom row: "M 1", "T 2", etc.
                     ],
                     slotLabelClassNames: function(arg) {
                         const day = arg.date.getDate();
-                        return day === 1 ? 'month-start' : '';
+                        const dayOfWeek = arg.date.getDay();
+                        let classes = [];
+                        
+                        if (day === 1) classes.push('month-start');
+                        if (dayOfWeek === 0 || dayOfWeek === 6) classes.push('fc-weekend');
+                        
+                        return classes.join(' ');
                     },
                     dayHeaders: true,
                     slotMinWidth: 50
