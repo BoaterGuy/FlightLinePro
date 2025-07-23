@@ -75,31 +75,26 @@ async function initializeFullCalendar() {
                     duration: { weeks: 1 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'long' },                        // Top row: "July"  
-                        { weekday: 'narrow', day: 'numeric' }     // Bottom row: "M 1", "T 2", etc.
+                        { month: 'long' }, // Top header row
+                        { weekday: 'narrow', day: 'numeric' } // Second row: M 1, T 2, etc.
                     ],
                     slotLabelClassNames: function(arg) {
-                        const dayOfWeek = arg.date.getDay();
-                        return (dayOfWeek === 0 || dayOfWeek === 6) ? 'fc-weekend' : '';
-                    }
+                        const day = arg.date.getDay();
+                        return (day === 0 || day === 6) ? ['fc-weekend'] : [];
+                    },
+                    dayHeaders: true
                 },
                 resourceTimelineMonth: {
                     type: 'resourceTimeline',
                     duration: { months: 1 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'long' },                        // Top row: "July"
-                        { weekday: 'narrow', day: 'numeric' }     // Bottom row: "M 1", "T 2", etc.
+                        { month: 'long' }, // Top header row
+                        { weekday: 'narrow', day: 'numeric' } // Second row: M 1, T 2, etc.
                     ],
                     slotLabelClassNames: function(arg) {
-                        const day = arg.date.getDate();
-                        const dayOfWeek = arg.date.getDay();
-                        let classes = [];
-                        
-                        if (day === 1) classes.push('month-start');
-                        if (dayOfWeek === 0 || dayOfWeek === 6) classes.push('fc-weekend');
-                        
-                        return classes.join(' ');
+                        const day = arg.date.getDay();
+                        return (day === 0 || day === 6) ? ['fc-weekend'] : [];
                     },
                     dayHeaders: true,
                     slotMinWidth: 50
@@ -109,12 +104,12 @@ async function initializeFullCalendar() {
                     duration: { months: 2 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'short' },                 
-                        { weekday: 'narrow', day: 'numeric' } // "M 1", "T 2", etc.
+                        { month: 'short' }, // Top header row
+                        { weekday: 'narrow', day: 'numeric' } // Second row: M 1, T 2, etc.
                     ],
                     slotLabelClassNames: function(arg) {
-                        const day = arg.date.getDate();
-                        return day === 1 ? 'month-start' : '';
+                        const day = arg.date.getDay();
+                        return (day === 0 || day === 6) ? ['fc-weekend'] : [];
                     },
                     dayHeaders: true,
                     slotMinWidth: 25
@@ -124,12 +119,12 @@ async function initializeFullCalendar() {
                     duration: { months: 3 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'short' },                 
-                        { weekday: 'narrow', day: 'numeric' } // "M 1", "T 2", etc.
+                        { month: 'short' }, // Top header row
+                        { weekday: 'narrow', day: 'numeric' } // Second row: M 1, T 2, etc.
                     ],
                     slotLabelClassNames: function(arg) {
-                        const day = arg.date.getDate();
-                        return day === 1 ? 'month-start' : '';
+                        const day = arg.date.getDay();
+                        return (day === 0 || day === 6) ? ['fc-weekend'] : [];
                     },
                     dayHeaders: true,
                     slotMinWidth: 18
@@ -139,12 +134,12 @@ async function initializeFullCalendar() {
                     duration: { months: 12 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'short' },                 
-                        { weekday: 'narrow', day: 'numeric' } // "M 1", "T 2", etc.
+                        { month: 'short' }, // Top header row
+                        { weekday: 'narrow', day: 'numeric' } // Second row: M 1, T 2, etc.
                     ],
                     slotLabelClassNames: function(arg) {
-                        const day = arg.date.getDate();
-                        return day === 1 ? 'month-start' : '';
+                        const day = arg.date.getDay();
+                        return (day === 0 || day === 6) ? ['fc-weekend'] : [];
                     },
                     dayHeaders: true,
                     slotMinWidth: 8
@@ -883,6 +878,22 @@ function customizeSlotLabels() {
         /* Ensure schedule events appear above month backgrounds */
         .fc-timeline-event {
             z-index: 5 !important;
+        }
+        
+        /* Style weekend headers */
+        .fc .fc-col-header-cell.fc-weekend {
+            background-color: rgba(255, 255, 255, 0.04);
+        }
+        
+        /* Shade entire timeline lane for weekends */
+        .fc .fc-resource-timeline .fc-timeline-slot.fc-weekend {
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+        
+        /* Bold top header row (month) */
+        .fc .fc-col-header-cell:first-child {
+            font-weight: bold;
+            color: #ccc;
         }
     `;
     document.head.appendChild(style);
