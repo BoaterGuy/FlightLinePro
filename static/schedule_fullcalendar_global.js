@@ -356,6 +356,16 @@ async function initializeFullCalendar() {
             dayMaxEvents: true,
             weekends: true,
             
+            // Enable drag and drop
+            eventStartEditable: true,
+            eventDurationEditable: true,
+            eventResourceEditable: true,
+            
+            // Drag settings
+            dragRevertDuration: 300,
+            dragScroll: true,
+            eventOverlap: true,
+            
             // Resource settings
             resourceAreaHeaderContent: 'Crew Members',
             resourceAreaWidth: '200px',
