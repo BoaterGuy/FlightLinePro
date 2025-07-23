@@ -744,104 +744,102 @@ function addMonthGrouping(viewType) {
     console.log('Adding month grouping for view:', viewType);
     
     // Remove existing month indicators
-    const existingIndicators = document.querySelectorAll('.month-group-indicator');
+    const existingIndicators = document.querySelectorAll('.month-group-indicator, .month-header-label');
     existingIndicators.forEach(el => el.remove());
     
-    // Get the timeline slot area
-    const slotArea = document.querySelector('.fc-timeline-slots');
-    if (!slotArea) return;
-    
-    // Get all day slots
-    const daySlots = document.querySelectorAll('.fc-timeline-slot[data-date]');
-    if (!daySlots.length) return;
+    // Get all column headers (day headers)
+    const dayHeaders = document.querySelectorAll('.fc-col-header-cell');
+    if (!dayHeaders.length) return;
     
     let currentMonth = null;
     let monthStartIndex = 0;
+    let monthGroups = [];
+    
     const monthColors = [
-        'rgba(59, 130, 246, 0.15)',    // Blue
-        'rgba(16, 185, 129, 0.15)',    // Emerald
-        'rgba(245, 158, 11, 0.15)',    // Amber
-        'rgba(139, 92, 246, 0.15)',    // Violet
-        'rgba(236, 72, 153, 0.15)',    // Pink
-        'rgba(34, 197, 94, 0.15)',     // Green
-        'rgba(239, 68, 68, 0.15)',     // Red
-        'rgba(6, 182, 212, 0.15)',     // Cyan
-        'rgba(168, 85, 247, 0.15)',    // Purple
-        'rgba(251, 146, 60, 0.15)',    // Orange
-        'rgba(14, 165, 233, 0.15)',    // Sky
-        'rgba(132, 204, 22, 0.15)'     // Lime
+        'rgba(59, 130, 246, 0.25)',    // Blue
+        'rgba(16, 185, 129, 0.25)',    // Emerald  
+        'rgba(245, 158, 11, 0.25)',    // Amber
+        'rgba(139, 92, 246, 0.25)',    // Violet
+        'rgba(236, 72, 153, 0.25)',    // Pink
+        'rgba(34, 197, 94, 0.25)',     // Green
+        'rgba(239, 68, 68, 0.25)',     // Red
+        'rgba(6, 182, 212, 0.25)',     // Cyan
+        'rgba(168, 85, 247, 0.25)',    // Purple
+        'rgba(251, 146, 60, 0.25)',    // Orange
+        'rgba(14, 165, 233, 0.25)',    // Sky
+        'rgba(132, 204, 22, 0.25)'     // Lime
     ];
     
-    daySlots.forEach((slot, index) => {
-        const dateStr = slot.getAttribute('data-date');
+    // First pass: identify month groups
+    dayHeaders.forEach((header, index) => {
+        const dateStr = header.getAttribute('data-date');
         if (!dateStr) return;
         
         const date = new Date(dateStr);
         const month = date.getMonth();
+        const year = date.getFullYear();
         
-        if (currentMonth !== month) {
+        if (currentMonth !== month || currentMonth === null) {
             // New month started
             if (currentMonth !== null) {
-                // Apply background color to previous month's slots
-                for (let i = monthStartIndex; i < index; i++) {
-                    if (daySlots[i]) {
-                        daySlots[i].style.backgroundColor = monthColors[currentMonth % monthColors.length];
-                        daySlots[i].style.borderRight = '2px solid rgba(255, 255, 255, 0.2)';
-                    }
-                }
-                
-                // Add month separator line
-                const separator = document.createElement('div');
-                separator.className = 'month-group-indicator';
-                separator.style.cssText = `
-                    position: absolute;
-                    left: ${slot.offsetLeft}px;
-                    top: 0;
-                    bottom: 0;
-                    width: 3px;
-                    background: linear-gradient(to bottom, #667eea, #764ba2);
-                    z-index: 10;
-                    border-radius: 1px;
-                    box-shadow: 0 0 10px rgba(102, 126, 234, 0.5);
-                `;
-                slotArea.appendChild(separator);
-                
-                // Add month label
-                const monthLabel = document.createElement('div');
-                monthLabel.className = 'month-group-indicator';
-                const monthName = date.toLocaleDateString('en-US', { month: 'short' });
-                monthLabel.textContent = monthName;
-                monthLabel.style.cssText = `
-                    position: absolute;
-                    left: ${slot.offsetLeft - 20}px;
-                    top: -25px;
-                    color: #e2e8f0;
-                    font-weight: 600;
-                    font-size: 12px;
-                    background: rgba(0, 0, 0, 0.7);
-                    padding: 2px 6px;
-                    border-radius: 4px;
-                    z-index: 15;
-                    border: 1px solid rgba(255, 255, 255, 0.2);
-                `;
-                slotArea.appendChild(monthLabel);
+                monthGroups.push({
+                    month: currentMonth,
+                    year: year,
+                    startIndex: monthStartIndex,
+                    endIndex: index - 1,
+                    headers: Array.from(dayHeaders).slice(monthStartIndex, index)
+                });
             }
-            
             currentMonth = month;
             monthStartIndex = index;
         }
     });
     
     // Handle the last month
-    if (currentMonth !== null && monthStartIndex < daySlots.length) {
-        for (let i = monthStartIndex; i < daySlots.length; i++) {
-            if (daySlots[i]) {
-                daySlots[i].style.backgroundColor = monthColors[currentMonth % monthColors.length];
-            }
-        }
+    if (currentMonth !== null && monthStartIndex < dayHeaders.length) {
+        const lastDate = new Date(dayHeaders[dayHeaders.length - 1].getAttribute('data-date'));
+        monthGroups.push({
+            month: currentMonth,
+            year: lastDate.getFullYear(),
+            startIndex: monthStartIndex,
+            endIndex: dayHeaders.length - 1,
+            headers: Array.from(dayHeaders).slice(monthStartIndex)
+        });
     }
     
-    console.log('Month grouping applied successfully');
+    // Second pass: apply styling and labels
+    monthGroups.forEach((group, groupIndex) => {
+        const color = monthColors[group.month % monthColors.length];
+        
+        // Apply background color to all headers in this month
+        group.headers.forEach(header => {
+            header.style.backgroundColor = color;
+        });
+        
+        // Add centered month label
+        if (group.headers.length > 0) {
+            const firstHeader = group.headers[0];
+            const lastHeader = group.headers[group.headers.length - 1];
+            const startLeft = firstHeader.offsetLeft;
+            const endRight = lastHeader.offsetLeft + lastHeader.offsetWidth;
+            const centerX = startLeft + (endRight - startLeft) / 2;
+            
+            const monthLabel = document.createElement('div');
+            monthLabel.className = 'month-header-label';
+            const monthName = new Date(group.year, group.month).toLocaleDateString('en-US', { month: 'long' });
+            monthLabel.textContent = monthName;
+            monthLabel.style.left = centerX + 'px';
+            
+            // Find the timeline header container
+            const headerContainer = firstHeader.closest('.fc-col-header');
+            if (headerContainer) {
+                headerContainer.style.position = 'relative';
+                headerContainer.appendChild(monthLabel);
+            }
+        }
+    });
+    
+    console.log('Month grouping applied successfully with', monthGroups.length, 'months');
 }
 
 // Override FullCalendar's slot label format to show only day numbers
@@ -867,39 +865,52 @@ function customizeSlotLabels() {
             background-color: rgba(255, 255, 255, 0.1) !important;
         }
         
-        /* Make timeline headers bright and visible */
+        /* Clean month-based header styling */
         .fc-timeline .fc-col-header-cell {
-            font-size: 13px !important;
-            font-weight: 700 !important;
-            color: #ffffff !important;
-            background: rgba(0, 0, 0, 0.3) !important;
+            font-size: 12px !important;
+            font-weight: 600 !important;
+            color: #1f2937 !important;
+            border: 1px solid rgba(255, 255, 255, 0.2) !important;
+            position: relative;
         }
         
-        /* Target the slot labels specifically */
+        /* Timeline slot labels */
         .fc-timeline-slot-label {
-            font-size: 13px !important;
-            font-weight: 700 !important;
+            font-size: 12px !important;
+            font-weight: 600 !important;
             text-align: center;
             position: relative;
         }
         
-        /* Make slot label text bright white */
+        /* Clean day number styling */
         .fc-timeline-slot-cushion {
-            color: #ffffff !important;
-            font-weight: 700 !important;
-            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7) !important;
-            background: rgba(0, 0, 0, 0.2) !important;
-            border-radius: 4px !important;
-            padding: 2px 4px !important;
+            color: #1f2937 !important;
+            font-weight: 600 !important;
+            padding: 4px 2px !important;
         }
         
-        /* Column headers should be bright and visible */
+        /* Column header styling */
         .fc-col-header-cell .fc-col-header-cell-cushion {
-            color: #ffffff !important;
-            font-weight: 700 !important;
-            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7) !important;
-            background: rgba(0, 0, 0, 0.3) !important;
-            border-radius: 4px !important;
+            color: #1f2937 !important;
+            font-weight: 600 !important;
+            padding: 4px 2px !important;
+        }
+        
+        /* Month label styling */
+        .month-header-label {
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: #ffffff;
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 700;
+            z-index: 20;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
         }
     `;
     document.head.appendChild(style);
@@ -933,10 +944,6 @@ function updateSlotLabels() {
             const dayMatch = text.match(/\b(\d{1,2})\b/);
             if (dayMatch) {
                 cushion.textContent = dayMatch[1];
-                // Make sure the text is bright and visible
-                cushion.style.color = '#ffffff';
-                cushion.style.fontWeight = '700';
-                cushion.style.textShadow = '1px 1px 2px rgba(0, 0, 0, 0.7)';
             }
         }
     });
@@ -948,10 +955,6 @@ function updateSlotLabels() {
         const dayMatch = text.match(/\b(\d{1,2})\b/);
         if (dayMatch) {
             header.textContent = dayMatch[1];
-            // Make sure the text is bright and visible
-            header.style.color = '#ffffff';
-            header.style.fontWeight = '700';
-            header.style.textShadow = '1px 1px 2px rgba(0, 0, 0, 0.7)';
         }
     });
 }
