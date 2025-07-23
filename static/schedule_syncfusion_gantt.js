@@ -45,6 +45,29 @@
     
     attemptLicenseRegistration();
     
+    // Throttling utility to prevent performance issues
+    function throttle(func, limit) {
+        let inThrottle;
+        return function() {
+            const args = arguments;
+            const context = this;
+            if (!inThrottle) {
+                func.apply(context, args);
+                inThrottle = true;
+                setTimeout(() => inThrottle = false, limit);
+            }
+        };
+    }
+
+    // Debouncing utility for expensive operations
+    function debounce(func, delay) {
+        let timeoutId;
+        return function(...args) {
+            clearTimeout(timeoutId);
+            timeoutId = setTimeout(() => func.apply(this, args), delay);
+        };
+    }
+
     // Module-scoped variables
 let syncfusionGantt = null;
 let syncfusionPilotsData = [];
@@ -114,34 +137,112 @@ document.addEventListener('DOMContentLoaded', function() {
     initializeApplication();
 });
 
-// Main initialization function
+// Main initialization function with performance optimization
 async function initializeApplication() {
+    console.log('🚀 Starting FLAPS application initialization...');
+    
+    // Add loading indicator
+    const loadingDiv = document.createElement('div');
+    loadingDiv.id = 'loading-indicator';
+    loadingDiv.innerHTML = `
+        <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); 
+                    background: rgba(0,0,0,0.8); color: white; padding: 20px; border-radius: 10px; z-index: 9999;">
+            <div style="text-align: center;">
+                <div class="spinner-border text-primary" role="status" style="margin-bottom: 10px;">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <div>Loading FLAPS Timeline...</div>
+            </div>
+        </div>`;
+    document.body.appendChild(loadingDiv);
+    
     try {
-        // Check if Syncfusion is loaded
-        if (typeof ej === 'undefined') {
-            console.error('Syncfusion library not loaded, falling back to FullCalendar');
-            await loadFullCalendarFallback();
-            return;
-        }
-
-        // Load pilot data
-        await loadPilotsData();
+        // Timeout protection for entire initialization
+        const initPromise = performInitialization();
+        const timeoutPromise = new Promise((_, reject) => 
+            setTimeout(() => reject(new Error('Application initialization timeout after 20 seconds')), 20000)
+        );
         
-        // Initialize Syncfusion Gantt
-        initializeSyncfusionGantt();
+        await Promise.race([initPromise, timeoutPromise]);
         
-        // Initialize performance tables
-        updatePerformanceTables();
-        
-        console.log('FLAPS Syncfusion Gantt application initialized successfully');
+        console.log('✅ FLAPS application initialized successfully');
         
     } catch (error) {
-        console.error('Error initializing application:', error);
-        showNotification('Error loading application', 'error');
+        console.error('❌ Error loading application:', error);
+        showNotification('Loading failed, switching to FullCalendar backup', 'warning');
         
         // Fallback to FullCalendar
-        await loadFullCalendarFallback();
+        try {
+            await loadFullCalendarFallback();
+        } catch (fallbackError) {
+            console.error('❌ Fallback also failed:', fallbackError);
+            showNotification('Both timeline systems failed to load', 'error');
+        }
+    } finally {
+        // Remove loading indicator
+        const loading = document.getElementById('loading-indicator');
+        if (loading) {
+            loading.remove();
+        }
     }
+}
+
+// Separate function for the actual initialization logic
+async function performInitialization() {
+    // Check if Syncfusion is loaded
+    if (typeof ej === 'undefined') {
+        console.warn('⚠️ Syncfusion library not loaded, using FullCalendar');
+        await loadFullCalendarFallback();
+        return;
+    }
+
+    console.log('📊 Loading pilot data...');
+    // Load pilot data with timeout
+    const dataPromise = loadPilotsData();
+    const dataTimeout = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Data loading timeout')), 10000)
+    );
+    
+    await Promise.race([dataPromise, dataTimeout]);
+    console.log('✅ Pilot data loaded successfully');
+    
+    console.log('🎛️ Initializing Syncfusion Gantt...');
+    // Initialize Syncfusion Gantt with protection
+    await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => {
+            reject(new Error('Gantt initialization timeout'));
+        }, 15000);
+        
+        try {
+            // Use setTimeout to prevent blocking
+            setTimeout(() => {
+                try {
+                    initializeSyncfusionGantt();
+                    clearTimeout(timeout);
+                    resolve();
+                } catch (error) {
+                    clearTimeout(timeout);
+                    reject(error);
+                }
+            }, 100);
+            
+        } catch (error) {
+            clearTimeout(timeout);
+            reject(error);
+        }
+    });
+    
+    console.log('✅ Syncfusion Gantt initialized');
+    
+    // Initialize performance tables (non-blocking)
+    setTimeout(() => {
+        try {
+            updatePerformanceTables();
+            console.log('✅ Performance tables updated');
+        } catch (error) {
+            console.warn('⚠️ Performance tables failed to update:', error);
+        }
+    }, 500);
 }
 
 // Load pilots data from API
@@ -322,6 +423,8 @@ function initializeSyncfusionGantt() {
     const timelineConfig = TIMELINE_CONFIGS.month;
     
     try {
+        console.log('📊 Creating Syncfusion Gantt instance...');
+        
         syncfusionGantt = new ej.gantt.Gantt({
             dataSource: syncfusionGanttData,
             height: '600px',
@@ -348,11 +451,11 @@ function initializeSyncfusionGantt() {
             ],
             gridLines: 'Both',
             allowSelection: true,
-            allowResizing: true,
-            allowReordering: true,
+            allowResizing: false, // Disable resizing for performance
+            allowReordering: false, // Disable reordering for performance
             enableContextMenu: true,
-            contextMenuItems: ['AutoFitAll', 'AutoFit', 'TaskInformation', 'DeleteTask', 'Save', 'Cancel', 'SortAscending', 'SortDescending', 'Add', 'TaskDependency', 'Convert'],
-            enableUndoRedo: true,
+            contextMenuItems: ['TaskInformation', 'DeleteTask', 'Add'],
+            enableUndoRedo: false, // Disable undo/redo for performance
             showColumnMenu: false,
             allowFiltering: false,
             allowSorting: false,
@@ -362,7 +465,7 @@ function initializeSyncfusionGantt() {
                 allowEditing: true,
                 allowDeleting: true,
                 allowTaskbarEditing: true,
-                showDeleteConfirmDialog: true,
+                showDeleteConfirmDialog: false, // Disable confirm dialog for performance
                 mode: 'Auto'
             },
             allowTaskbarEditing: true,
@@ -378,25 +481,42 @@ function initializeSyncfusionGantt() {
                 position: '380px'
             },
             treeColumnIndex: 0,
-            // Event handlers
-            taskbarEditing: onTaskbarEditing,
-            taskbarEdited: onTaskbarEdited,
+            // Performance optimizations
+            enableVirtualization: false, // Disable virtualization as it can cause hanging
+            enableTimelineVirtualization: false,
+            enableImmutableMode: false,
+            allowKeyboard: true,
+            // Event handlers - throttled for performance
+            taskbarEditing: throttle(onTaskbarEditing, 100),
+            taskbarEdited: throttle(onTaskbarEdited, 200),
             contextMenuClick: onContextMenuClick,
             contextMenuOpen: onContextMenuOpen,
-            actionComplete: onActionComplete,
+            actionComplete: debounce(onActionComplete, 300),
             // Custom CSS classes
-            rowDataBound: onRowDataBound,
-            queryTaskbarInfo: onQueryTaskbarInfo
+            rowDataBound: throttle(onRowDataBound, 50),
+            queryTaskbarInfo: throttle(onQueryTaskbarInfo, 50)
         });
         
+        // Append to DOM with performance monitoring
+        console.log('📍 Appending Gantt to DOM...');
         syncfusionGantt.appendTo('#syncfusion-gantt');
         
-        // Apply additional text readability enhancements after render
+        console.log('✅ Syncfusion Gantt appended successfully');
+        
+        // Apply additional enhancements with delay to prevent hanging
         setTimeout(() => {
-            enhanceTextReadability();
-            setupKeyboardShortcuts();
-            setupDoubleClickHandlers();
-        }, 500);
+            try {
+                console.log('🎨 Enhancing text readability...');
+                enhanceTextReadability();
+                
+                console.log('⌨️ Setting up keyboard shortcuts...');
+                setupKeyboardShortcuts();
+                
+                console.log('🚀 All enhancements applied successfully');
+            } catch (error) {
+                console.warn('⚠️ Enhancement setup failed:', error);
+            }
+        }, 1000); // Increased delay to prevent immediate performance issues
         
         console.log('Syncfusion Gantt initialized successfully');
         
