@@ -12,8 +12,7 @@
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     
-    <!-- vis-timeline CSS (stable version) -->
-    <link href="https://unpkg.com/vis-timeline@7.7.3/styles/vis-timeline-graph2d.min.css" rel="stylesheet" />
+    <!-- FullCalendar v6+ includes CSS automatically in the bundle -->
     
     <style>
         :root {
@@ -502,15 +501,15 @@
                     <i class="fas fa-calendar-year me-2"></i>Year
                 </button>
                 
-                <!-- Zoom controls for daily granularity -->
+                <!-- FullCalendar View Controls -->
                 <div class="btn-group ms-3" role="group">
-                    <button class="view-btn" onclick="timeline && timeline.zoomIn(0.5)" title="Zoom In">
-                        <i class="fas fa-search-plus"></i>
+                    <button class="view-btn" onclick="setView('day')" title="Day View">
+                        <i class="fas fa-calendar-day"></i>
                     </button>
-                    <button class="view-btn" onclick="timeline && timeline.zoomOut(0.5)" title="Zoom Out">
-                        <i class="fas fa-search-minus"></i>
+                    <button class="view-btn" onclick="setView('week')" title="Week View">
+                        <i class="fas fa-calendar-week"></i>
                     </button>
-                    <button class="view-btn" onclick="setMonthlyView()" title="Fit Month">
+                    <button class="view-btn" onclick="setMonthlyView()" title="Month View">
                         <i class="fas fa-expand-arrows-alt"></i>
                     </button>
                 </div>
@@ -626,10 +625,10 @@
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     
-    <!-- vis-timeline JS (stable version) -->
-    <script src="https://unpkg.com/vis-timeline@7.7.3/standalone/umd/vis-timeline-graph2d.min.js"></script>
+    <!-- FullCalendar Premium Bundle (Global) -->
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar-scheduler@6.1.18/index.global.min.js'></script>
     
-    <!-- Our optimized schedule script -->
-    <script src="/static/schedule_optimized.js"></script>
+    <!-- Our FullCalendar Implementation -->
+    <script src="/static/schedule_fullcalendar_global.js"></script>
 </body>
 </html>

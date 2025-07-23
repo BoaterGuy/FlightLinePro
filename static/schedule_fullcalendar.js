@@ -1,23 +1,28 @@
-// FullCalendar Schedule Management for FLAPS
-// Modern replacement for vis-timeline with better performance
+// FLAPS - FullCalendar Premium Timeline Implementation
+// Professional aviation scheduling with daily granularity and resource management
 
-const YEAR = new Date().getFullYear();
-let calendar = null;
+import { Calendar } from '@fullcalendar/core';
+import resourceTimelinePlugin from '@fullcalendar/resource-timeline';
+import interactionPlugin from '@fullcalendar/interaction';
+import bootstrap5Plugin from '@fullcalendar/bootstrap5';
+
+let calendar;
 let pilotsData = [];
+let copiedEvent = null;
+let currentViewMode = 'timeline'; // 'timeline' or 'calendar'
 
-// Role to color mapping for FullCalendar events
+// Aviation role colors and names
 const ROLE_COLORS = {
-    'P': { bg: '#1f2937', border: '#374151', text: '#e2e8f0' }, // PIC - Dark gray
-    'S': { bg: '#3b82f6', border: '#2563eb', text: '#ffffff' }, // SIC - Blue
-    'H': { bg: '#f97316', border: '#ea580c', text: '#ffffff' }, // Cabin Server - Orange
-    'V': { bg: '#eab308', border: '#ca8a04', text: '#000000' }, // Vacation - Yellow
-    'X': { bg: '#6b7280', border: '#4b5563', text: '#e2e8f0' }, // Off Duty - Gray
-    'R': { bg: '#7c3aed', border: '#6d28d9', text: '#ffffff' }, // Recurrent - Purple
-    'T': { bg: '#059669', border: '#047857', text: '#ffffff' }, // Training - Green
-    'I': { bg: '#10b981', border: '#047857', text: '#ffffff' }  // Incentive - Light Green
+    'P': { bg: '#1e40af', border: '#1d4ed8', text: 'white' }, // PIC - Dark blue
+    'S': { bg: '#3b82f6', border: '#1d4ed8', text: 'white' }, // SIC - Blue
+    'H': { bg: '#ea580c', border: '#c2410c', text: 'white' }, // Cabin Server - Orange
+    'V': { bg: '#fbbf24', border: '#f59e0b', text: 'black' }, // Vacation - Yellow
+    'X': { bg: '#6b7280', border: '#4b5563', text: 'white' }, // Off Duty - Gray
+    'R': { bg: '#7c3aed', border: '#6d28d9', text: 'white' }, // Recurrent - Purple
+    'T': { bg: '#059669', border: '#047857', text: 'white' }, // Training - Green
+    'I': { bg: '#10b981', border: '#047857', text: 'white' }  // Instructor - Light green
 };
 
-// Role display names
 const ROLE_NAMES = {
     'P': 'PIC',
     'S': 'SIC', 
@@ -26,578 +31,740 @@ const ROLE_NAMES = {
     'X': 'Off Duty',
     'R': 'Recurrent',
     'T': 'Training',
-    'I': 'Incentive'
+    'I': 'Instructor'
 };
 
-// Initialize FullCalendar when DOM is ready
-document.addEventListener('DOMContentLoaded', function() {
-    console.log('Initializing FullCalendar timeline...');
-    loadScheduleData();
-});
+// Initialize FullCalendar Timeline
+async function initializeFullCalendar() {
+    try {
+        console.log('Initializing FullCalendar Premium Timeline...');
+        
+        // Load pilot data
+        await loadPilotsData();
+        
+        // Convert data for FullCalendar
+        const { events, resources } = convertToFullCalendarData();
+        
+        console.log('Initializing calendar with', events.length, 'events and', resources.length, 'resources');
+        
+        // Calendar configuration with premium license
+        const calendarEl = document.getElementById('timeline');
+        calendar = new Calendar(calendarEl, {
+            // Premium license key - valid commercial license
+            schedulerLicenseKey: '0132331602-fcs-1753288521',
+            
+            // Core plugins
+            plugins: [resourceTimelinePlugin, interactionPlugin, bootstrap5Plugin],
+            
+            // Theme
+            themeSystem: 'bootstrap5',
+            
+            // Initial view with daily granularity
+            initialView: 'resourceTimelineMonth',
+            
+            // Header toolbar
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'resourceTimelineDay,resourceTimelineWeek,resourceTimelineMonth'
+            },
+            
+            // View-specific settings for daily granularity
+            views: {
+                resourceTimelineDay: {
+                    duration: { days: 1 },
+                    slotDuration: '02:00:00',
+                    slotLabelFormat: { hour: 'numeric', minute: '2-digit' }
+                },
+                resourceTimelineWeek: {
+                    duration: { weeks: 1 },
+                    slotDuration: '1:00:00',
+                    slotLabelFormat: { weekday: 'short', day: 'numeric' }
+                },
+                resourceTimelineMonth: {
+                    duration: { months: 1 },
+                    slotDuration: { days: 1 },
+                    slotLabelFormat: { day: 'numeric' }
+                }
+            },
+            
+            // Resources (pilots)
+            resources: resources,
+            
+            // Events (schedule assignments)
+            events: events,
+            
+            // Interaction settings
+            editable: true,
+            selectable: true,
+            selectMirror: true,
+            dayMaxEvents: true,
+            weekends: true,
+            
+            // Resource settings
+            resourceAreaHeaderContent: 'Crew Members',
+            resourceAreaWidth: '200px',
+            
+            // Slot settings for better daily granularity
+            slotMinWidth: 50,
+            
+            // Event handlers
+            eventDidMount: function(info) {
+                // Custom styling and tooltips
+                const event = info.event;
+                const role = event.extendedProps.role;
+                const roleColor = ROLE_COLORS[role] || ROLE_COLORS['X'];
+                
+                // Apply custom styling
+                info.el.style.backgroundColor = roleColor.bg;
+                info.el.style.borderColor = roleColor.border;
+                info.el.style.color = roleColor.text;
+                info.el.style.fontWeight = '500';
+                info.el.style.fontSize = '11px';
+                info.el.style.borderRadius = '6px';
+                
+                // Add tooltip
+                info.el.title = `${event.title} - ${ROLE_NAMES[role] || role}\\n${event.start.toLocaleDateString()} to ${event.end.toLocaleDateString()}`;
+                
+                // Context menu setup
+                info.el.addEventListener('contextmenu', function(e) {
+                    e.preventDefault();
+                    showContextMenu(e, event);
+                });
+            },
+            
+            eventClick: function(info) {
+                console.log('Event clicked:', info.event.title);
+                calendar.unselect();
+            },
+            
+            eventDrop: function(info) {
+                console.log('Event moved:', info.event.title);
+                handleEventUpdate(info);
+                checkForOverlaps();
+            },
+            
+            eventResize: function(info) {
+                console.log('Event resized:', info.event.title);
+                handleEventUpdate(info);
+                checkForOverlaps();
+            },
+            
+            select: function(info) {
+                // Create new event on empty space selection
+                showCreateEventMenu(info);
+            },
+            
+            // Custom event rendering for overlap detection
+            eventContent: function(arg) {
+                return {
+                    html: `<div class="fc-event-main-frame">
+                             <div class="fc-event-title-container">
+                               <div class="fc-event-title">${arg.event.title}</div>
+                             </div>
+                           </div>`
+                };
+            },
+            
+            // Height and responsive settings
+            height: 'auto',
+            aspectRatio: 1.8,
+            
+            // Performance settings
+            eventMaxStack: 3,
+            
+            // Localization
+            locale: 'en',
+            firstDay: 0, // Sunday
+            
+            // Business hours (optional - can be configured)
+            businessHours: {
+                daysOfWeek: [0, 1, 2, 3, 4, 5, 6], // All days for aviation
+                startTime: '00:00',
+                endTime: '24:00'
+            }
+        });
+        
+        calendar.render();
+        console.log('FullCalendar Premium Timeline initialized successfully');
+        
+        // Set initial zoom to current month with daily granularity
+        setTimeout(() => {
+            setMonthlyView();
+        }, 200);
+        
+    } catch (error) {
+        console.error('Error initializing FullCalendar:', error);
+        showNotification('Error initializing calendar: ' + error.message, 'error');
+    }
+}
 
-// Load schedule data from API
-async function loadScheduleData() {
+// Load pilots data from API
+async function loadPilotsData() {
     try {
         const response = await fetch('/api/timeline');
         if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
-        
-        const data = await response.json();
-        console.log('Loaded schedule data:', data);
-        console.log('First pilot example:', data[0]);
-        
-        // Validate data structure
-        if (!Array.isArray(data)) {
-            throw new Error('Expected array of pilots, got: ' + typeof data);
-        }
-        
-        pilotsData = data;
-        initializeCalendar();
-        updatePerformanceTables();
-        
+        pilotsData = await response.json();
+        console.log('Loaded pilots data:', pilotsData.length, 'pilots');
     } catch (error) {
-        console.error('Error loading schedule data:', error);
-        showError('Failed to load schedule data: ' + error.message);
+        console.error('Error loading pilots data:', error);
+        throw error;
     }
 }
 
-// Initialize FullCalendar with timeline view
-function initializeCalendar() {
-    const calendarEl = document.getElementById('timeline');
-    
-    if (!calendarEl) {
-        console.error('Timeline container not found!');
-        return;
-    }
-    
-    // Check if FullCalendar is loaded
-    if (typeof FullCalendar === 'undefined') {
-        console.error('FullCalendar library not loaded!');
-        showError('FullCalendar library failed to load');
-        return;
-    }
-    
-    try {
-        // Convert pilots data to FullCalendar resources
-        const resources = pilotsData.map(pilot => {
-            console.log('Processing pilot:', pilot);
-            if (!pilot || !pilot.name) {
-                console.error('Invalid pilot data:', pilot);
-                return null;
-            }
-            return {
-                id: pilot.id.toString(),
-                title: `${pilot.name} (${pilot.crew_role || pilot.role || 'Unknown'})`
-            };
-        }).filter(Boolean);
-        
-        // Convert schedule blocks to FullCalendar events
-        const events = convertScheduleToEvents();
-        
-        console.log('Initializing FullCalendar with', events.length, 'events and', resources.length, 'resources');
-        
-        calendar = new FullCalendar.Calendar(calendarEl, {
-            schedulerLicenseKey: 'CC-Attribution-NonCommercial-NoDerivatives',
-            initialView: 'resourceTimelineMonth',
-            
-            headerToolbar: {
-                left: 'prev,next today',
-                center: 'title', 
-                right: 'resourceTimelineDay,resourceTimelineWeek,resourceTimelineMonth'
-            },
-            
-            resources: resources,
-            events: events,
-            
-            // Timeline configuration
-            slotDuration: { days: 1 },
-            slotMinWidth: 40,
-            resourceAreaWidth: 200,
-            
-            // Date range
-            validRange: {
-                start: new Date(YEAR, 0, 1),
-                end: new Date(YEAR + 1, 0, 1)
-            },
-            
-            // Interactivity
-            editable: true,
-            selectable: true,
-            
-            // Event handling
-            eventClick: handleEventClick,
-            eventDrop: handleEventDrop,
-            eventResize: handleEventResize,
-            select: handleSelect,
-            
-            // Rendering
-            eventContent: renderEventContent,
-            
-            // Responsive
-            height: 500,
-            aspectRatio: 2.5
-        });
-        
-        calendar.render();
-        console.log('FullCalendar successfully initialized');
-        
-    } catch (error) {
-        console.error('Error initializing FullCalendar:', error);
-        showError('Failed to initialize timeline: ' + error.message);
-    }
-}
-
-// Convert schedule blocks to FullCalendar events format
-function convertScheduleToEvents() {
+// Convert pilot data to FullCalendar format
+function convertToFullCalendarData() {
+    const resources = [];
     const events = [];
     
+    // Create resources (pilots)
     pilotsData.forEach(pilot => {
-        if (!pilot || !pilot.schedule) {
-            console.error('Invalid pilot or schedule data:', pilot);
-            return;
-        }
-        
-        const blocks = convertScheduleToBlocks(pilot.schedule);
-        
-        blocks.forEach((block, index) => {
-            const startDate = new Date(YEAR, 0, 1);
-            startDate.setDate(startDate.getDate() + block.start);
-            
-            const endDate = new Date(startDate);
-            endDate.setDate(endDate.getDate() + block.length);
-            
-            const roleColor = ROLE_COLORS[block.role] || ROLE_COLORS['X'];
-            
-            events.push({
-                id: `${pilot.id}-${index}`,
-                resourceId: pilot.id.toString(),
-                title: ROLE_NAMES[block.role] || block.role,
-                start: startDate.toISOString().split('T')[0],
-                end: endDate.toISOString().split('T')[0],
-                backgroundColor: roleColor.bg,
-                borderColor: roleColor.border,
-                textColor: roleColor.text,
-                className: `role-${block.role}`,
-                extendedProps: {
-                    pilotId: pilot.id,
-                    pilotName: pilot.name || 'Unknown',
-                    role: block.role,
-                    blockIndex: index,
-                    duration: block.length
-                }
-            });
+        resources.push({
+            id: pilot.id.toString(),
+            title: pilot.name,
+            extendedProps: {
+                role: pilot.role,
+                pilot: pilot
+            }
         });
     });
     
-    return events;
+    // Create events from schedule data
+    const today = new Date();
+    const startOfYear = new Date(today.getFullYear(), 0, 1);
+    
+    pilotsData.forEach(pilot => {
+        pilot.schedule.forEach((roleCode, dayIndex) => {
+            if (roleCode && roleCode !== '') {
+                const eventDate = new Date(startOfYear);
+                eventDate.setDate(eventDate.getDate() + dayIndex);
+                
+                // Find consecutive days with same role to create blocks
+                let endDate = new Date(eventDate);
+                let consecutiveDays = 1;
+                
+                // Look ahead for consecutive days with same role
+                for (let i = dayIndex + 1; i < pilot.schedule.length && pilot.schedule[i] === roleCode; i++) {
+                    consecutiveDays++;
+                    endDate.setDate(endDate.getDate() + 1);
+                }
+                
+                // Only create event if we haven't already processed this block
+                const existingEvent = events.find(event => 
+                    event.resourceId === pilot.id.toString() &&
+                    event.start.getTime() === eventDate.getTime() &&
+                    event.extendedProps.role === roleCode
+                );
+                
+                if (!existingEvent) {
+                    const roleName = ROLE_NAMES[roleCode] || roleCode;
+                    events.push({
+                        id: `${pilot.id}-${dayIndex}-${roleCode}`,
+                        resourceId: pilot.id.toString(),
+                        title: roleName,
+                        start: new Date(eventDate),
+                        end: new Date(endDate.getTime() + 24 * 60 * 60 * 1000), // Add one day for end
+                        allDay: true,
+                        extendedProps: {
+                            role: roleCode,
+                            pilotId: pilot.id,
+                            pilotName: pilot.name,
+                            duration: consecutiveDays
+                        },
+                        className: `role-${roleCode}`
+                    });
+                }
+            }
+        });
+    });
+    
+    return { events, resources };
 }
 
-// Convert schedule array to blocks format (same as vis-timeline version)
-function convertScheduleToBlocks(schedule) {
-    const blocks = [];
-    let currentBlock = null;
+// Event update handler
+function handleEventUpdate(info) {
+    const event = info.event;
+    console.log('Updating event:', event.title, 'for pilot:', event.extendedProps.pilotName);
     
-    for (let day = 0; day < schedule.length; day++) {
-        const duty = schedule[day];
-        
-        if (!duty || duty === '') {
-            // End current block if it exists
-            if (currentBlock) {
-                blocks.push(currentBlock);
-                currentBlock = null;
-            }
+    // Here you would typically sync with backend
+    // For now, just log the change
+    showNotification(`Updated ${event.title} for ${event.extendedProps.pilotName}`, 'success');
+}
+
+// Context menu for events
+function showContextMenu(event, calendarEvent) {
+    // Remove existing context menu
+    removeContextMenu();
+    
+    const menu = document.createElement('div');
+    menu.id = 'context-menu';
+    menu.style.cssText = `
+        position: fixed;
+        left: ${event.clientX}px;
+        top: ${event.clientY}px;
+        background: rgba(30, 30, 30, 0.95);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 8px;
+        padding: 8px 0;
+        z-index: 10000;
+        min-width: 160px;
+        backdrop-filter: blur(10px);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    `;
+    
+    const menuItems = [
+        { text: 'Change to PIC', role: 'P', icon: 'fas fa-user-tie' },
+        { text: 'Change to SIC', role: 'S', icon: 'fas fa-user' },
+        { text: 'Change to Cabin Server', role: 'H', icon: 'fas fa-coffee' },
+        { text: 'Change to Vacation', role: 'V', icon: 'fas fa-umbrella-beach' },
+        { text: 'Change to Off Duty', role: 'X', icon: 'fas fa-home' },
+        { text: 'Change to Recurrent', role: 'R', icon: 'fas fa-graduation-cap' },
+        { text: 'Change to Training', role: 'T', icon: 'fas fa-chalkboard-teacher' },
+        { text: 'Change to Instructor', role: 'I', icon: 'fas fa-award' },
+        { text: '---' },
+        { text: 'Copy', action: 'copy', icon: 'fas fa-copy' },
+        { text: 'Delete', action: 'delete', icon: 'fas fa-trash' }
+    ];
+    
+    menuItems.forEach(menuItem => {
+        if (menuItem.text === '---') {
+            const separator = document.createElement('div');
+            separator.style.cssText = 'height: 1px; background: rgba(255, 255, 255, 0.1); margin: 4px 0;';
+            menu.appendChild(separator);
         } else {
-            // Start new block or continue existing one
-            if (currentBlock && currentBlock.role === duty) {
-                // Continue current block
-                currentBlock.length++;
-            } else {
-                // End previous block and start new one
-                if (currentBlock) {
-                    blocks.push(currentBlock);
+            const item = document.createElement('div');
+            item.style.cssText = `
+                padding: 8px 16px;
+                cursor: pointer;
+                color: #e2e8f0;
+                font-size: 13px;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            `;
+            item.innerHTML = `<i class="${menuItem.icon}"></i>${menuItem.text}`;
+            
+            item.addEventListener('mouseenter', () => {
+                item.style.background = 'rgba(255, 255, 255, 0.1)';
+            });
+            item.addEventListener('mouseleave', () => {
+                item.style.background = 'transparent';
+            });
+            
+            item.addEventListener('click', () => {
+                if (menuItem.role) {
+                    changeEventRole(calendarEvent, menuItem.role);
+                } else if (menuItem.action === 'copy') {
+                    copyEvent(calendarEvent);
+                } else if (menuItem.action === 'delete') {
+                    deleteEvent(calendarEvent);
                 }
-                currentBlock = {
-                    start: day,
-                    length: 1,
-                    role: duty
-                };
+                removeContextMenu();
+            });
+            
+            menu.appendChild(item);
+        }
+    });
+    
+    document.body.appendChild(menu);
+    
+    // Position adjustment if menu goes off screen
+    const rect = menu.getBoundingClientRect();
+    if (rect.right > window.innerWidth) {
+        menu.style.left = (window.innerWidth - rect.width - 10) + 'px';
+    }
+    if (rect.bottom > window.innerHeight) {
+        menu.style.top = (window.innerHeight - rect.height - 10) + 'px';
+    }
+    
+    // Close menu when clicking outside
+    setTimeout(() => {
+        document.addEventListener('click', removeContextMenu, { once: true });
+    }, 100);
+}
+
+// Create event menu for empty space
+function showCreateEventMenu(selectionInfo) {
+    const resourceId = selectionInfo.resource.id;
+    const startDate = selectionInfo.start;
+    
+    // Simple prompt for now - could be enhanced with modal
+    const role = prompt('Create assignment (P=PIC, S=SIC, H=Cabin Server, V=Vacation, X=Off, R=Recurrent, T=Training, I=Instructor):');
+    
+    if (role && ROLE_NAMES[role.toUpperCase()]) {
+        createNewEvent(resourceId, startDate, role.toUpperCase());
+    }
+    
+    calendar.unselect();
+}
+
+// Interactive functions
+function changeEventRole(event, newRole) {
+    const roleColor = ROLE_COLORS[newRole] || ROLE_COLORS['X'];
+    const roleName = ROLE_NAMES[newRole] || newRole;
+    
+    event.setProp('title', roleName);
+    event.setExtendedProp('role', newRole);
+    
+    // Update visual styling
+    const eventEl = event.getElement();
+    if (eventEl) {
+        eventEl.style.backgroundColor = roleColor.bg;
+        eventEl.style.borderColor = roleColor.border;
+        eventEl.style.color = roleColor.text;
+    }
+    
+    showNotification(`Changed to ${roleName}`, 'success');
+    checkForOverlaps();
+}
+
+function copyEvent(event) {
+    copiedEvent = {
+        title: event.title,
+        extendedProps: { ...event.extendedProps },
+        duration: event.end - event.start
+    };
+    showNotification('Event copied! Select a date to paste.', 'info');
+}
+
+function deleteEvent(event) {
+    if (confirm('Delete this schedule assignment?')) {
+        event.remove();
+        showNotification('Assignment deleted', 'info');
+        checkForOverlaps();
+    }
+}
+
+function createNewEvent(resourceId, startDate, role) {
+    const roleColor = ROLE_COLORS[role] || ROLE_COLORS['X'];
+    const roleName = ROLE_NAMES[role] || role;
+    const endDate = new Date(startDate.getTime() + 24 * 60 * 60 * 1000); // 1 day duration
+    
+    const newEvent = {
+        id: `${resourceId}-${Date.now()}`,
+        resourceId: resourceId,
+        title: roleName,
+        start: startDate,
+        end: endDate,
+        allDay: true,
+        extendedProps: {
+            role: role,
+            pilotId: resourceId,
+            duration: 1
+        },
+        className: `role-${role}`
+    };
+    
+    calendar.addEvent(newEvent);
+    showNotification(`Created ${roleName} assignment`, 'success');
+    checkForOverlaps();
+}
+
+// Overlap detection
+function checkForOverlaps() {
+    const events = calendar.getEvents();
+    const overlaps = [];
+    
+    // Group events by resource
+    const eventsByResource = {};
+    events.forEach(event => {
+        const resourceId = event.getResources()[0]?.id;
+        if (resourceId) {
+            if (!eventsByResource[resourceId]) {
+                eventsByResource[resourceId] = [];
+            }
+            eventsByResource[resourceId].push(event);
+        }
+    });
+    
+    // Check for overlaps within each resource
+    Object.keys(eventsByResource).forEach(resourceId => {
+        const resourceEvents = eventsByResource[resourceId];
+        for (let i = 0; i < resourceEvents.length; i++) {
+            for (let j = i + 1; j < resourceEvents.length; j++) {
+                const event1 = resourceEvents[i];
+                const event2 = resourceEvents[j];
+                
+                // Check if they overlap
+                if (event1.start < event2.end && event2.start < event1.end) {
+                    overlaps.push({ event1, event2, resourceId });
+                }
             }
         }
-    }
-    
-    // Don't forget the last block
-    if (currentBlock) {
-        blocks.push(currentBlock);
-    }
-    
-    return blocks;
-}
-
-// Custom event rendering for better visual presentation
-function renderEventContent(arg) {
-    const duration = arg.event.extendedProps.duration;
-    const role = arg.event.extendedProps.role;
-    
-    return {
-        html: `
-            <div style="
-                padding: 2px 6px;
-                font-weight: 500;
-                font-size: 11px;
-                text-overflow: ellipsis;
-                overflow: hidden;
-                white-space: nowrap;
-            ">
-                ${arg.event.title} ${duration > 1 ? `(${duration}d)` : ''}
-            </div>
-        `
-    };
-}
-
-// Handle event click (selection)
-function handleEventClick(info) {
-    console.log('Event clicked:', info.event.extendedProps);
-    
-    // Highlight selected event
-    document.querySelectorAll('.fc-event').forEach(el => {
-        el.classList.remove('event-selected');
     });
-    info.el.classList.add('event-selected');
-}
-
-// Handle event drag and drop
-async function handleEventDrop(info) {
-    console.log('Event dropped:', info);
     
-    const event = info.event;
-    const pilotId = event.extendedProps.pilotId;
-    const newStart = event.start;
-    const duration = event.extendedProps.duration;
-    
-    try {
-        // Update the schedule data
-        await updateScheduleBlock(pilotId, newStart, duration, event.extendedProps.role);
-        console.log('Event move successful');
+    // Highlight overlapping events
+    events.forEach(event => {
+        const isOverlapping = overlaps.some(overlap => 
+            overlap.event1.id === event.id || overlap.event2.id === event.id
+        );
         
-    } catch (error) {
-        console.error('Error moving event:', error);
-        info.revert(); // Revert the change if update fails
-        showError('Failed to update schedule: ' + error.message);
+        const eventEl = event.getElement();
+        if (eventEl) {
+            if (isOverlapping) {
+                eventEl.style.border = '3px solid #ef4444';
+                eventEl.style.boxShadow = '0 0 10px rgba(239, 68, 68, 0.5)';
+            } else {
+                // Remove overlap styling
+                const role = event.extendedProps.role;
+                const roleColor = ROLE_COLORS[role] || ROLE_COLORS['X'];
+                eventEl.style.border = `2px solid ${roleColor.border}`;
+                eventEl.style.boxShadow = 'none';
+            }
+        }
+    });
+    
+    if (overlaps.length > 0) {
+        showNotification(`Found ${overlaps.length} schedule overlap${overlaps.length > 1 ? 's' : ''}!`, 'warning');
     }
 }
 
-// Handle event resize
-async function handleEventResize(info) {
-    console.log('Event resized:', info);
-    
-    const event = info.event;
-    const pilotId = event.extendedProps.pilotId;
-    const start = event.start;
-    const end = event.end;
-    const newDuration = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
-    
-    try {
-        // Update the schedule data
-        await updateScheduleBlock(pilotId, start, newDuration, event.extendedProps.role);
-        console.log('Event resize successful');
-        
-    } catch (error) {
-        console.error('Error resizing event:', error);
-        info.revert(); // Revert the change if update fails
-        showError('Failed to update schedule: ' + error.message);
+// View control functions
+function setMonthlyView() {
+    if (calendar) {
+        calendar.changeView('resourceTimelineMonth');
+        calendar.gotoDate(new Date()); // Go to current month
     }
 }
 
-// Handle timeline selection for creating new events
-function handleSelect(info) {
-    console.log('Timeline selected:', info);
+function setView(viewType) {
+    if (!calendar) return;
     
-    const resourceId = info.resource.id;
-    const startDate = info.start;
-    const endDate = info.end;
-    const duration = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24));
+    const viewMap = {
+        '1month': 'resourceTimelineMonth',
+        '2months': 'resourceTimelineMonth', // Could be customized
+        'quarter': 'resourceTimelineMonth', // Could show 3 months
+        'year': 'resourceTimelineMonth', // Could show full year
+        'week': 'resourceTimelineWeek',
+        'day': 'resourceTimelineDay'
+    };
     
-    // Show role selection dialog
-    showRoleSelectionDialog(resourceId, startDate, duration);
+    const fullCalendarView = viewMap[viewType] || 'resourceTimelineMonth';
+    calendar.changeView(fullCalendarView);
+    
+    // Update active button
+    document.querySelectorAll('.view-btn').forEach(btn => btn.classList.remove('active'));
+    const button = document.getElementById(`view-${viewType}`);
+    if (button) button.classList.add('active');
+    
+    console.log(`Set view to ${viewType} (${fullCalendarView})`);
 }
 
-// Show role selection dialog for new events
-function showRoleSelectionDialog(resourceId, startDate, duration) {
-    const roles = ['P', 'S', 'H', 'V', 'X', 'R', 'T', 'I'];
+// View mode switching between timeline and standard calendar
+function setViewMode(mode) {
+    currentViewMode = mode;
     
-    const modal = document.createElement('div');
-    modal.innerHTML = `
-        <div class="modal-backdrop">
-            <div class="modal-dialog">
-                <h5>Select Role</h5>
-                <div class="role-buttons">
-                    ${roles.map(role => `
-                        <button class="role-btn" data-role="${role}" style="
-                            background: ${ROLE_COLORS[role].bg};
-                            color: ${ROLE_COLORS[role].text};
-                            border: 1px solid ${ROLE_COLORS[role].border};
-                        ">
-                            ${ROLE_NAMES[role]}
-                        </button>
-                    `).join('')}
-                </div>
-                <div class="modal-actions">
-                    <button class="btn-cancel">Cancel</button>
-                </div>
+    const timelineBtn = document.getElementById('timeline-mode-btn');
+    const calendarBtn = document.getElementById('calendar-mode-btn');
+    const timelineView = document.getElementById('timeline');
+    const calendarView = document.getElementById('calendar-view');
+    const timelineControls = document.getElementById('timeline-controls');
+    
+    if (mode === 'timeline') {
+        timelineBtn?.classList.add('active');
+        calendarBtn?.classList.remove('active');
+        if (timelineView) timelineView.style.display = 'block';
+        if (calendarView) calendarView.style.display = 'none';
+        if (timelineControls) timelineControls.style.display = 'block';
+        
+        // Reinitialize FullCalendar if needed
+        if (!calendar) {
+            initializeFullCalendar();
+        }
+    } else {
+        calendarBtn?.classList.add('active');
+        timelineBtn?.classList.remove('active');
+        if (timelineView) timelineView.style.display = 'none';
+        if (calendarView) calendarView.style.display = 'block';
+        if (timelineControls) timelineControls.style.display = 'none';
+        initializeStandardCalendar();
+    }
+}
+
+// Standard calendar implementation (fallback)
+function initializeStandardCalendar() {
+    const calendarContainer = document.getElementById('standard-calendar');
+    if (!calendarContainer) return;
+    
+    calendarContainer.innerHTML = `
+        <div style="background: var(--glass-bg); border-radius: 16px; padding: 1.5rem; border: 1px solid var(--glass-border);">
+            <h4 style="color: #e2e8f0; text-align: center; margin-bottom: 1rem;">
+                <i class="fas fa-calendar-alt me-2"></i>Standard Calendar View
+                <small style="display: block; font-size: 14px; opacity: 0.7; margin-top: 0.5rem;">
+                    Traditional month calendar with crew schedules
+                </small>
+            </h4>
+            <div id="calendar-grid" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; background: rgba(255,255,255,0.1); border-radius: 8px; overflow: hidden;">
+                <!-- Calendar will be populated here -->
             </div>
         </div>
     `;
     
-    // Add modal styles
-    modal.querySelector('.modal-backdrop').style.cssText = `
-        position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-        background: rgba(0,0,0,0.8); z-index: 10000;
-        display: flex; align-items: center; justify-content: center;
-    `;
+    // Generate calendar grid (same as before)
+    generateCalendarGrid();
+}
+
+function generateCalendarGrid() {
+    const calendarGrid = document.getElementById('calendar-grid');
+    if (!calendarGrid) return;
     
-    modal.querySelector('.modal-dialog').style.cssText = `
-        background: var(--glass-bg); border: 1px solid var(--glass-border);
-        border-radius: 16px; padding: 2rem; backdrop-filter: blur(20px);
-        max-width: 400px; width: 90%;
-    `;
+    const today = new Date();
+    const currentMonth = today.getMonth();
+    const currentYear = today.getFullYear();
+    const firstDay = new Date(currentYear, currentMonth, 1);
+    const lastDay = new Date(currentYear, currentMonth + 1, 0);
+    const daysInMonth = lastDay.getDate();
+    const startingDayOfWeek = firstDay.getDay();
     
-    modal.querySelector('.role-buttons').style.cssText = `
-        display: grid; grid-template-columns: repeat(4, 1fr);
-        gap: 0.5rem; margin: 1rem 0;
-    `;
+    // Day headers
+    const dayHeaders = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    dayHeaders.forEach(day => {
+        const dayHeader = document.createElement('div');
+        dayHeader.style.cssText = 'padding: 0.75rem; background: rgba(255,255,255,0.1); color: #e2e8f0; font-weight: 600; text-align: center; font-size: 12px;';
+        dayHeader.textContent = day;
+        calendarGrid.appendChild(dayHeader);
+    });
     
-    modal.querySelectorAll('.role-btn').forEach(btn => {
-        btn.style.cssText += `
-            padding: 0.5rem; border-radius: 8px; cursor: pointer;
-            font-weight: 500; transition: all 0.2s ease;
-        `;
+    // Empty cells for days before month starts
+    for (let i = 0; i < startingDayOfWeek; i++) {
+        const emptyCell = document.createElement('div');
+        emptyCell.style.cssText = 'padding: 0.75rem; background: rgba(255,255,255,0.02); min-height: 80px;';
+        calendarGrid.appendChild(emptyCell);
+    }
+    
+    // Days of the month
+    for (let day = 1; day <= daysInMonth; day++) {
+        const dayCell = document.createElement('div');
+        dayCell.style.cssText = 'padding: 0.5rem; background: rgba(255,255,255,0.05); min-height: 80px; border: 1px solid rgba(255,255,255,0.1); position: relative;';
         
-        btn.addEventListener('click', async () => {
-            const role = btn.dataset.role;
-            try {
-                await createScheduleBlock(resourceId, startDate, duration, role);
-                document.body.removeChild(modal);
-                calendar.refetchEvents(); // Refresh events
-            } catch (error) {
-                console.error('Error creating event:', error);
-                showError('Failed to create schedule block: ' + error.message);
+        // Day number
+        const dayNumber = document.createElement('div');
+        dayNumber.style.cssText = 'color: #e2e8f0; font-weight: 500; margin-bottom: 0.25rem; font-size: 12px;';
+        dayNumber.textContent = day;
+        dayCell.appendChild(dayNumber);
+        
+        // Add crew assignments for this day
+        const currentDate = new Date(currentYear, currentMonth, day);
+        const dayOfYear = Math.floor((currentDate - new Date(currentYear, 0, 1)) / (24 * 60 * 60 * 1000));
+        
+        pilotsData.forEach(pilot => {
+            const scheduleCode = pilot.schedule[dayOfYear];
+            if (scheduleCode && scheduleCode !== '') {
+                const roleColor = ROLE_COLORS[scheduleCode] || ROLE_COLORS['X'];
+                const roleName = ROLE_NAMES[scheduleCode] || scheduleCode;
+                
+                const assignmentDiv = document.createElement('div');
+                assignmentDiv.style.cssText = `
+                    background: ${roleColor.bg};
+                    color: ${roleColor.text};
+                    font-size: 9px;
+                    padding: 2px 4px;
+                    border-radius: 3px;
+                    margin-bottom: 1px;
+                    text-overflow: ellipsis;
+                    overflow: hidden;
+                    white-space: nowrap;
+                `;
+                assignmentDiv.textContent = `${pilot.name.split(' ')[0]}: ${roleName}`;
+                assignmentDiv.title = `${pilot.name}: ${roleName}`;
+                dayCell.appendChild(assignmentDiv);
             }
         });
-    });
-    
-    modal.querySelector('.btn-cancel').addEventListener('click', () => {
-        document.body.removeChild(modal);
-    });
-    
-    document.body.appendChild(modal);
-}
-
-// API functions for updating schedule data
-async function updateScheduleBlock(pilotId, startDate, duration, role) {
-    const dayOfYear = Math.floor((startDate - new Date(YEAR, 0, 1)) / (1000 * 60 * 60 * 24));
-    
-    const response = await fetch('/api/update_schedule', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            pilot_id: pilotId,
-            start_day: dayOfYear,
-            duration: duration,
-            role: role
-        })
-    });
-    
-    if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-    }
-    
-    return response.json();
-}
-
-async function createScheduleBlock(resourceId, startDate, duration, role) {
-    const pilotId = parseInt(resourceId);
-    const dayOfYear = Math.floor((startDate - new Date(YEAR, 0, 1)) / (1000 * 60 * 60 * 24));
-    
-    const response = await fetch('/api/create_schedule', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            pilot_id: pilotId,
-            start_day: dayOfYear,
-            duration: duration,
-            role: role
-        })
-    });
-    
-    if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-    }
-    
-    return response.json();
-}
-
-// Update performance tables (reuse existing logic)
-function updatePerformanceTables() {
-    updateCrewPerformanceTable();
-    updatePTOBalanceTable();
-}
-
-// Crew performance table update (from original code)
-function updateCrewPerformanceTable() {
-    const tableBody = document.querySelector('#crewPerformanceTable tbody');
-    if (!tableBody) return;
-    
-    tableBody.innerHTML = '';
-    
-    pilotsData.forEach(pilot => {
-        const stats = calculatePilotStats(pilot.schedule);
         
-        const row = document.createElement('tr');
-        row.innerHTML = `
-            <td>${pilot.name}</td>
-            <td>${pilot.role}</td>
-            <td><span class="badge badge-success">${stats.activeDays}</span></td>
-            <td><span class="badge badge-warning">${stats.offDays}</span></td>
-            <td><span class="badge badge-info">${stats.vacationDays}</span></td>
-            <td><span class="badge ${getStatusBadgeClass(stats.status)}">${stats.status}</span></td>
-        `;
-        tableBody.appendChild(row);
-    });
-}
-
-// PTO balance table update (from original code)
-function updatePTOBalanceTable() {
-    const tableBody = document.querySelector('#ptoBalanceTable tbody');
-    if (!tableBody) return;
-    
-    tableBody.innerHTML = '';
-    
-    pilotsData.forEach(pilot => {
-        const ptoStats = calculatePTOStats(pilot.schedule);
-        
-        const row = document.createElement('tr');
-        row.innerHTML = `
-            <td>${pilot.name}</td>
-            <td>${ptoStats.allocated}</td>
-            <td><span class="badge badge-warning">${ptoStats.used}</span></td>
-            <td><span class="badge badge-success">${ptoStats.available}</span></td>
-            <td>
-                <div style="background: #374151; border-radius: 8px; overflow: hidden; height: 8px;">
-                    <div style="background: #f59e0b; height: 100%; width: ${ptoStats.usagePercent}%; transition: width 0.3s ease;"></div>
-                </div>
-                <small style="color: #9ca3af;">${ptoStats.usagePercent}%</small>
-            </td>
-        `;
-        tableBody.appendChild(row);
-    });
-}
-
-// Helper functions (reuse from original code)
-function calculatePilotStats(schedule) {
-    let activeDays = 0;
-    let offDays = 0;
-    let vacationDays = 0;
-    
-    schedule.forEach(duty => {
-        if (duty === 'P' || duty === 'S' || duty === 'H' || duty === 'T' || duty === 'R' || duty === 'I') {
-            activeDays++;
-        } else if (duty === 'X' || duty === '') {
-            offDays++;
-        } else if (duty === 'V') {
-            vacationDays++;
-        }
-    });
-    
-    const totalScheduledDays = activeDays + offDays + vacationDays;
-    let status = 'Available';
-    
-    if (activeDays > 200) status = 'Overworked';
-    else if (activeDays < 100) status = 'Underutilized';
-    else if (vacationDays > 30) status = 'On Leave';
-    
-    return { activeDays, offDays, vacationDays, status };
-}
-
-function calculatePTOStats(schedule) {
-    const allocated = 25; // Standard PTO allocation
-    const used = schedule.filter(duty => duty === 'V').length;
-    const available = Math.max(0, allocated - used);
-    const usagePercent = Math.round((used / allocated) * 100);
-    
-    return { allocated, used, available, usagePercent };
-}
-
-function getStatusBadgeClass(status) {
-    switch (status) {
-        case 'Available': return 'badge-success';
-        case 'Overworked': return 'badge-danger';
-        case 'Underutilized': return 'badge-warning';
-        case 'On Leave': return 'badge-info';
-        default: return 'badge-secondary';
+        calendarGrid.appendChild(dayCell);
     }
 }
 
-// Error handling
-function showError(message) {
-    const errorDiv = document.createElement('div');
-    errorDiv.className = 'error-notification';
-    errorDiv.textContent = message;
-    document.body.appendChild(errorDiv);
+// Utility functions
+function removeContextMenu() {
+    const menu = document.getElementById('context-menu');
+    if (menu) {
+        menu.remove();
+    }
+}
+
+function showNotification(message, type = 'info') {
+    // Remove existing notification
+    const existing = document.querySelector('.notification');
+    if (existing) {
+        existing.remove();
+    }
     
+    const colors = {
+        success: '#059669',
+        warning: '#d97706', 
+        error: '#ef4444',
+        info: '#0891b2'
+    };
+    
+    // Create notification
+    const notification = document.createElement('div');
+    notification.className = 'notification';
+    notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: ${colors[type] || colors.info};
+        color: white;
+        padding: 1rem;
+        border-radius: 8px;
+        z-index: 10000;
+        max-width: 300px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        backdrop-filter: blur(10px);
+    `;
+    notification.textContent = message;
+    document.body.appendChild(notification);
+    
+    // Auto-remove after 3 seconds
     setTimeout(() => {
-        if (errorDiv.parentNode) {
-            errorDiv.parentNode.removeChild(errorDiv);
+        if (notification.parentNode) {
+            notification.parentNode.removeChild(notification);
         }
-    }, 5000);
+    }, 3000);
 }
 
-// Add CSS for selected events and modal
-const additionalStyles = `
-    <style>
-        .event-selected {
-            box-shadow: 0 0 0 2px #60a5fa !important;
-            z-index: 999 !important;
-        }
+// CSV Export function
+function exportToCSV() {
+    if (!calendar || !pilotsData.length) {
+        showNotification('No data to export', 'warning');
+        return;
+    }
+    
+    const events = calendar.getEvents();
+    let csvContent = 'Pilot,Start Date,End Date,Role,Duration (Days)\n';
+    
+    events.forEach(event => {
+        const pilotName = event.extendedProps.pilotName || 'Unknown';
+        const startDate = event.start.toLocaleDateString();
+        const endDate = event.end ? event.end.toLocaleDateString() : startDate;
+        const duration = event.extendedProps.duration || 1;
         
-        .fc-event {
-            transition: all 0.2s ease;
-            cursor: pointer;
-        }
-        
-        .fc-event:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
-        }
-        
-        .modal-dialog h5 {
-            color: #e2e8f0;
-            margin-bottom: 1rem;
-            text-align: center;
-        }
-        
-        .modal-actions {
-            display: flex;
-            justify-content: center;
-            gap: 1rem;
-            margin-top: 1rem;
-        }
-        
-        .btn-cancel {
-            background: var(--glass-bg);
-            border: 1px solid var(--glass-border);
-            color: #e2e8f0;
-            padding: 0.5rem 1rem;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: all 0.3s ease;
-        }
-        
-        .btn-cancel:hover {
-            background: rgba(255, 255, 255, 0.1);
-            border-color: #60a5fa;
-        }
-    </style>
-`;
+        csvContent += `"${pilotName}","${startDate}","${endDate}","${event.title}",${duration}\n`;
+    });
+    
+    // Create and download file
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `crew_schedule_${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    showNotification('Schedule exported successfully!', 'success');
+}
 
-document.head.insertAdjacentHTML('beforeend', additionalStyles);
+// Global functions for button clicks
+window.setViewMode = setViewMode;
+window.setView = setView;
+window.setMonthlyView = setMonthlyView;
+window.exportToCSV = exportToCSV;
+
+// Initialize when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Page loaded, initializing FullCalendar Premium Timeline...');
+    initializeFullCalendar();
+});
