@@ -16,7 +16,7 @@ const ZOOM_INCREMENT = 7;
 // Calculate responsive slot width based on container width and number of slots
 function calculateResponsiveSlotWidth(days, isHourlyView = false) {
     // Get timeline container width
-    const timelineEl = document.getElementById('timeline');
+    const timelineEl = document.getElementById('fullcalendar-timeline');
     if (!timelineEl) return 40; // Fallback if element not found
     
     // Calculate available width (subtract resource area and padding)
@@ -156,7 +156,13 @@ async function initializeFullCalendar() {
         console.log('Initializing calendar with', events.length, 'events and', resources.length, 'resources');
         
         // Calendar configuration with premium license
-        const calendarEl = document.getElementById('timeline');
+        const calendarEl = document.getElementById('fullcalendar-timeline');
+        
+        if (!calendarEl) {
+            console.error('FullCalendar container element not found!');
+            showNotification('Calendar container not found', 'error');
+            return;
+        }
         calendar = new FullCalendar.Calendar(calendarEl, {
             // Premium license key - valid commercial license
             schedulerLicenseKey: '0132331602-fcs-1753288521',

@@ -7,6 +7,9 @@
 (function() {
     'use strict';
     
+    // Set Syncfusion license key
+    ej.base.registerLicense('Ngo9BigBOggjHTQxAR8/V1JEaF5cXmRCeUx1RXxbf1x1ZFBMZV9bR3FPIiBoS35Rc0VkW3xfd3FWRWdaUkN1VEFd');
+    
     // Module-scoped variables
 let syncfusionGantt = null;
 let syncfusionPilotsData = [];
