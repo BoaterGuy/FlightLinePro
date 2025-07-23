@@ -183,14 +183,9 @@
             color: #e2e8f0 !important;
         }
         
-        /* Nuclear option - disable all hover interactions temporarily */
-        .vis-item:hover {
-            pointer-events: none !important;
-        }
-
+        /* Targeted jitter fix - preserve timeline positioning */
         .vis-item {
             transition: none !important;
-            transform: translate3d(0,0,0) !important;
             backface-visibility: hidden !important;
             -webkit-font-smoothing: subpixel-antialiased !important;
             border-radius: 8px !important;
@@ -203,6 +198,11 @@
             user-select: none !important;
             position: relative !important;
             z-index: 2 !important;
+        }
+        
+        /* Only disable hover effects, not positioning */
+        .vis-item:hover {
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2) !important;
         }
         
         .vis-item:hover:not(.vis-selected) {
@@ -238,10 +238,9 @@
             transform: none !important;
         }
         
-        /* Prevent timeline container from triggering redraws */
+        /* Optimize timeline container without breaking positioning */
         .vis-timeline {
-            contain: layout style paint !important;
-            transform: translateZ(0) !important;
+            backface-visibility: hidden !important;
             pointer-events: auto !important;
             z-index: 1;
         }
