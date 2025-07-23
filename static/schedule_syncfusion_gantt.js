@@ -1,0 +1,704 @@
+/**
+ * FLAPS - Syncfusion Gantt Chart Implementation
+ * Timeline scheduling system using Syncfusion Gantt Chart library
+ */
+
+// Global variables
+let syncfusionGantt = null;
+let pilotsData = [];
+let ganttData = [];
+let currentViewMode = 'timeline'; // 'timeline' or 'calendar'
+
+// Role configuration matching FLAPS system
+const ROLE_COLORS = {
+    'P': { bg: '#1f2937', text: '#ffffff', name: 'PIC' },
+    'S': { bg: '#3b82f6', text: '#ffffff', name: 'SIC' },
+    'H': { bg: '#f97316', text: '#ffffff', name: 'Cabin Server' },
+    'V': { bg: '#eab308', text: '#1f2937', name: 'Vacation' },
+    'X': { bg: '#6b7280', text: '#ffffff', name: 'Off Duty' },
+    'R': { bg: '#7c3aed', text: '#ffffff', name: 'Recurrent' },
+    'T': { bg: '#059669', text: '#ffffff', name: 'Training' },
+    'I': { bg: '#059669', text: '#ffffff', name: 'Incentive' }
+};
+
+const ROLE_NAMES = {
+    'P': 'PIC (Pilot in Command)',
+    'S': 'SIC (Second in Command)', 
+    'H': 'Cabin Server',
+    'V': 'Vacation',
+    'X': 'Off Duty',
+    'R': 'Recurrent Training',
+    'T': 'Training',
+    'I': 'Incentive'
+};
+
+// Timeline configuration options
+const TIMELINE_CONFIGS = {
+    day: {
+        timelineViewMode: 'Day',
+        timelineUnitSize: 100,
+        topTier: { unit: 'Day', format: 'MMM dd' },
+        bottomTier: { unit: 'Hour', format: 'h:mm a' }
+    },
+    week: {
+        timelineViewMode: 'Week', 
+        timelineUnitSize: 150,
+        topTier: { unit: 'Week', format: 'MMM dd' },
+        bottomTier: { unit: 'Day', format: 'dd' }
+    },
+    month: {
+        timelineViewMode: 'Month',
+        timelineUnitSize: 200,
+        topTier: { unit: 'Month', format: 'MMM yyyy' },
+        bottomTier: { unit: 'Week', format: 'dd' }
+    },
+    quarter: {
+        timelineViewMode: 'Month',
+        timelineUnitSize: 100,
+        topTier: { unit: 'Year', format: 'yyyy' },
+        bottomTier: { unit: 'Month', format: 'MMM' }
+    },
+    year: {
+        timelineViewMode: 'Year',
+        timelineUnitSize: 80,
+        topTier: { unit: 'Year', format: 'yyyy' },
+        bottomTier: { unit: 'Month', format: 'MMM' }
+    }
+};
+
+// Initialize application
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Initializing FLAPS Syncfusion Gantt application...');
+    initializeApplication();
+});
+
+// Main initialization function
+async function initializeApplication() {
+    try {
+        // Check if Syncfusion is loaded
+        if (typeof ej === 'undefined') {
+            console.error('Syncfusion library not loaded, falling back to FullCalendar');
+            await loadFullCalendarFallback();
+            return;
+        }
+
+        // Load pilot data
+        await loadPilotsData();
+        
+        // Initialize Syncfusion Gantt
+        initializeSyncfusionGantt();
+        
+        // Initialize performance tables
+        updatePerformanceTables();
+        
+        console.log('FLAPS Syncfusion Gantt application initialized successfully');
+        
+    } catch (error) {
+        console.error('Error initializing application:', error);
+        showNotification('Error loading application', 'error');
+        
+        // Fallback to FullCalendar
+        await loadFullCalendarFallback();
+    }
+}
+
+// Load pilots data from API
+async function loadPilotsData() {
+    try {
+        const response = await fetch('/api/timeline');
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        pilotsData = data;
+        
+        // Convert pilot schedule data to Gantt format
+        ganttData = convertPilotsToGanttData(pilotsData);
+        
+        console.log('Pilots data loaded:', pilotsData.length, 'pilots');
+        console.log('Gantt data converted:', ganttData.length, 'tasks');
+        
+    } catch (error) {
+        console.error('Error loading pilots data:', error);
+        throw error;
+    }
+}
+
+// Convert pilots data to Syncfusion Gantt format
+function convertPilotsToGanttData(pilots) {
+    const tasks = [];
+    let taskId = 1;
+    
+    const today = new Date();
+    
+    pilots.forEach((pilot, pilotIndex) => {
+        // Add pilot as a parent task
+        const pilotTask = {
+            TaskID: taskId++,
+            TaskName: pilot.name,
+            StartDate: new Date(today),
+            EndDate: new Date(today.getTime() + (365 * 24 * 60 * 60 * 1000)), // 1 year from today
+            Progress: 0,
+            subtasks: []
+        };
+        
+        // Process pilot's schedule to create task blocks
+        let currentBlock = null;
+        
+        for (let dayIndex = 0; dayIndex < pilot.schedule.length; dayIndex++) {
+            const scheduleCode = pilot.schedule[dayIndex];
+            const currentDate = new Date(today.getTime() + (dayIndex * 24 * 60 * 60 * 1000));
+            
+            if (scheduleCode && scheduleCode !== '') {
+                if (!currentBlock || currentBlock.role !== scheduleCode) {
+                    // Save previous block if exists
+                    if (currentBlock) {
+                        pilotTask.subtasks.push(createGanttTask(taskId++, currentBlock, pilot.name));
+                    }
+                    
+                    // Start new block
+                    currentBlock = {
+                        role: scheduleCode,
+                        startDate: new Date(currentDate),
+                        endDate: new Date(currentDate)
+                    };
+                } else {
+                    // Extend current block
+                    currentBlock.endDate = new Date(currentDate);
+                }
+            } else {
+                // Save current block if exists when hitting empty day
+                if (currentBlock) {
+                    pilotTask.subtasks.push(createGanttTask(taskId++, currentBlock, pilot.name));
+                    currentBlock = null;
+                }
+            }
+        }
+        
+        // Save final block if exists
+        if (currentBlock) {
+            pilotTask.subtasks.push(createGanttTask(taskId++, currentBlock, pilot.name));
+        }
+        
+        tasks.push(pilotTask);
+    });
+    
+    return tasks;
+}
+
+// Create individual Gantt task from schedule block
+function createGanttTask(taskId, block, pilotName) {
+    const roleColor = ROLE_COLORS[block.role] || ROLE_COLORS['X'];
+    const roleName = ROLE_NAMES[block.role] || block.role;
+    
+    // Calculate duration in days
+    const duration = Math.max(1, Math.ceil((block.endDate - block.startDate) / (24 * 60 * 60 * 1000)) + 1);
+    
+    return {
+        TaskID: taskId,
+        TaskName: roleName,
+        StartDate: new Date(block.startDate),
+        EndDate: new Date(block.endDate.getTime() + (24 * 60 * 60 * 1000)), // Add 1 day to end date
+        Duration: duration,
+        Progress: 100,
+        Role: block.role,
+        Pilot: pilotName,
+        BaselineStartDate: new Date(block.startDate),
+        BaselineEndDate: new Date(block.endDate.getTime() + (24 * 60 * 60 * 1000)),
+        // Custom properties for styling
+        TaskbarTemplate: `<div style="background: ${roleColor.bg}; color: ${roleColor.text}; width: 100%; height: 100%; display: flex; align-items: center; padding: 0 8px; border-radius: 4px;">${roleName}</div>`
+    };
+}
+
+// Initialize Syncfusion Gantt Chart
+function initializeSyncfusionGantt() {
+    console.log('Initializing Syncfusion Gantt...');
+    
+    const ganttContainer = document.getElementById('syncfusion-gantt');
+    if (!ganttContainer) {
+        console.error('Syncfusion Gantt container not found');
+        return;
+    }
+    
+    // Get current timeline config (default to month)
+    const timelineConfig = TIMELINE_CONFIGS.month;
+    
+    try {
+        syncfusionGantt = new ej.gantt.Gantt({
+            dataSource: ganttData,
+            height: '600px',
+            width: '100%',
+            taskFields: {
+                id: 'TaskID',
+                name: 'TaskName',
+                startDate: 'StartDate',
+                endDate: 'EndDate',
+                duration: 'Duration',
+                progress: 'Progress',
+                child: 'subtasks',
+                baselineStartDate: 'BaselineStartDate',
+                baselineEndDate: 'BaselineEndDate'
+            },
+            timelineSettings: {
+                timelineViewMode: timelineConfig.timelineViewMode,
+                timelineUnitSize: timelineConfig.timelineUnitSize,
+                topTier: timelineConfig.topTier,
+                bottomTier: timelineConfig.bottomTier
+            },
+            columns: [
+                { field: 'TaskName', headerText: 'Pilot/Assignment', width: 250 },
+                { field: 'StartDate', headerText: 'Start Date', width: 120 },
+                { field: 'EndDate', headerText: 'End Date', width: 120 },
+                { field: 'Duration', headerText: 'Duration', width: 80 }
+            ],
+            gridLines: 'Both',
+            allowSelection: true,
+            allowResizing: true,
+            allowReordering: true,
+            enableContextMenu: true,
+            enableUndoRedo: true,
+            showColumnMenu: true,
+            allowFiltering: true,
+            allowSorting: true,
+            projectStartDate: new Date(),
+            projectEndDate: new Date(new Date().getTime() + (365 * 24 * 60 * 60 * 1000)),
+            includeWeekend: true,
+            labelSettings: {
+                leftLabel: 'TaskName',
+                rightLabel: 'Progress'
+            },
+            splitterSettings: {
+                columnIndex: 1
+            },
+            // Event handlers
+            taskbarEditing: onTaskbarEditing,
+            taskbarEdited: onTaskbarEdited,
+            contextMenuClick: onContextMenuClick,
+            contextMenuOpen: onContextMenuOpen,
+            actionComplete: onActionComplete,
+            // Custom CSS classes
+            rowDataBound: onRowDataBound,
+            queryTaskbarInfo: onQueryTaskbarInfo
+        });
+        
+        syncfusionGantt.appendTo('#syncfusion-gantt');
+        
+        console.log('Syncfusion Gantt initialized successfully');
+        
+    } catch (error) {
+        console.error('Error initializing Syncfusion Gantt:', error);
+        throw error;
+    }
+}
+
+// Event handlers
+function onTaskbarEditing(args) {
+    console.log('Taskbar editing:', args);
+    // Allow editing for assignment tasks, prevent for pilot parent tasks
+    if (!args.data.subtasks || args.data.subtasks.length === 0) {
+        // This is an assignment task, allow editing
+        return;
+    } else {
+        // This is a pilot parent task, prevent editing
+        args.cancel = true;
+    }
+}
+
+function onTaskbarEdited(args) {
+    console.log('Taskbar edited:', args);
+    
+    // Update the underlying pilot data
+    updatePilotDataFromGantt(args.data);
+    
+    // Show notification
+    showNotification(`${args.data.TaskName} updated successfully`, 'success');
+}
+
+function onContextMenuClick(args) {
+    console.log('Context menu clicked:', args);
+    
+    const selectedTask = syncfusionGantt.getSelectedRecords()[0];
+    
+    if (args.item.id === 'change-role' && selectedTask) {
+        showRoleChangeModal(selectedTask);
+    }
+}
+
+function onContextMenuOpen(args) {
+    // Customize context menu based on selected task
+    if (args.rowData && !args.rowData.subtasks) {
+        // Add custom menu items for assignment tasks
+        args.contextMenuItems.push({
+            text: 'Change Role',
+            id: 'change-role',
+            iconCss: 'e-icons e-edit'
+        });
+    }
+}
+
+function onActionComplete(args) {
+    console.log('Action completed:', args.requestType);
+    
+    if (args.requestType === 'save' || args.requestType === 'delete') {
+        // Update performance tables after data changes
+        updatePerformanceTables();
+    }
+}
+
+function onRowDataBound(args) {
+    // Apply custom styling to pilot rows vs assignment rows
+    if (args.data.subtasks && args.data.subtasks.length > 0) {
+        // Pilot parent row
+        args.row.style.background = 'rgba(255, 255, 255, 0.1)';
+        args.row.style.fontWeight = 'bold';
+    }
+}
+
+function onQueryTaskbarInfo(args) {
+    // Apply custom colors to taskbars based on role
+    if (args.data.Role) {
+        const roleColor = ROLE_COLORS[args.data.Role];
+        if (roleColor) {
+            args.taskbarBgColor = roleColor.bg;
+            args.taskbarBorderColor = roleColor.bg;
+            args.progressBarBgColor = roleColor.bg;
+        }
+    }
+}
+
+// Update pilot data from Gantt changes
+function updatePilotDataFromGantt(taskData) {
+    // Find the pilot and update their schedule
+    const pilotName = taskData.Pilot;
+    const pilot = pilotsData.find(p => p.name === pilotName);
+    
+    if (!pilot) {
+        console.error('Pilot not found:', pilotName);
+        return;
+    }
+    
+    // Calculate which days this task covers
+    const today = new Date();
+    const startDay = Math.floor((taskData.StartDate - today) / (24 * 60 * 60 * 1000));
+    const endDay = Math.floor((taskData.EndDate - today) / (24 * 60 * 60 * 1000));
+    
+    // Update pilot schedule array
+    for (let day = startDay; day <= endDay; day++) {
+        if (day >= 0 && day < pilot.schedule.length) {
+            pilot.schedule[day] = taskData.Role;
+        }
+    }
+    
+    // TODO: Send update to server
+    console.log('Updated pilot schedule:', pilot.name, taskData.Role, startDay, 'to', endDay);
+}
+
+// Switch timeline view mode
+function setView(viewType) {
+    if (!syncfusionGantt) {
+        console.error('Syncfusion Gantt not initialized');
+        return;
+    }
+    
+    const timelineConfig = TIMELINE_CONFIGS[viewType];
+    if (!timelineConfig) {
+        console.error('Invalid view type:', viewType);
+        return;
+    }
+    
+    // Update timeline settings
+    syncfusionGantt.timelineSettings = {
+        timelineViewMode: timelineConfig.timelineViewMode,
+        timelineUnitSize: timelineConfig.timelineUnitSize,
+        topTier: timelineConfig.topTier,
+        bottomTier: timelineConfig.bottomTier
+    };
+    
+    // Refresh the Gantt chart
+    syncfusionGantt.refresh();
+    
+    // Update active button
+    document.querySelectorAll('.view-btn').forEach(btn => btn.classList.remove('active'));
+    document.getElementById(`view-${viewType}`)?.classList.add('active');
+    
+    console.log('Switched to view:', viewType);
+    showNotification(`Switched to ${viewType} view`, 'info');
+}
+
+// Zoom functionality
+function zoomIn() {
+    if (!syncfusionGantt) return;
+    
+    const currentSize = syncfusionGantt.timelineSettings.timelineUnitSize;
+    const newSize = Math.min(currentSize * 1.2, 300);
+    
+    syncfusionGantt.timelineSettings.timelineUnitSize = newSize;
+    syncfusionGantt.refresh();
+    
+    showNotification('Zoomed in', 'info');
+}
+
+function zoomOut() {
+    if (!syncfusionGantt) return;
+    
+    const currentSize = syncfusionGantt.timelineSettings.timelineUnitSize;
+    const newSize = Math.max(currentSize * 0.8, 20);
+    
+    syncfusionGantt.timelineSettings.timelineUnitSize = newSize;
+    syncfusionGantt.refresh();
+    
+    showNotification('Zoomed out', 'info');
+}
+
+// Fallback to FullCalendar if Syncfusion fails
+async function loadFullCalendarFallback() {
+    console.log('Loading FullCalendar fallback...');
+    
+    // Hide Syncfusion container and show FullCalendar
+    document.getElementById('syncfusion-gantt').style.display = 'none';
+    document.getElementById('fullcalendar-timeline').style.display = 'block';
+    
+    // Load the original FullCalendar script
+    const script = document.createElement('script');
+    script.src = 'schedule_fullcalendar_global.js';
+    document.body.appendChild(script);
+    
+    showNotification('Using FullCalendar timeline mode', 'info');
+}
+
+// View mode switching
+function setViewMode(mode) {
+    currentViewMode = mode;
+    
+    const timelineBtn = document.getElementById('timeline-mode-btn');
+    const calendarBtn = document.getElementById('calendar-mode-btn');
+    const timelineContainer = document.getElementById('timeline-container');
+    const calendarView = document.getElementById('calendar-view');
+    const timelineControls = document.getElementById('timeline-controls');
+    
+    if (mode === 'timeline') {
+        timelineBtn?.classList.add('active');
+        calendarBtn?.classList.remove('active');
+        if (timelineContainer) timelineContainer.style.display = 'block';
+        if (calendarView) calendarView.style.display = 'none';
+        if (timelineControls) timelineControls.style.display = 'block';
+    } else {
+        calendarBtn?.classList.add('active');
+        timelineBtn?.classList.remove('active');
+        if (timelineContainer) timelineContainer.style.display = 'none';
+        if (calendarView) calendarView.style.display = 'block';
+        if (timelineControls) timelineControls.style.display = 'none';
+        
+        // Initialize standard calendar if needed
+        if (pilotsData.length > 0) {
+            initializeStandardCalendar();
+        }
+    }
+}
+
+// Performance tables (reuse from existing system)
+function updatePerformanceTables() {
+    if (pilotsData.length === 0) return;
+    
+    // Update crew performance table
+    updateCrewPerformanceTable();
+    
+    // Update PTO balance table
+    updatePTOBalanceTable();
+}
+
+function updateCrewPerformanceTable() {
+    const tbody = document.querySelector('#crewPerformanceTable tbody');
+    if (!tbody) return;
+    
+    tbody.innerHTML = '';
+    
+    pilotsData.forEach(pilot => {
+        const stats = calculatePilotStats(pilot);
+        const row = document.createElement('tr');
+        
+        row.innerHTML = `
+            <td style="color: #e2e8f0;">${pilot.name}</td>
+            <td style="color: #94a3b8;">${pilot.role || 'Pilot'}</td>
+            <td style="color: #10b981;">${stats.activeDays}</td>
+            <td style="color: #ef4444;">${stats.offDays}</td>
+            <td style="color: #f59e0b;">${stats.vacationDays}</td>
+            <td><span class="badge" style="background: ${stats.statusColor};">${stats.currentStatus}</span></td>
+        `;
+        
+        tbody.appendChild(row);
+    });
+}
+
+function updatePTOBalanceTable() {
+    const tbody = document.querySelector('#ptoBalanceTable tbody');
+    if (!tbody) return;
+    
+    tbody.innerHTML = '';
+    
+    pilotsData.forEach(pilot => {
+        const ptoStats = calculatePTOStats(pilot);
+        const row = document.createElement('tr');
+        
+        row.innerHTML = `
+            <td style="color: #e2e8f0;">${pilot.name}</td>
+            <td style="color: #10b981;">${ptoStats.allocated}</td>
+            <td style="color: #ef4444;">${ptoStats.used}</td>
+            <td style="color: #3b82f6;">${ptoStats.available}</td>
+            <td>
+                <div class="progress" style="height: 20px; background: rgba(255,255,255,0.1);">
+                    <div class="progress-bar" style="width: ${ptoStats.usagePercent}%; background: ${ptoStats.usageColor};">
+                        ${ptoStats.usagePercent}%
+                    </div>
+                </div>
+            </td>
+        `;
+        
+        tbody.appendChild(row);
+    });
+}
+
+// Helper functions (reuse existing calculation logic)
+function calculatePilotStats(pilot) {
+    let activeDays = 0;
+    let offDays = 0;
+    let vacationDays = 0;
+    
+    pilot.schedule.forEach(day => {
+        if (day === 'P' || day === 'S' || day === 'H' || day === 'R' || day === 'T') {
+            activeDays++;
+        } else if (day === 'X') {
+            offDays++;
+        } else if (day === 'V') {
+            vacationDays++;
+        }
+    });
+    
+    // Determine current status (today's assignment)
+    const today = new Date();
+    const todayIndex = 0; // Today is index 0
+    const currentCode = pilot.schedule[todayIndex] || '';
+    const currentStatus = ROLE_NAMES[currentCode] || 'Available';
+    const statusColor = ROLE_COLORS[currentCode]?.bg || '#6b7280';
+    
+    return {
+        activeDays,
+        offDays,
+        vacationDays,
+        currentStatus,
+        statusColor
+    };
+}
+
+function calculatePTOStats(pilot) {
+    const allocated = 20; // Standard allocation
+    const used = pilot.schedule.filter(day => day === 'V').length;
+    const available = allocated - used;
+    const usagePercent = Math.round((used / allocated) * 100);
+    
+    let usageColor = '#10b981'; // Green
+    if (usagePercent > 80) usageColor = '#ef4444'; // Red
+    else if (usagePercent > 60) usageColor = '#f59e0b'; // Yellow
+    
+    return {
+        allocated,
+        used,
+        available,
+        usagePercent,
+        usageColor
+    };
+}
+
+// Utility functions
+function showNotification(message, type = 'info') {
+    // Remove existing notification
+    const existing = document.querySelector('.notification');
+    if (existing) {
+        existing.remove();
+    }
+    
+    const colors = {
+        success: '#059669',
+        warning: '#d97706', 
+        error: '#ef4444',
+        info: '#0891b2'
+    };
+    
+    // Create notification
+    const notification = document.createElement('div');
+    notification.className = 'notification';
+    notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: ${colors[type] || colors.info};
+        color: white;
+        padding: 1rem;
+        border-radius: 8px;
+        z-index: 10000;
+        max-width: 300px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        backdrop-filter: blur(10px);
+    `;
+    notification.textContent = message;
+    document.body.appendChild(notification);
+    
+    // Auto-remove after 3 seconds
+    setTimeout(() => {
+        if (notification.parentNode) {
+            notification.parentNode.removeChild(notification);
+        }
+    }, 3000);
+}
+
+// CSV Export function
+function exportToCSV() {
+    if (!syncfusionGantt || !pilotsData.length) {
+        showNotification('No data to export', 'warning');
+        return;
+    }
+    
+    let csvContent = 'Pilot,Role,Start Date,End Date,Duration (Days)\n';
+    
+    // Get all task data from Gantt
+    const flatData = syncfusionGantt.flatData;
+    
+    flatData.forEach(task => {
+        if (task.Pilot) { // Only export assignment tasks, not pilot parent tasks
+            const startDate = task.StartDate ? task.StartDate.toLocaleDateString() : 'N/A';
+            const endDate = task.EndDate ? task.EndDate.toLocaleDateString() : 'N/A';
+            const duration = task.Duration || 1;
+            
+            csvContent += `"${task.Pilot}","${task.TaskName}","${startDate}","${endDate}",${duration}\n`;
+        }
+    });
+    
+    // Download CSV
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `flaps_schedule_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    showNotification('Schedule exported to CSV', 'success');
+}
+
+// Monthly view for standard calendar compatibility
+function setMonthlyView() {
+    setViewMode('calendar');
+}
+
+// Expose global functions for HTML onclick handlers
+window.setView = setView;
+window.setViewMode = setViewMode;
+window.setMonthlyView = setMonthlyView;
+window.zoomIn = zoomIn;
+window.zoomOut = zoomOut;
+window.exportToCSV = exportToCSV;
+
+console.log('FLAPS Syncfusion Gantt module loaded');
