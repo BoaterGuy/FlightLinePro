@@ -118,15 +118,14 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
-### July 23, 2025 - FullCalendar Premium Timeline Implementation & Native Month Delineation
-- **FullCalendar Premium Integration**: Successfully implemented using valid commercial license (0132331602-fcs-1753288521)
-- **Professional Timeline Features**: Resource timeline with pilots as vertical resources, schedule blocks as horizontal timeline events
-- **Multi-Period Zoom Views**: Implemented 1-month, 2-month, quarter, and year view modes with automatic slot width adjustment
-- **Native slotLabelFormat Implementation**: Two-row timeline headers with month names (top) and weekday+day (bottom)
-- **Background Events Month Delineation**: Alternating month backgrounds using FullCalendar background events (#1e1e2f/#262638)
-- **Clean Date Formatting**: Simplified timeline headers showing "July" / "Mon 1, Tue 2" format for optimal readability
-- **Interactive Features**: Drag/drop, right-click context menus, overlap detection, copy/paste functionality maintained
-- **Aviation Scheduling**: All role types (PIC, SIC, Cabin Server, Vacation, etc.) with proper color coding and tooltips
+### July 23, 2025 - FullCalendar Premium Native Date Formatting Implementation
+- **Native slotLabelFormat Implementation**: Proper two-row timeline headers using FullCalendar's built-in formatting
+- **Correct Header Structure**: Top row shows day numbers (1, 2, 3), bottom row shows single-letter weekdays (M, T, W)
+- **Removed Custom DOM Manipulation**: Eliminated updateSlotLabels function and MutationObserver that overrode native formatting
+- **Pure FullCalendar Approach**: Using array format `[{ day: 'numeric' }, { weekday: 'narrow' }]` across all timeline views
+- **Weekend Classification**: Proper slotLabelClassNames returning arrays for Saturday/Sunday highlighting
+- **No Manual Text Editing**: All date formatting now handled by FullCalendar's native Intl.DateTimeFormat engine
+- **Consistent Across Views**: Applied to resourceTimelineMonth, resourceTimelineWeek, resourceTimeline2Months, resourceTimelineQuarter, resourceTimelineYear
 
 ### July 23, 2025 - Aggressive Timeline Jitter Fixes & Performance Optimization
 - **Nuclear Hover Disable**: Force disabled all hover pointer events to eliminate jittery behavior completely

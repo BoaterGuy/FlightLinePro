@@ -75,8 +75,8 @@ async function initializeFullCalendar() {
                     duration: { weeks: 1 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'long', year: 'numeric' }, // Top tier: "July 2025" 
-                        { weekday: 'narrow', day: 'numeric' } // Lower tier: "M 1", "T 2"
+                        { day: 'numeric' },    // Top row: 1, 2, 3
+                        { weekday: 'narrow' }  // Bottom row: M, T, W
                     ],
                     slotLabelClassNames: function(arg) {
                         const day = arg.date.getDay();
@@ -89,8 +89,8 @@ async function initializeFullCalendar() {
                     duration: { months: 1 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'long', year: 'numeric' }, // Top tier: "July 2025"
-                        { weekday: 'narrow', day: 'numeric' } // Lower tier: "M 1", "T 2"
+                        { day: 'numeric' },    // Top row: 1, 2, 3
+                        { weekday: 'narrow' }  // Bottom row: M, T, W
                     ],
                     slotLabelClassNames: function(arg) {
                         const day = arg.date.getDay();
@@ -104,8 +104,8 @@ async function initializeFullCalendar() {
                     duration: { months: 2 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'short', year: 'numeric' }, // Top tier: "Jul 2025"
-                        { weekday: 'narrow', day: 'numeric' } // Lower tier: "M 1", "T 2"
+                        { day: 'numeric' },    // Top row: 1, 2, 3
+                        { weekday: 'narrow' }  // Bottom row: M, T, W
                     ],
                     slotLabelClassNames: function(arg) {
                         const day = arg.date.getDay();
@@ -119,8 +119,8 @@ async function initializeFullCalendar() {
                     duration: { months: 3 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'short', year: 'numeric' }, // Top tier: "Jul 2025"
-                        { weekday: 'narrow', day: 'numeric' } // Lower tier: "M 1", "T 2"
+                        { day: 'numeric' },    // Top row: 1, 2, 3
+                        { weekday: 'narrow' }  // Bottom row: M, T, W
                     ],
                     slotLabelClassNames: function(arg) {
                         const day = arg.date.getDay();
@@ -134,8 +134,8 @@ async function initializeFullCalendar() {
                     duration: { months: 12 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'short', year: 'numeric' }, // Top tier: "Jul 2025"
-                        { weekday: 'narrow', day: 'numeric' } // Lower tier: "M 1", "T 2"
+                        { day: 'numeric' },    // Top row: 1, 2, 3
+                        { weekday: 'narrow' }  // Bottom row: M, T, W
                     ],
                     slotLabelClassNames: function(arg) {
                         const day = arg.date.getDay();
@@ -898,21 +898,7 @@ function customizeSlotLabels() {
     `;
     document.head.appendChild(style);
     
-    // Use MutationObserver to watch for DOM changes and update labels
-    const observer = new MutationObserver(function(mutations) {
-        mutations.forEach(function(mutation) {
-            if (mutation.type === 'childList') {
-                // Update slot labels when DOM changes
-                updateSlotLabels();
-            }
-        });
-    });
-    
-    // Start observing
-    observer.observe(document.body, {
-        childList: true,
-        subtree: true
-    });
+    // REMOVED: MutationObserver for slot label updates - now using native FullCalendar formatting
 }
 
 // Generate background events for alternating month colors
@@ -947,31 +933,7 @@ function generateMonthBackgroundEvents(startDate, endDate) {
 }
 
 // Function to update slot labels to show only day numbers
-function updateSlotLabels() {
-    // Update timeline slot labels (the column headers)
-    const slotLabels = document.querySelectorAll('.fc-timeline-slot-label');
-    slotLabels.forEach(label => {
-        const cushion = label.querySelector('.fc-timeline-slot-cushion');
-        if (cushion) {
-            const text = cushion.textContent;
-            // Extract just the day number from the text
-            const dayMatch = text.match(/\b(\d{1,2})\b/);
-            if (dayMatch) {
-                cushion.textContent = dayMatch[1];
-            }
-        }
-    });
-    
-    // Also update regular column headers
-    const colHeaders = document.querySelectorAll('.fc-col-header-cell .fc-col-header-cell-cushion');
-    colHeaders.forEach(header => {
-        const text = header.textContent;
-        const dayMatch = text.match(/\b(\d{1,2})\b/);
-        if (dayMatch) {
-            header.textContent = dayMatch[1];
-        }
-    });
-}
+// REMOVED: updateSlotLabels function - now using native FullCalendar slotLabelFormat
 
 // View mode switching between timeline and standard calendar
 function setViewMode(mode) {
