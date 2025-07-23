@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FLAPS - Horizontal Timeline Gantt Demo</title>
+    
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Syncfusion CSS -->
+    <link href="https://cdn.syncfusion.com/ej2/material.css" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link href="/style.css" rel="stylesheet">
+    
+    <style>
+        body {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            color: #e2e8f0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            min-height: 100vh;
+        }
+        
+        .demo-container {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(100, 116, 139, 0.2);
+            border-radius: 16px;
+            padding: 2rem;
+            margin: 2rem auto;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+        
+        .gantt-container {
+            background: rgba(30, 41, 59, 0.6);
+            border-radius: 12px;
+            padding: 1rem;
+            border: 1px solid rgba(100, 116, 139, 0.3);
+        }
+        
+        .color-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding: 1rem;
+            background: rgba(51, 65, 85, 0.4);
+            border-radius: 8px;
+        }
+        
+        .color-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+        }
+        
+        .color-square {
+            width: 16px;
+            height: 16px;
+            border-radius: 3px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+        
+        .btn-secondary {
+            background: rgba(100, 116, 139, 0.3);
+            border: 1px solid rgba(100, 116, 139, 0.5);
+            color: #e2e8f0;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(100, 116, 139, 0.5);
+            color: #f1f5f9;
+        }
+        
+        .data-preview {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(100, 116, 139, 0.3);
+            border-radius: 8px;
+            padding: 1rem;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 0.875rem;
+            white-space: pre-wrap;
+            overflow-x: auto;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        h1, h2 {
+            color: #f1f5f9;
+            font-weight: 600;
+        }
+        
+        .alert-info {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: #93c5fd;
+        }
+        
+        .alert-success {
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            color: #86efac;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="demo-container">
+            <div class="row mb-4">
+                <div class="col-12">
+                    <h1 class="mb-3">🚁 FLAPS - Horizontal Timeline Gantt Demo</h1>
+                    <div class="alert alert-info">
+                        <strong>Horizontal Timeline Approach:</strong> Multiple PIC assignments appear as separate horizontal bars on the Work Line, not as separate rows. Each pilot has exactly 3 lines: Work Line (P,S,I), Training Line (T,R), and Requested Off Line (X,V).
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Controls -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="d-flex gap-3 flex-wrap">
+                        <button class="btn btn-primary" onclick="loadHorizontalData()">
+                            🔄 Load Timeline Data
+                        </button>
+                        <button class="btn btn-secondary" onclick="expandAll()">
+                            📈 Expand All
+                        </button>
+                        <button class="btn btn-secondary" onclick="collapseAll()">
+                            📉 Collapse All
+                        </button>
+                        <button class="btn btn-secondary" onclick="toggleDataPreview()">
+                            📊 Toggle Data Preview
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Color Legend -->
+            <div class="color-legend" id="colorLegend">
+                <!-- Legend will be populated by JavaScript -->
+            </div>
+            
+            <!-- Gantt Chart Container -->
+            <div class="gantt-container">
+                <div id="horizontalGantt" style="height: 600px;"></div>
+            </div>
+            
+            <!-- Data Preview -->
+            <div class="mt-4 d-none" id="dataPreview">
+                <h5>📋 Raw Data Preview</h5>
+                <div class="data-preview" id="dataPreviewContent">
+                    Loading data preview...
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Syncfusion JS -->
+    <script src="https://cdn.syncfusion.com/ej2/dist/ej2.min.js"></script>
+    
+    <!-- License Key -->
+    <script>
+        ej.base.registerLicense('Ngo9BigBOggjHTQxAR8/V1JEaF5cXmRCeUx1RXxbf1x1ZFBMZV9bR3FPIiBoS35Rc0VkW3xfd3FWRWdaUkN1VEFd');
+    </script>
+    
+    <!-- Horizontal Gantt Implementation -->
+    <script src="/horizontal_gantt.js"></script>
+    
+    <script>
+        let ganttInstance = null;
+        
+        // Sample data for demo (same structure as before)
+        const sampleScheduleData = [
+            // John Doe - Work Line with multiple PIC assignments
+            { pilotId: 101, name: "John Doe", date: "2025-07-23", code: "P" },
+            { pilotId: 101, name: "John Doe", date: "2025-07-24", code: "P" },
+            { pilotId: 101, name: "John Doe", date: "2025-07-26", code: "S" },
+            { pilotId: 101, name: "John Doe", date: "2025-07-27", code: "S" },
+            { pilotId: 101, name: "John Doe", date: "2025-07-29", code: "P" }, // Separate PIC block
+            { pilotId: 101, name: "John Doe", date: "2025-07-30", code: "P" },
+            { pilotId: 101, name: "John Doe", date: "2025-08-01", code: "T" }, // Training Line
+            { pilotId: 101, name: "John Doe", date: "2025-08-02", code: "V" }, // Requested Off Line
+            { pilotId: 101, name: "John Doe", date: "2025-08-03", code: "V" },
+            
+            // Jane Smith - Multiple assignment types
+            { pilotId: 102, name: "Jane Smith", date: "2025-07-23", code: "S" },
+            { pilotId: 102, name: "Jane Smith", date: "2025-07-24", code: "P" },
+            { pilotId: 102, name: "Jane Smith", date: "2025-07-25", code: "P" },
+            { pilotId: 102, name: "Jane Smith", date: "2025-07-27", code: "I" }, // Separate incentive block
+            { pilotId: 102, name: "Jane Smith", date: "2025-07-29", code: "R" }, // Training Line
+            { pilotId: 102, name: "Jane Smith", date: "2025-07-31", code: "X" }, // Requested Off Line
+            
+            // Mike Wilson - Complex schedule
+            { pilotId: 103, name: "Mike Wilson", date: "2025-07-23", code: "P" },
+            { pilotId: 103, name: "Mike Wilson", date: "2025-07-25", code: "S" }, // Gap creates separate bars
+            { pilotId: 103, name: "Mike Wilson", date: "2025-07-26", code: "S" },
+            { pilotId: 103, name: "Mike Wilson", date: "2025-07-28", code: "P" }, // Another PIC block
+            { pilotId: 103, name: "Mike Wilson", date: "2025-07-30", code: "T" }, // Training
+            { pilotId: 103, name: "Mike Wilson", date: "2025-08-01", code: "V" }, // Vacation
+            { pilotId: 103, name: "Mike Wilson", date: "2025-08-02", code: "V" },
+        ];
+        
+        // Initialize color legend
+        function initializeColorLegend() {
+            const legendContainer = document.getElementById('colorLegend');
+            const colors = window.HorizontalGantt.CODE_COLORS;
+            
+            let legendHTML = '<h6 class="me-3 mb-0">Color Legend:</h6>';
+            
+            Object.entries(colors).forEach(([code, colorInfo]) => {
+                legendHTML += `
+                    <div class="color-item">
+                        <div class="color-square" style="background-color: ${colorInfo.bg}"></div>
+                        <span><strong>${code}</strong> - ${colorInfo.name}</span>
+                    </div>
+                `;
+            });
+            
+            legendContainer.innerHTML = legendHTML;
+        }
+        
+        // Load database data and initialize horizontal Gantt
+        async function loadHorizontalData() {
+            console.log('🔄 Loading database data for horizontal timeline...');
+            
+            try {
+                // Show loading indicator
+                document.getElementById('dataPreviewContent').textContent = 'Loading data from database...';
+                
+                // Fetch data from API
+                const response = await fetch('/api/structured-schedule');
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const databaseData = await response.json();
+                console.log(`📊 Loaded ${databaseData.length} schedule records from database`);
+                
+                // Use database data if available, otherwise sample data
+                const dataToUse = databaseData.length > 0 ? databaseData : sampleScheduleData;
+                const dataSource = databaseData.length > 0 ? 'Database' : 'Sample';
+                
+                // Show data preview
+                document.getElementById('dataPreviewContent').textContent = 
+                    `Data Source: ${dataSource}\n\n` +
+                    JSON.stringify(dataToUse.slice(0, 10), null, 2) + 
+                    '\n... (' + dataToUse.length + ' total records)';
+                
+                // Destroy existing Gantt if it exists
+                if (ganttInstance) {
+                    ganttInstance.destroy();
+                }
+                
+                // Initialize new horizontal Gantt
+                ganttInstance = window.HorizontalGantt.initializeHorizontalGantt(
+                    'horizontalGantt', 
+                    dataToUse
+                );
+                
+                console.log(`✅ ${dataSource} data loaded successfully with horizontal timeline`);
+                
+            } catch (error) {
+                console.error('❌ Error loading data:', error);
+                
+                // Fallback to sample data on error
+                console.log('🔄 Falling back to sample data...');
+                
+                document.getElementById('dataPreviewContent').textContent = 
+                    'Data Source: Sample (Database Error)\n\n' +
+                    JSON.stringify(sampleScheduleData.slice(0, 10), null, 2) + 
+                    '\n... (' + sampleScheduleData.length + ' total records)';
+                
+                if (ganttInstance) {
+                    ganttInstance.destroy();
+                }
+                
+                ganttInstance = window.HorizontalGantt.initializeHorizontalGantt(
+                    'horizontalGantt', 
+                    sampleScheduleData
+                );
+            }
+        }
+        
+        // Expand all rows
+        function expandAll() {
+            if (ganttInstance) {
+                ganttInstance.expandAll();
+            }
+        }
+        
+        // Collapse all rows
+        function collapseAll() {
+            if (ganttInstance) {
+                ganttInstance.collapseAll();
+            }
+        }
+        
+        // Toggle data preview
+        function toggleDataPreview() {
+            const preview = document.getElementById('dataPreview');
+            preview.classList.toggle('d-none');
+        }
+        
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 Horizontal Timeline Gantt Demo initialized');
+            initializeColorLegend();
+            loadHorizontalData(); // Auto-load data on page load
+        });
+    </script>
+</body>
+</html>

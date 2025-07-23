@@ -62,6 +62,11 @@ def structured_gantt():
     """Serve the structured Gantt chart demo"""
     return send_from_directory('static', 'structured_gantt_demo.html')
 
+@app.route('/horizontal-gantt')
+def horizontal_gantt():
+    """Serve the horizontal timeline Gantt chart demo"""
+    return send_from_directory('static', 'horizontal_gantt_demo.html')
+
 @app.route('/api/schedule')
 def get_schedule():
     """API endpoint to return pilot schedule data"""
@@ -135,6 +140,16 @@ def serve_interactive_script():
     response.headers['Expires'] = '0'
     response.headers['Last-Modified'] = datetime.now().strftime('%a, %d %b %Y %H:%M:%S GMT')
     return response
+
+@app.route('/horizontal_gantt.js')
+def serve_horizontal_gantt_js():
+    """Serve the horizontal Gantt JavaScript file"""
+    return send_from_directory('static', 'horizontal_gantt.js', mimetype='application/javascript')
+
+@app.route('/structured_gantt.js')
+def serve_structured_gantt_js():
+    """Serve the structured Gantt JavaScript file"""
+    return send_from_directory('static', 'structured_gantt.js', mimetype='application/javascript')
 
 @app.route('/static/calendar/<path:filename>')
 def serve_calendar_static(filename):
