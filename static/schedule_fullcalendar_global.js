@@ -73,13 +73,34 @@ async function initializeFullCalendar() {
                 },
                 resourceTimelineWeek: {
                     duration: { weeks: 1 },
-                    slotDuration: '1:00:00',
+                    slotDuration: { days: 1 },
                     slotLabelFormat: { weekday: 'short', day: 'numeric' }
                 },
                 resourceTimelineMonth: {
                     duration: { months: 1 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: { day: 'numeric' }
+                },
+                resourceTimeline2Months: {
+                    type: 'resourceTimeline',
+                    duration: { months: 2 },
+                    slotDuration: { days: 1 },
+                    slotLabelFormat: { day: 'numeric', month: 'short' },
+                    slotMinWidth: 25
+                },
+                resourceTimelineQuarter: {
+                    type: 'resourceTimeline',
+                    duration: { months: 3 },
+                    slotDuration: { days: 1 },
+                    slotLabelFormat: { day: 'numeric', month: 'short' },
+                    slotMinWidth: 18
+                },
+                resourceTimelineYear: {
+                    type: 'resourceTimeline',
+                    duration: { years: 1 },
+                    slotDuration: { weeks: 1 },
+                    slotLabelFormat: { month: 'short', day: 'numeric' },
+                    slotMinWidth: 8
                 }
             },
             
@@ -540,24 +561,145 @@ function setMonthlyView() {
 function setView(viewType) {
     if (!calendar) return;
     
-    const viewMap = {
-        '1month': 'resourceTimelineMonth',
-        '2months': 'resourceTimelineMonth', // Could be customized
-        'quarter': 'resourceTimelineMonth', // Could show 3 months
-        'year': 'resourceTimelineMonth', // Could show full year
-        'week': 'resourceTimelineWeek',
-        'day': 'resourceTimelineDay'
-    };
+    console.log(`Setting view to ${viewType}`);
     
-    const fullCalendarView = viewMap[viewType] || 'resourceTimelineMonth';
-    calendar.changeView(fullCalendarView);
+    const today = new Date();
+    let startDate = new Date(today.getFullYear(), today.getMonth(), 1); // Start of current month
+    let endDate;
+    let viewName = 'resourceTimelineMonth';
+    
+    switch (viewType) {
+        case '1month':
+            // Show current month only
+            startDate = new Date(today.getFullYear(), today.getMonth(), 1);
+            endDate = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+            viewName = 'resourceTimelineMonth';
+            break;
+            
+        case '2months':
+            // Show current month + next month
+            startDate = new Date(today.getFullYear(), today.getMonth(), 1);
+            endDate = new Date(today.getFullYear(), today.getMonth() + 2, 0);
+            // Create custom view for 2 months
+            if (!calendar.getOption('views')['resourceTimeline2Months']) {
+                calendar.setOption('views', {
+                    ...calendar.getOption('views'),
+                    resourceTimeline2Months: {
+                        type: 'resourceTimeline',
+                        duration: { months: 2 },
+                        slotDuration: { days: 1 },
+                        slotLabelFormat: { day: 'numeric', month: 'short' }
+                    }
+                });
+            }
+            viewName = 'resourceTimeline2Months';
+            break;
+            
+        case 'quarter':
+            // Show current quarter (3 months)
+            const quarterStartMonth = Math.floor(today.getMonth() / 3) * 3;
+            startDate = new Date(today.getFullYear(), quarterStartMonth, 1);
+            endDate = new Date(today.getFullYear(), quarterStartMonth + 3, 0);
+            // Create custom view for quarter
+            if (!calendar.getOption('views')['resourceTimelineQuarter']) {
+                calendar.setOption('views', {
+                    ...calendar.getOption('views'),
+                    resourceTimelineQuarter: {
+                        type: 'resourceTimeline',
+                        duration: { months: 3 },
+                        slotDuration: { days: 1 },
+                        slotLabelFormat: { day: 'numeric', month: 'short' }
+                    }
+                });
+            }
+            viewName = 'resourceTimelineQuarter';
+            break;
+            
+        case 'year':
+            // Show full year
+            startDate = new Date(today.getFullYear(), 0, 1);
+            endDate = new Date(today.getFullYear(), 11, 31);
+            // Create custom view for year
+            if (!calendar.getOption('views')['resourceTimelineYear']) {
+                calendar.setOption('views', {
+                    ...calendar.getOption('views'),
+                    resourceTimelineYear: {
+                        type: 'resourceTimeline',
+                        duration: { years: 1 },
+                        slotDuration: { weeks: 1 },
+                        slotLabelFormat: { month: 'short', day: 'numeric' }
+                    }
+                });
+            }
+            viewName = 'resourceTimelineYear';
+            break;
+            
+        case 'week':
+            viewName = 'resourceTimelineWeek';
+            break;
+            
+        case 'day':
+            viewName = 'resourceTimelineDay';
+            break;
+            
+        default:
+            viewName = 'resourceTimelineMonth';
+    }
+    
+    // Change to the view
+    calendar.changeView(viewName);
+    
+    // Set the date range for multi-month views
+    if (['2months', 'quarter', 'year'].includes(viewType)) {
+        calendar.gotoDate(startDate);
+    } else if (viewType === '1month') {
+        calendar.gotoDate(today);
+    }
     
     // Update active button
     document.querySelectorAll('.view-btn').forEach(btn => btn.classList.remove('active'));
     const button = document.getElementById(`view-${viewType}`);
     if (button) button.classList.add('active');
     
-    console.log(`Set view to ${viewType} (${fullCalendarView})`);
+    console.log(`View set to ${viewType} (${viewName}), showing ${startDate.toDateString()} to ${endDate ? endDate.toDateString() : 'end of period'}`);
+    
+    // Adjust slot width for better visibility
+    setTimeout(() => {
+        adjustSlotWidth(viewType);
+    }, 100);
+}
+
+// Adjust slot width based on view type for optimal visibility
+function adjustSlotWidth(viewType) {
+    if (!calendar) return;
+    
+    let slotMinWidth;
+    
+    switch (viewType) {
+        case '1month':
+            slotMinWidth = 50; // Larger slots for single month
+            break;
+        case '2months':
+            slotMinWidth = 25; // Medium slots for 2 months
+            break;
+        case 'quarter':
+            slotMinWidth = 18; // Smaller slots for quarter view
+            break;
+        case 'year':
+            slotMinWidth = 8; // Very small slots for year view
+            break;
+        case 'week':
+            slotMinWidth = 100; // Large slots for week view
+            break;
+        case 'day':
+            slotMinWidth = 60; // Medium slots for day view (hourly)
+            break;
+        default:
+            slotMinWidth = 50;
+    }
+    
+    calendar.setOption('slotMinWidth', slotMinWidth);
+    console.log(`Adjusted slot width to ${slotMinWidth}px for ${viewType} view`);
 }
 
 // View mode switching between timeline and standard calendar
