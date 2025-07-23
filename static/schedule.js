@@ -138,8 +138,16 @@ function initializeTimeline() {
             scale: 'day',
             step: 1
         },
-        // No snap function to prevent jumping during hover
-        snap: null,
+        // Snap function for precise day-level alignment
+        snap: function(date, scale, step) {
+            const snapped = new Date(date);
+            snapped.setHours(0, 0, 0, 0);
+            // If dragging past noon, snap to next day
+            if (date.getHours() >= 12) {
+                snapped.setDate(snapped.getDate() + 1);
+            }
+            return snapped;
+        },
         // Zoom constraints for day-level precision
         zoomMin: 1000 * 60 * 60 * 24,        // 1 day minimum
         zoomMax: 1000 * 60 * 60 * 24 * 365,  // 1 year maximum
