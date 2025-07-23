@@ -882,7 +882,7 @@ function customizeSlotLabels() {
         
         /* Style weekend headers */
         .fc .fc-col-header-cell.fc-weekend {
-            background-color: rgba(255, 255, 255, 0.04);
+            background-color: rgba(255, 255, 255, 0.05);
         }
         
         /* Shade entire timeline lane for weekends */
