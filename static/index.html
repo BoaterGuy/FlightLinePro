@@ -542,39 +542,61 @@
 
         /* Enhanced name legibility for crew members */
         .e-gantt .e-treegridcell {
-            font-size: 14px !important;
-            font-weight: 500 !important;
+            font-size: 15px !important;
+            font-weight: 600 !important;
             color: #ffffff !important;
+            background: rgba(0, 0, 0, 0.3) !important;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8) !important;
+            padding: 8px 12px !important;
+            border-right: 2px solid rgba(255, 255, 255, 0.2) !important;
         }
 
         .e-gantt .e-treegridcell .e-treecell {
             color: #ffffff !important;
-            font-weight: 600 !important;
+            font-weight: 700 !important;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8) !important;
         }
 
-        /* Pilot name rows - extra emphasis */
+        /* Pilot name rows - maximum emphasis */
         .e-gantt .e-row[aria-level="0"] .e-treegridcell {
-            font-size: 16px !important;
-            font-weight: bold !important;
+            font-size: 18px !important;
+            font-weight: 900 !important;
             color: #ffffff !important;
-            background: rgba(255, 255, 255, 0.1) !important;
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.4), rgba(37, 99, 235, 0.6)) !important;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.9) !important;
+            border: 2px solid rgba(59, 130, 246, 0.5) !important;
+            border-radius: 6px !important;
+            margin: 2px !important;
+            padding: 10px 15px !important;
         }
 
-        /* Role group rows (Line 1, 2, 3) */
+        .e-gantt .e-row[aria-level="0"] .e-treegridcell .e-treecell {
+            color: #ffffff !important;
+            font-weight: 900 !important;
+            letter-spacing: 0.5px !important;
+        }
+
+        /* Role group rows (Line 1, 2, 3) - enhanced visibility */
         .e-gantt .e-row[aria-level="1"] .e-treegridcell {
+            font-size: 15px !important;
+            font-weight: 700 !important;
+            color: #fbbf24 !important;
+            background: rgba(245, 158, 11, 0.2) !important;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.8) !important;
+            border-left: 4px solid #fbbf24 !important;
+            padding: 6px 8px 6px 24px !important;
+            font-style: normal !important;
+        }
+
+        /* Individual role assignment rows - clear and readable */
+        .e-gantt .e-row[aria-level="2"] .e-treegridcell {
             font-size: 14px !important;
             font-weight: 600 !important;
-            color: #e2e8f0 !important;
-            font-style: italic !important;
-            padding-left: 20px !important;
-        }
-
-        /* Individual role assignment rows */
-        .e-gantt .e-row[aria-level="2"] .e-treegridcell {
-            font-size: 13px !important;
-            font-weight: 500 !important;
-            color: #d1d5db !important;
-            padding-left: 40px !important;
+            color: #e5e7eb !important;
+            background: rgba(255, 255, 255, 0.08) !important;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7) !important;
+            border-left: 3px solid #6b7280 !important;
+            padding: 5px 8px 5px 48px !important;
         }
 
         /* Custom taskbar colors */
@@ -604,6 +626,50 @@
         .e-gantt .e-timeline-top-header-cell {
             background: rgba(255, 255, 255, 0.12) !important;
             font-weight: 600 !important;
+        }
+
+        /* Grid header styling for better readability */
+        .e-gantt .e-gridheader .e-headercelldiv {
+            font-size: 16px !important;
+            font-weight: 700 !important;
+            color: #ffffff !important;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8) !important;
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.3), rgba(37, 99, 235, 0.5)) !important;
+            padding: 12px !important;
+        }
+
+        /* Wider left column for better name visibility */
+        .e-gantt .e-gridcontent .e-rowcell:first-child {
+            min-width: 350px !important;
+            max-width: 350px !important;
+        }
+
+        /* Force specific text styling on all tree elements */
+        .e-gantt .e-treecolumn-container .e-treecell,
+        .e-gantt .e-treecolumn-container,
+        .e-gantt .e-treegridcell * {
+            color: inherit !important;
+            font-weight: inherit !important;
+            text-shadow: inherit !important;
+        }
+
+        /* Ensure expand/collapse icons are visible */
+        .e-gantt .e-treegridexpand:before,
+        .e-gantt .e-treegridcollapse:before {
+            color: #60a5fa !important;
+            font-size: 14px !important;
+            font-weight: bold !important;
+        }
+
+        /* Override any default Syncfusion text colors */
+        .e-gantt .e-treegrid .e-row .e-rowcell {
+            color: inherit !important;
+        }
+
+        /* Specific styling for tree text content */
+        .e-gantt .e-treecell {
+            color: inherit !important;
+            font-weight: inherit !important;
         }
     </style>
 </head>

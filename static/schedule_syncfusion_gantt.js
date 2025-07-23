@@ -286,7 +286,7 @@ function initializeSyncfusionGantt() {
                 bottomTier: timelineConfig.bottomTier
             },
             columns: [
-                { field: 'TaskName', headerText: 'Crew Member / Role Line', width: 320 }
+                { field: 'TaskName', headerText: 'Crew Member / Role Line', width: 380, minWidth: 380 }
             ],
             gridLines: 'Both',
             allowSelection: true,
@@ -316,7 +316,7 @@ function initializeSyncfusionGantt() {
             },
             splitterSettings: {
                 columnIndex: 1,
-                position: '320px'
+                position: '380px'
             },
             treeColumnIndex: 0,
             // Event handlers
@@ -331,6 +331,11 @@ function initializeSyncfusionGantt() {
         });
         
         syncfusionGantt.appendTo('#syncfusion-gantt');
+        
+        // Apply additional text readability enhancements after render
+        setTimeout(() => {
+            enhanceTextReadability();
+        }, 500);
         
         console.log('Syncfusion Gantt initialized successfully');
         
@@ -417,6 +422,11 @@ function onActionComplete(args) {
         // Update performance tables after data changes
         updatePerformanceTables();
     }
+    
+    // Re-apply text readability enhancements after any action
+    setTimeout(() => {
+        enhanceTextReadability();
+    }, 100);
 }
 
 function onRowDataBound(args) {
@@ -798,6 +808,73 @@ function setMonthlyView() {
     setViewMode('calendar');
 }
 
+// Enhanced text readability function
+function enhanceTextReadability() {
+    console.log('Enhancing text readability...');
+    
+    // Force white text on all tree cells
+    const treeCells = document.querySelectorAll('#syncfusion-gantt .e-treecell');
+    treeCells.forEach(cell => {
+        cell.style.color = '#ffffff';
+        cell.style.fontWeight = 'bold';
+        cell.style.textShadow = '2px 2px 4px rgba(0, 0, 0, 0.9)';
+    });
+    
+    // Enhance pilot name rows specifically
+    const pilotRows = document.querySelectorAll('#syncfusion-gantt .e-row[aria-level="0"]');
+    pilotRows.forEach(row => {
+        const cells = row.querySelectorAll('.e-treegridcell, .e-treecell');
+        cells.forEach(cell => {
+            cell.style.fontSize = '18px';
+            cell.style.fontWeight = '900';
+            cell.style.color = '#ffffff';
+            cell.style.textShadow = '2px 2px 4px rgba(0, 0, 0, 0.9)';
+            cell.style.background = 'linear-gradient(135deg, rgba(59, 130, 246, 0.6), rgba(37, 99, 235, 0.8))';
+            cell.style.border = '2px solid rgba(59, 130, 246, 0.7)';
+            cell.style.borderRadius = '6px';
+            cell.style.padding = '12px 16px';
+            cell.style.margin = '2px';
+        });
+    });
+    
+    // Enhance role group rows
+    const roleGroupRows = document.querySelectorAll('#syncfusion-gantt .e-row[aria-level="1"]');
+    roleGroupRows.forEach(row => {
+        const cells = row.querySelectorAll('.e-treegridcell, .e-treecell');
+        cells.forEach(cell => {
+            cell.style.fontSize = '15px';
+            cell.style.fontWeight = '700';
+            cell.style.color = '#fbbf24';
+            cell.style.textShadow = '1px 1px 3px rgba(0, 0, 0, 0.8)';
+            cell.style.background = 'rgba(245, 158, 11, 0.25)';
+            cell.style.borderLeft = '4px solid #fbbf24';
+            cell.style.padding = '8px 12px 8px 28px';
+        });
+    });
+    
+    // Enhance individual assignment rows
+    const assignmentRows = document.querySelectorAll('#syncfusion-gantt .e-row[aria-level="2"]');
+    assignmentRows.forEach(row => {
+        const cells = row.querySelectorAll('.e-treegridcell, .e-treecell');
+        cells.forEach(cell => {
+            cell.style.fontSize = '14px';
+            cell.style.fontWeight = '600';
+            cell.style.color = '#e5e7eb';
+            cell.style.textShadow = '1px 1px 2px rgba(0, 0, 0, 0.7)';
+            cell.style.background = 'rgba(255, 255, 255, 0.1)';
+            cell.style.borderLeft = '3px solid #6b7280';
+            cell.style.padding = '6px 10px 6px 52px';
+        });
+    });
+    
+    // Force minimum column width
+    const leftColumn = document.querySelector('#syncfusion-gantt .e-gridcontent .e-table .e-columnheader:first-child');
+    if (leftColumn) {
+        leftColumn.style.width = '380px';
+        leftColumn.style.minWidth = '380px';
+    }
+}
+
 // Expose global functions for HTML onclick handlers
 window.setView = setView;
 window.setViewMode = setViewMode;
@@ -805,5 +882,6 @@ window.setMonthlyView = setMonthlyView;
 window.zoomIn = zoomIn;
 window.zoomOut = zoomOut;
 window.exportToCSV = exportToCSV;
+window.enhanceTextReadability = enhanceTextReadability;
 
 console.log('FLAPS Syncfusion Gantt module loaded');
