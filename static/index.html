@@ -153,9 +153,10 @@
             margin-bottom: 2rem;
         }
 
-        /* vis-timeline custom styling */
+        /* vis-timeline optimized styling */
         .vis-timeline {
             background: transparent !important;
+            border: none !important;
         }
         
         .vis-panel.vis-center,
@@ -183,186 +184,101 @@
             color: #e2e8f0 !important;
         }
         
-        /* Targeted jitter fix - preserve timeline positioning */
-        .vis-item {
-            transition: none !important;
-            backface-visibility: hidden !important;
-            -webkit-font-smoothing: subpixel-antialiased !important;
-            border-radius: 8px !important;
-            font-weight: 500 !important;
-            font-size: 11px !important;
-            padding: 4px 8px !important;
-            min-height: 24px !important;
-            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2) !important;
+        /* FullCalendar timeline and event styling */
+        .fc-timeline-slots {
+            background: rgba(255, 255, 255, 0.02) !important;
+        }
+        
+        .fc-timeline-slot {
+            border-right: 1px solid rgba(255, 255, 255, 0.1) !important;
+        }
+        
+        .fc-timeline-slot:hover {
+            background: rgba(255, 255, 255, 0.03) !important;
+        }
+        
+        .fc-event {
+            transition: all 0.2s ease !important;
             cursor: pointer !important;
-            user-select: none !important;
-            position: relative !important;
-            z-index: 2 !important;
+            backdrop-filter: blur(10px);
         }
         
-        /* Only disable hover effects, not positioning */
-        .vis-item:hover {
-            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2) !important;
+        .fc-event:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
         }
         
-        .vis-item:hover:not(.vis-selected) {
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
-            transform: translateY(-0.5px) !important;
-            transition: all 0.1s ease !important;
+        .fc-event-title {
+            font-weight: 500;
+            font-size: 11px;
         }
         
-        .vis-item.vis-selected {
-            box-shadow: 0 0 0 2px #60a5fa !important;
-            z-index: 999 !important;
+        /* FullCalendar timeline header styling */
+        .fc-timeline-header {
+            background: rgba(255, 255, 255, 0.02) !important;
+            border-bottom: 1px solid var(--glass-border) !important;
         }
         
-        /* Enhanced cursor and visual feedback for smooth dragging */
-        .vis-item.vis-range.vis-editable {
-            cursor: grab !important;
-            transition: none !important;
+        .fc-col-header-cell {
+            background: transparent !important;
+            border-right: 1px solid rgba(255, 255, 255, 0.1) !important;
+            color: #e2e8f0 !important;
+            font-weight: 500;
         }
         
-        .vis-item.vis-range.vis-editable.vis-moving {
-            cursor: grabbing !important;
-            transition: none !important;
-            opacity: 0.95 !important;
-            z-index: 1000 !important;
-            transform: none !important;
+        .fc-timeline-slot-label {
+            color: #e2e8f0 !important;
+            font-size: 12px;
         }
         
-        .vis-item.vis-range.vis-editable.vis-resizing {
-            cursor: ew-resize !important;
-            transition: none !important;
-            opacity: 0.95 !important;
-            z-index: 1000 !important;
-            transform: none !important;
-        }
-        
-        /* Optimize timeline container without breaking positioning */
-        .vis-timeline {
-            backface-visibility: hidden !important;
-            pointer-events: auto !important;
-            z-index: 1;
-        }
-        
-        .vis-item:not(.vis-moving):not(.vis-resizing) {
-            position: static !important;
-        }
-        
-        .vis-item.vis-selected {
-            box-shadow: 0 0 0 2px #60a5fa !important;
-        }
-        
-        /* Role-based timeline item colors */
-        .vis-item.role-P {
-            background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #1d4ed8 100%) !important;
-            border-color: #1d4ed8 !important;
-            color: white !important;
-        }
-
-        .vis-item.role-S {
-            background: linear-gradient(135deg, #87ceeb 0%, #4682b4 100%) !important;
-            border-color: #2c3e50 !important;
-            color: #2c3e50 !important;
-        }
-
-        .vis-item.role-H {
-            background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important;
-            border-color: #b91c1c !important;
-            color: white !important;
-        }
-
-        .vis-item.role-V {
-            background: linear-gradient(135deg, #eab308 0%, #f59e0b 100%) !important;
-            border-color: #d97706 !important;
-            color: #92400e !important;
-        }
-
-        .vis-item.role-X {
-            background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%) !important;
+        /* Role-based event colors for FullCalendar */
+        .fc-event.role-P {
+            background-color: #1f2937 !important;
             border-color: #374151 !important;
             color: white !important;
         }
-
-        .vis-item.role-R {
-            background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%) !important;
+        
+        .fc-event.role-S {
+            background-color: #3b82f6 !important;
+            border-color: #1d4ed8 !important;
+            color: white !important;
+        }
+        
+        .fc-event.role-H {
+            background-color: #f97316 !important;
+            border-color: #ea580c !important;
+            color: white !important;
+        }
+        
+        .fc-event.role-V {
+            background-color: #eab308 !important;
+            border-color: #ca8a04 !important;
+            color: #000000 !important;
+        }
+        
+        .fc-event.role-X {
+            background-color: #6b7280 !important;
+            border-color: #4b5563 !important;
+            color: white !important;
+        }
+        
+        .fc-event.role-R {
+            background-color: #7c3aed !important;
             border-color: #5b21b6 !important;
             color: white !important;
         }
-
-        .vis-item.role-T {
-            background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
-            border-color: #065f46 !important;
+        
+        .fc-event.role-T {
+            background-color: #059669 !important;
+            border-color: #047857 !important;
             color: white !important;
         }
         
-        .vis-item.role-I {
-            background: linear-gradient(135deg, #27ae60 0%, #1e8449 50%, #148a55 100%) !important;
-            border-color: #1e8449 !important;
+        .fc-event.role-I {
+            background-color: #10b981 !important;
+            border-color: #047857 !important;
             color: white !important;
         }
-
-        /* Timeline theme customization */
-        .vis-timeline {
-            background: transparent;
-            border: none;
-        }
-
-        .vis-panel.vis-background {
-            background: rgba(255, 255, 255, 0.02);
-        }
-
-        .vis-panel.vis-top,
-        .vis-panel.vis-bottom {
-            background: rgba(255, 255, 255, 0.05);
-            border-color: var(--glass-border);
-        }
-
-        .vis-labelset .vis-label {
-            background: rgba(255, 255, 255, 0.05);
-            color: #e2e8f0;
-            border-color: var(--glass-border);
-        }
-
-        .vis-time-axis .vis-text {
-            color: #cbd5e1;
-        }
-
-        .vis-time-axis .vis-grid.vis-minor {
-            border-color: rgba(255, 255, 255, 0.1);
-        }
-
-        .vis-time-axis .vis-grid.vis-major {
-            border-color: rgba(255, 255, 255, 0.2);
-        }
-
-        /* Role-based styling for timeline items */
-        .vis-item.role-P {
-            background-color: #1f2937;
-            border-color: #374151;
-            color: white;
-        }
-        
-        .vis-item.role-S {
-            background-color: #3b82f6;
-            border-color: #1d4ed8;
-            color: white;
-        }
-        
-        .vis-item.role-H {
-            background-color: #f97316;
-            border-color: #ea580c;
-            color: white;
-        }
-        
-        .vis-item.role-V {
-            background-color: #eab308;
-            border-color: #ca8a04;
-            color: black;
-        }
-        
-        .vis-item.role-X {
-            background-color: #6b7280;
             border-color: #4b5563;
             color: white;
         }
