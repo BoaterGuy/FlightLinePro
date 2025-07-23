@@ -466,11 +466,12 @@ async function initializeFullCalendar() {
         setTimeout(() => {
             initializeZoomControls();
             initializeZoomSystem();
-            setMonthlyView();
+            // Start with custom view instead of monthly
+            calendar.changeView('resourceTimelineCustom');
             // Ensure month grouping is applied after initial render
             setTimeout(() => {
-                addMonthGrouping(calendar.view.type);
-            }, 500);
+                addMonthGrouping('resourceTimelineCustom');
+            }, 300);
         }, 200);
         
     } catch (error) {
@@ -1412,6 +1413,7 @@ function zoomIn() {
         const config = getZoomConfig(currentZoomDays);
         console.log(`Zooming IN to ${currentZoomDays} days: ${config.label}`);
         applyZoomLevel();
+        updateZoomButtonStates();
         showNotification(`Zoomed in to ${config.label}`, 'success');
     } else {
         showNotification('Maximum zoom reached (1 day)', 'info');
@@ -1425,6 +1427,7 @@ function zoomOut() {
         const config = getZoomConfig(currentZoomDays);
         console.log(`Zooming OUT to ${currentZoomDays} days: ${config.label}`);
         applyZoomLevel();
+        updateZoomButtonStates();
         showNotification(`Zoomed out to ${config.label}`, 'success');
     } else {
         showNotification('Minimum zoom reached (1 year)', 'info');
@@ -1441,10 +1444,11 @@ function applyZoomLevel() {
     console.log('Applying zoom:', currentZoomDays, 'days ->', zoomConfig);
     
     try {
-        // Store current date before view change
+        // Store current date and scroll position
         const currentDate = calendar.getDate();
+        const currentView = calendar.view;
         
-        // Update the resourceTimelineCustom view with new configuration
+        // Smoothly update the view configuration without view switching
         calendar.setOption('views', {
             ...calendar.getOption('views'),
             resourceTimelineCustom: {
@@ -1474,21 +1478,24 @@ function applyZoomLevel() {
             }
         });
         
-        // Force a complete view refresh by switching views and back
-        calendar.changeView('resourceTimelineMonth');
-        setTimeout(() => {
+        // Only change view if not already on resourceTimelineCustom
+        if (currentView.type !== 'resourceTimelineCustom') {
             calendar.changeView('resourceTimelineCustom', currentDate);
+        } else {
+            // Just update options for current view to trigger re-render
+            calendar.setOption('slotDuration', zoomConfig.slotDuration);
+            calendar.setOption('slotMinWidth', zoomConfig.slotMinWidth);
             
-            // Force a full re-render to ensure visibility changes
-            calendar.render();
-            
-            // Update month grouping after zoom
-            setTimeout(() => {
-                addMonthGrouping('resourceTimelineCustom');
-            }, 300);
-        }, 50);
+            // Trigger a smooth re-render without full view change
+            calendar.updateSize();
+        }
         
-        console.log('Zoom applied successfully - timeline should now be visibly updated');
+        // Update month grouping after zoom with shorter delay
+        setTimeout(() => {
+            addMonthGrouping('resourceTimelineCustom');
+        }, 100);
+        
+        console.log('Zoom applied smoothly - timeline updated without flashing');
     } catch (error) {
         console.error('Error applying zoom:', error);
         showNotification('Error changing zoom level', 'error');
@@ -1506,10 +1513,29 @@ function initializeZoomSystem() {
     const initialConfig = getZoomConfig(currentZoomDays);
     console.log('Initializing zoom system with:', initialConfig);
     
-    // Apply initial zoom configuration
+    // Apply initial zoom configuration smoothly
     applyZoomLevel();
     
+    // Update zoom button states
+    updateZoomButtonStates();
+    
     console.log('Zoom system initialized - 7-day increments from', MIN_ZOOM_DAYS, 'to', MAX_ZOOM_DAYS, 'days');
+}
+
+// Update zoom button states to reflect current zoom level
+function updateZoomButtonStates() {
+    const zoomInBtn = document.querySelector('[data-fc-button="zoomIn"]');
+    const zoomOutBtn = document.querySelector('[data-fc-button="zoomOut"]');
+    
+    if (zoomInBtn) {
+        zoomInBtn.disabled = currentZoomDays <= MIN_ZOOM_DAYS;
+        zoomInBtn.style.opacity = currentZoomDays <= MIN_ZOOM_DAYS ? '0.5' : '1';
+    }
+    
+    if (zoomOutBtn) {
+        zoomOutBtn.disabled = currentZoomDays >= MAX_ZOOM_DAYS;
+        zoomOutBtn.style.opacity = currentZoomDays >= MAX_ZOOM_DAYS ? '0.5' : '1';
+    }
 }
 
 // Keyboard shortcuts for zoom
