@@ -220,6 +220,7 @@ async function initializeFullCalendar() {
                     type: 'resourceTimeline',
                     duration: { months: 2 },
                     slotDuration: { days: 1 },
+                    slotMinWidth: 5,
                     slotLabelFormat: [
                         { month: 'short', year: 'numeric' }, // Top row: Jul 2025 (spans month)
                         { day: 'numeric' },                  // Middle row: 1, 2, 3
@@ -242,8 +243,7 @@ async function initializeFullCalendar() {
                         
                         return classes;
                     },
-                    dayHeaders: true,
-                    slotMinWidth: 25
+                    dayHeaders: true
                 },
                 resourceTimelineQuarter: {
                     type: 'resourceTimeline',
@@ -370,6 +370,10 @@ async function initializeFullCalendar() {
             scrollTime: '06:00:00',
             scrollTimeReset: false,
             
+            // Layout settings for fit-to-screen
+            expandRows: true,
+            contentHeight: 'auto',
+            
             // Resource settings
             resourceAreaHeaderContent: 'Crew Members',
             resourceAreaWidth: '200px',
@@ -479,7 +483,8 @@ async function initializeFullCalendar() {
         // Initialize zoom controls and set initial view
         setTimeout(() => {
             initializeZoomControls();
-            initializeTimelineScrolling();
+            // Timeline scrolling disabled for fit-to-screen compression mode
+            // initializeTimelineScrolling();
             initializeZoomSystem();
             // Start with custom view instead of monthly
             calendar.changeView('resourceTimelineCustom');

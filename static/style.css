@@ -419,3 +419,27 @@ strong {
     padding: 0 !important;
     z-index: auto !important;
     transition: none !important;
+/* Fit-to-screen for 2 Month View - disable horizontal scrolling */
+.fc-view-harness {
+    overflow-x: hidden;
+}
+
+.fc-scroller-harness {
+    overflow-x: hidden;
+}
+
+.fc-timeline-body .fc-scroller {
+    overflow-x: hidden !important;
+}
+
+/* Force timeline to fit exactly to container width */
+.fc-timeline-slots {
+    width: 100% !important;
+    min-width: unset !important;
+}
+
+.fc-timeline-slot {
+    min-width: 5px !important;
+    flex-grow: 1;
+    flex-shrink: 1;
+}
