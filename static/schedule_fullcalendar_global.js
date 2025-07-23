@@ -7,21 +7,76 @@ let pilotsData = [];
 let copiedEvent = null;
 let currentViewMode = 'timeline'; // 'timeline' or 'calendar'
 
-// Zoom system variables with granular 7-day increments
-let currentZoomLevel = 4; // Default to '4 weeks' view
-const zoomLevels = [
-    { name: '6months', view: 'resourceTimelineCustom', duration: { months: 6 }, slotDuration: { weeks: 1 }, slotMinWidth: 15, label: '6 Months' },
-    { name: '3months', view: 'resourceTimelineCustom', duration: { months: 3 }, slotDuration: { weeks: 1 }, slotMinWidth: 20, label: '3 Months' },
-    { name: '2months', view: 'resourceTimelineCustom', duration: { months: 2 }, slotDuration: { days: 1 }, slotMinWidth: 25, label: '8 Weeks' },
-    { name: '6weeks', view: 'resourceTimelineCustom', duration: { days: 42 }, slotDuration: { days: 1 }, slotMinWidth: 35, label: '6 Weeks' },
-    { name: '4weeks', view: 'resourceTimelineCustom', duration: { days: 28 }, slotDuration: { days: 1 }, slotMinWidth: 45, label: '4 Weeks' },
-    { name: '3weeks', view: 'resourceTimelineCustom', duration: { days: 21 }, slotDuration: { days: 1 }, slotMinWidth: 55, label: '3 Weeks' },
-    { name: '2weeks', view: 'resourceTimelineCustom', duration: { days: 14 }, slotDuration: { days: 1 }, slotMinWidth: 65, label: '2 Weeks' },
-    { name: '1week', view: 'resourceTimelineCustom', duration: { days: 7 }, slotDuration: { days: 1 }, slotMinWidth: 80, label: '1 Week' },
-    { name: '4days', view: 'resourceTimelineCustom', duration: { days: 4 }, slotDuration: { hours: 6 }, slotMinWidth: 100, label: '4 Days' },
-    { name: '2days', view: 'resourceTimelineCustom', duration: { days: 2 }, slotDuration: { hours: 3 }, slotMinWidth: 120, label: '2 Days' },
-    { name: '1day', view: 'resourceTimelineDay', duration: { days: 1 }, slotDuration: { hours: 2 }, slotMinWidth: 150, label: '1 Day' }
-];
+// Smooth 7-day increment zoom system
+let currentZoomDays = 28; // Start with 4 weeks (28 days)
+const MIN_ZOOM_DAYS = 1;
+const MAX_ZOOM_DAYS = 365;
+const ZOOM_INCREMENT = 7;
+
+// Generate dynamic zoom config based on current days
+function getZoomConfig(days) {
+    let slotDuration, slotMinWidth, slotLabelFormat;
+    
+    if (days >= 180) {
+        // 6+ months: Weekly slots with month grouping
+        slotDuration = { weeks: 1 };
+        slotMinWidth = Math.max(15, 200 / (days / 7));
+        slotLabelFormat = [
+            { month: 'short', year: 'numeric' },
+            { day: 'numeric' }
+        ];
+    } else if (days >= 60) {
+        // 2-6 months: Daily slots, smaller width
+        slotDuration = { days: 1 };
+        slotMinWidth = Math.max(18, 1200 / days);
+        slotLabelFormat = [
+            { month: 'short', year: 'numeric' },
+            { day: 'numeric' },
+            { weekday: 'narrow' }
+        ];
+    } else if (days >= 14) {
+        // 2-8 weeks: Daily slots, medium width
+        slotDuration = { days: 1 };
+        slotMinWidth = Math.max(35, 1400 / days);
+        slotLabelFormat = [
+            { month: 'long', year: 'numeric' },
+            { day: 'numeric' },
+            { weekday: 'narrow' }
+        ];
+    } else if (days >= 3) {
+        // 3-13 days: Daily slots, large width
+        slotDuration = { days: 1 };
+        slotMinWidth = Math.max(60, 1800 / days);
+        slotLabelFormat = [
+            { month: 'long', year: 'numeric' },
+            { day: 'numeric' },
+            { weekday: 'narrow' }
+        ];
+    } else {
+        // 1-2 days: Hourly slots
+        slotDuration = { hours: 2 };
+        slotMinWidth = 80;
+        slotLabelFormat = [
+            { weekday: 'long', day: 'numeric', month: 'short' },
+            { hour: 'numeric', minute: '2-digit' }
+        ];
+    }
+    
+    return {
+        duration: { days: days },
+        slotDuration: slotDuration,
+        slotMinWidth: Math.round(slotMinWidth),
+        slotLabelFormat: slotLabelFormat,
+        label: formatZoomLabel(days)
+    };
+}
+
+function formatZoomLabel(days) {
+    if (days >= 365) return `${Math.round(days / 365 * 10) / 10} Year${days >= 730 ? 's' : ''}`;
+    if (days >= 30) return `${Math.round(days / 30 * 10) / 10} Month${days >= 60 ? 's' : ''}`;
+    if (days >= 7) return `${Math.round(days / 7)} Week${days >= 14 ? 's' : ''}`;
+    return `${days} Day${days > 1 ? 's' : ''}`;
+}
 
 // Aviation role colors and names
 const ROLE_COLORS = {
@@ -248,10 +303,10 @@ async function initializeFullCalendar() {
                     dayHeaders: true,
                     slotMinWidth: 8
                 },
-                // Custom view for granular zoom levels
+                // Dynamic custom view for smooth zoom
                 resourceTimelineCustom: {
                     type: 'resourceTimeline',
-                    duration: { days: 28 }, // Default to 4 weeks
+                    duration: { days: 28 },
                     slotDuration: { days: 1 },
                     slotMinWidth: 45,
                     slotLabelFormat: [
@@ -410,6 +465,7 @@ async function initializeFullCalendar() {
         // Initialize zoom controls and set initial view
         setTimeout(() => {
             initializeZoomControls();
+            initializeZoomSystem();
             setMonthlyView();
             // Ensure month grouping is applied after initial render
             setTimeout(() => {
@@ -1350,26 +1406,28 @@ function initializeZoomControls() {
 }
 
 function zoomIn() {
-    if (currentZoomLevel < zoomLevels.length - 1) {
-        currentZoomLevel++;
-        console.log(`Zooming IN to level ${currentZoomLevel}: ${zoomLevels[currentZoomLevel].label}`);
+    const newZoomDays = Math.max(MIN_ZOOM_DAYS, currentZoomDays - ZOOM_INCREMENT);
+    if (newZoomDays !== currentZoomDays) {
+        currentZoomDays = newZoomDays;
+        const config = getZoomConfig(currentZoomDays);
+        console.log(`Zooming IN to ${currentZoomDays} days: ${config.label}`);
         applyZoomLevel();
-        showNotification(`Zoomed in to ${zoomLevels[currentZoomLevel].label} view`, 'info');
+        showNotification(`Zoomed in to ${config.label}`, 'success');
     } else {
-        console.log('Cannot zoom in further - at maximum zoom level');
-        showNotification('Maximum zoom level reached', 'warning');
+        showNotification('Maximum zoom reached (1 day)', 'info');
     }
 }
 
 function zoomOut() {
-    if (currentZoomLevel > 0) {
-        currentZoomLevel--;
-        console.log(`Zooming OUT to level ${currentZoomLevel}: ${zoomLevels[currentZoomLevel].label}`);
+    const newZoomDays = Math.min(MAX_ZOOM_DAYS, currentZoomDays + ZOOM_INCREMENT);
+    if (newZoomDays !== currentZoomDays) {
+        currentZoomDays = newZoomDays;
+        const config = getZoomConfig(currentZoomDays);
+        console.log(`Zooming OUT to ${currentZoomDays} days: ${config.label}`);
         applyZoomLevel();
-        showNotification(`Zoomed out to ${zoomLevels[currentZoomLevel].label} view`, 'info');
+        showNotification(`Zoomed out to ${config.label}`, 'success');
     } else {
-        console.log('Cannot zoom out further - at minimum zoom level');
-        showNotification('Minimum zoom level reached', 'warning');
+        showNotification('Minimum zoom reached (1 year)', 'info');
     }
 }
 
@@ -1379,114 +1437,70 @@ function applyZoomLevel() {
         return;
     }
     
-    const zoomConfig = zoomLevels[currentZoomLevel];
-    console.log('Applying zoom level:', currentZoomLevel, zoomConfig.name, zoomConfig);
+    const zoomConfig = getZoomConfig(currentZoomDays);
+    console.log('Applying zoom:', currentZoomDays, 'days ->', zoomConfig);
     
     try {
-        // Update view-specific configurations for current zoom BEFORE changing view
-        updateViewConfigForZoom(zoomConfig);
+        // Update the resourceTimelineCustom view with new configuration
+        calendar.setOption('views', {
+            ...calendar.getOption('views'),
+            resourceTimelineCustom: {
+                type: 'resourceTimeline',
+                duration: zoomConfig.duration,
+                slotDuration: zoomConfig.slotDuration,
+                slotMinWidth: zoomConfig.slotMinWidth,
+                slotLabelFormat: zoomConfig.slotLabelFormat,
+                slotLabelClassNames: function(arg) {
+                    const classes = [];
+                    const day = arg.date.getDay();
+                    const date = arg.date.getDate();
+                    
+                    // Weekend detection
+                    if (day === 0 || day === 6) {
+                        classes.push('fc-weekend');
+                    }
+                    
+                    // Month start detection
+                    if (date === 1) {
+                        classes.push('month-start');
+                    }
+                    
+                    return classes;
+                },
+                dayHeaders: true
+            }
+        });
         
-        // Change view based on zoom level
-        console.log('Changing to view:', zoomConfig.view);
-        calendar.changeView(zoomConfig.view);
+        // Force refresh of the current view
+        calendar.changeView('resourceTimelineCustom');
         
         // Update month grouping after zoom
         setTimeout(() => {
-            addMonthGrouping(zoomConfig.view);
+            addMonthGrouping('resourceTimelineCustom');
         }, 200);
         
-        console.log('Zoom level applied successfully');
+        console.log('Zoom applied successfully');
     } catch (error) {
-        console.error('Error applying zoom level:', error);
+        console.error('Error applying zoom:', error);
         showNotification('Error changing zoom level', 'error');
     }
 }
 
-function updateViewConfigForZoom(zoomConfig) {
-    // Dynamically update view configurations based on zoom level
-    const viewConfigs = {};
-    
-    // Determine slot label format based on duration and slot size
-    let slotLabelFormat;
-    
-    if (zoomConfig.slotDuration.months) {
-        // Monthly slots - show month/year
-        slotLabelFormat = [
-            { month: 'short', year: 'numeric' },
-            { month: 'narrow' }
-        ];
-    } else if (zoomConfig.slotDuration.weeks) {
-        // Weekly slots - show week info
-        slotLabelFormat = [
-            { month: 'short', year: 'numeric' },
-            { day: 'numeric', weekday: 'narrow' }
-        ];
-    } else if (zoomConfig.slotDuration.days === 1) {
-        // Daily slots - show full three-row header
-        slotLabelFormat = [
-            { month: 'long', year: 'numeric' },
-            { day: 'numeric' },
-            { weekday: 'narrow' }
-        ];
-    } else if (zoomConfig.slotDuration.hours && zoomConfig.slotDuration.hours >= 3) {
-        // Multi-hour slots - show day and time range
-        slotLabelFormat = [
-            { weekday: 'long', day: 'numeric', month: 'short' },
-            { hour: 'numeric' }
-        ];
-    } else {
-        // Hourly or sub-hourly slots - show detailed time
-        slotLabelFormat = [
-            { weekday: 'long', day: 'numeric', month: 'short' },
-            { hour: 'numeric', minute: '2-digit' }
-        ];
+// Initialize zoom system after calendar is created
+function initializeZoomSystem() {
+    if (!calendar) {
+        console.error('Cannot initialize zoom - calendar not ready');
+        return;
     }
     
-    // Create custom view configuration
-    if (zoomConfig.view === 'resourceTimelineCustom') {
-        viewConfigs.resourceTimelineCustom = {
-            type: 'resourceTimeline',
-            duration: zoomConfig.duration,
-            slotDuration: zoomConfig.slotDuration,
-            slotMinWidth: zoomConfig.slotMinWidth,
-            slotLabelFormat: slotLabelFormat,
-            slotLabelClassNames: function(arg) {
-                const classes = [];
-                const day = arg.date.getDay();
-                const date = arg.date.getDate();
-                
-                // Weekend detection
-                if (day === 0 || day === 6) {
-                    classes.push('fc-weekend');
-                }
-                
-                // Month start detection
-                if (date === 1) {
-                    classes.push('month-start');
-                }
-                
-                return classes;
-            },
-            dayHeaders: true
-        };
-    } else {
-        // Use existing day view
-        viewConfigs.resourceTimelineDay = {
-            duration: zoomConfig.duration,
-            slotDuration: zoomConfig.slotDuration,
-            slotMinWidth: zoomConfig.slotMinWidth,
-            slotLabelFormat: slotLabelFormat
-        };
-    }
+    // Set initial zoom level
+    const initialConfig = getZoomConfig(currentZoomDays);
+    console.log('Initializing zoom system with:', initialConfig);
     
-    // Apply view configurations
-    Object.keys(viewConfigs).forEach(viewType => {
-        console.log('Updating view configuration for:', viewType, viewConfigs[viewType]);
-        calendar.setOption('views', {
-            ...calendar.getOption('views'),
-            [viewType]: viewConfigs[viewType]
-        });
-    });
+    // Apply initial zoom configuration
+    applyZoomLevel();
+    
+    console.log('Zoom system initialized - 7-day increments from', MIN_ZOOM_DAYS, 'to', MAX_ZOOM_DAYS, 'days');
 }
 
 // Keyboard shortcuts for zoom
