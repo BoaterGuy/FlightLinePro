@@ -74,20 +74,18 @@ async function initializeFullCalendar() {
                 resourceTimelineWeek: {
                     duration: { weeks: 1 },
                     slotDuration: { days: 1 },
-                    slotLabelFormat: function(date) {
-                        const weekdays = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-                        const dayOfWeek = weekdays[date.getDay()];
-                        const dayOfMonth = date.getDate();
-                        return `${dayOfWeek} ${dayOfMonth}`;
-                    }
+                    slotLabelFormat: [
+                        { month: 'long' },                        // Top row: "July"
+                        { weekday: 'short', day: 'numeric' }      // Bottom row: "Mon 1", "Tue 2", etc.
+                    ]
                 },
                 resourceTimelineMonth: {
                     type: 'resourceTimeline',
                     duration: { months: 1 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'long' }, // Top header: full month name
-                        { day: 'numeric' } // Bottom row: day numbers only
+                        { month: 'long' },                        // Top row: "July"
+                        { weekday: 'short', day: 'numeric' }      // Bottom row: "Mon 1", "Tue 2", etc.
                     ],
                     slotLabelClassNames: function(arg) {
                         const day = arg.date.getDate();
@@ -101,8 +99,8 @@ async function initializeFullCalendar() {
                     duration: { months: 2 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'short' }, // Top header: abbreviated month name
-                        { day: 'numeric' } // Bottom row: day numbers
+                        { month: 'short' },                       // Top row: "Jul"
+                        { weekday: 'short', day: 'numeric' }      // Bottom row: "Mon 1", "Tue 2", etc.
                     ],
                     slotLabelClassNames: function(arg) {
                         const day = arg.date.getDate();
@@ -116,8 +114,8 @@ async function initializeFullCalendar() {
                     duration: { months: 3 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'short' }, // Top header: abbreviated month name
-                        { day: 'numeric' } // Bottom row: day numbers
+                        { month: 'short' },                       // Top row: "Jul"
+                        { weekday: 'short', day: 'numeric' }      // Bottom row: "Mon 1", "Tue 2", etc.
                     ],
                     slotLabelClassNames: function(arg) {
                         const day = arg.date.getDate();
@@ -131,8 +129,8 @@ async function initializeFullCalendar() {
                     duration: { months: 12 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'short' }, // Top header: abbreviated month name
-                        { day: 'numeric' } // Bottom row: day numbers
+                        { month: 'short' },                       // Top row: "Jul"
+                        { weekday: 'short', day: 'numeric' }      // Bottom row: "Mon 1", "Tue 2", etc.
                     ],
                     slotLabelClassNames: function(arg) {
                         const day = arg.date.getDate();
@@ -146,13 +144,7 @@ async function initializeFullCalendar() {
             // Resources (pilots)
             resources: resources,
             
-            // Custom day header formatting with single letter weekdays
-            dayHeaderFormat: function(date) {
-                const weekdays = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-                const dayOfWeek = weekdays[date.getDay()];
-                const dayOfMonth = date.getDate();
-                return `${dayOfWeek} ${dayOfMonth}`;
-            },
+            // Header formatting handled by slotLabelFormat in each view
             
             // Events (schedule assignments + background month indicators)
             events: function(info, successCallback, failureCallback) {
