@@ -74,6 +74,18 @@ def serve_structured_gantt_js():
     return send_from_directory('static', 'structured_gantt.js', mimetype='application/javascript')
 
 
+@app.route('/professional-gantt')
+def professional_gantt():
+    """Serve the professional Gantt chart interface"""
+    return send_from_directory('static', 'professional_gantt.html')
+
+
+@app.route('/professional_gantt.js')
+def serve_professional_gantt_js():
+    """Serve the professional Gantt JavaScript file"""
+    return send_from_directory('static', 'professional_gantt.js', mimetype='application/javascript')
+
+
 @app.route('/api/schedule')
 def get_schedule():
     """API endpoint to return pilot schedule data from database"""
@@ -540,3 +552,167 @@ def serve_style():
 def serve_calendar_static(filename):
     """Serve calendar static files"""
     return send_from_directory('static/calendar', filename)
+
+
+# Professional Gantt API Endpoints
+@app.route('/api/gantt-schedule')
+def get_gantt_schedule():
+    """Get comprehensive schedule data for professional Gantt chart"""
+    try:
+        # Query all schedule blocks with pilot information
+        schedule_blocks = db.session.query(
+            ScheduleBlock.id.label('blockId'),
+            ScheduleBlock.start_date.label('startDate'),
+            ScheduleBlock.end_date.label('endDate'),
+            ScheduleBlock.duty_type.label('code'),
+            ScheduleBlock.flight_number.label('flightNumber'),
+            ScheduleBlock.aircraft_tail.label('aircraftTail'),
+            ScheduleBlock.notes,
+            ScheduleBlock.created_at.label('createdAt'),
+            ScheduleBlock.created_by.label('createdBy'),
+            ScheduleBlock.user_id.label('pilotId'),
+            User.first_name,
+            User.last_name,
+            User.username
+        ).join(User, User.id == ScheduleBlock.user_id).all()
+        
+        # Transform to JSON format
+        result = []
+        for block in schedule_blocks:
+            pilot_name = f"{block.first_name or ''} {block.last_name or ''}".strip()
+            if not pilot_name:
+                pilot_name = block.username
+                
+            result.append({
+                'blockId': block.blockId,
+                'pilotId': block.pilotId,
+                'name': pilot_name,
+                'code': block.code,
+                'startDate': block.startDate.isoformat(),
+                'endDate': block.endDate.isoformat(),
+                'flightNumber': block.flightNumber,
+                'aircraftTail': block.aircraftTail,
+                'notes': block.notes,
+                'createdAt': block.createdAt.isoformat() if block.createdAt else None,
+                'createdBy': block.createdBy
+            })
+        
+        logging.info(f"Retrieved gantt schedule data for {len(result)} blocks")
+        return jsonify(result)
+        
+    except Exception as e:
+        logging.error(f"Error retrieving gantt schedule: {e}")
+        return jsonify({'error': 'Failed to retrieve schedule data'}), 500
+
+
+@app.route('/api/schedule-blocks', methods=['PUT'])
+def update_schedule_block_gantt():
+    """Update a schedule block for Gantt chart operations"""
+    try:
+        data = request.get_json()
+        block_id = data.get('id')
+        
+        if not block_id:
+            return jsonify({'error': 'Block ID is required'}), 400
+        
+        # Find the block
+        block = ScheduleBlock.query.get(block_id)
+        if not block:
+            return jsonify({'error': 'Block not found'}), 404
+        
+        # Update fields
+        if 'startDate' in data:
+            block.start_date = datetime.fromisoformat(data['startDate'].replace('Z', '+00:00')).date()
+        if 'endDate' in data:
+            block.end_date = datetime.fromisoformat(data['endDate'].replace('Z', '+00:00')).date()
+        if 'duty_code' in data:
+            block.duty_type = data['duty_code']
+        if 'flightNumber' in data:
+            block.flight_number = data['flightNumber']
+        if 'aircraftTail' in data:
+            block.aircraft_tail = data['aircraftTail']
+        if 'notes' in data:
+            block.notes = data['notes']
+        
+        block.updated_at = datetime.utcnow()
+        
+        db.session.commit()
+        
+        logging.info(f"Updated schedule block {block_id}")
+        return jsonify({'success': True})
+        
+    except Exception as e:
+        logging.error(f"Error updating schedule block: {e}")
+        db.session.rollback()
+        return jsonify({'error': 'Failed to update schedule block'}), 500
+
+
+@app.route('/api/schedule-blocks/<int:block_id>', methods=['DELETE'])
+def delete_schedule_block_gantt(block_id):
+    """Delete a schedule block for Gantt chart operations"""
+    try:
+        block = ScheduleBlock.query.get(block_id)
+        if not block:
+            return jsonify({'error': 'Block not found'}), 404
+        
+        db.session.delete(block)
+        db.session.commit()
+        
+        logging.info(f"Deleted schedule block {block_id}")
+        return jsonify({'success': True})
+        
+    except Exception as e:
+        logging.error(f"Error deleting schedule block: {e}")
+        db.session.rollback()
+        return jsonify({'error': 'Failed to delete schedule block'}), 500
+
+
+@app.route('/api/schedule-statistics')
+def get_schedule_statistics():
+    """Get schedule statistics for reporting"""
+    try:
+        from sqlalchemy import func, extract
+        
+        current_year = datetime.now().year
+        current_quarter = (datetime.now().month - 1) // 3 + 1
+        
+        # Total assignments this year
+        total_assignments = db.session.query(func.count(ScheduleBlock.id)).filter(
+            extract('year', ScheduleBlock.start_date) == current_year
+        ).scalar()
+        
+        # Flight days (P + S) this year
+        flight_days = db.session.query(func.sum(
+            func.date_part('day', ScheduleBlock.end_date - ScheduleBlock.start_date) + 1
+        )).filter(
+            ScheduleBlock.duty_type.in_(['P', 'S']),
+            extract('year', ScheduleBlock.start_date) == current_year
+        ).scalar() or 0
+        
+        # Vacation days this year
+        vacation_days = db.session.query(func.sum(
+            func.date_part('day', ScheduleBlock.end_date - ScheduleBlock.start_date) + 1
+        )).filter(
+            ScheduleBlock.duty_type == 'V',
+            extract('year', ScheduleBlock.start_date) == current_year
+        ).scalar() or 0
+        
+        # Active pilots
+        active_pilots = db.session.query(func.count(func.distinct(ScheduleBlock.user_id))).filter(
+            extract('year', ScheduleBlock.start_date) == current_year
+        ).scalar()
+        
+        result = {
+            'totalAssignments': int(total_assignments),
+            'flightDays': int(flight_days),
+            'vacationDays': int(vacation_days),
+            'activePilots': int(active_pilots),
+            'currentYear': current_year,
+            'currentQuarter': current_quarter
+        }
+        
+        return jsonify(result)
+        
+    except Exception as e:
+        logging.error(f"Error retrieving statistics: {e}")
+        return jsonify({'error': 'Failed to retrieve statistics'}), 500
