@@ -867,34 +867,39 @@ function customizeSlotLabels() {
             background-color: rgba(255, 255, 255, 0.1) !important;
         }
         
-        /* Hide month abbreviations in timeline headers - show only day numbers */
+        /* Make timeline headers bright and visible */
         .fc-timeline .fc-col-header-cell {
-            font-size: 12px;
-            font-weight: 600;
-            color: #e2e8f0 !important;
+            font-size: 13px !important;
+            font-weight: 700 !important;
+            color: #ffffff !important;
+            background: rgba(0, 0, 0, 0.3) !important;
         }
         
-        /* Target the slot labels specifically to remove month text */
+        /* Target the slot labels specifically */
         .fc-timeline-slot-label {
-            font-size: 12px !important;
-            font-weight: 500 !important;
-        }
-        
-        /* Hide any month text in slot labels using CSS content replacement */
-        .fc-timeline-slot-label {
+            font-size: 13px !important;
+            font-weight: 700 !important;
             text-align: center;
             position: relative;
         }
         
-        /* Force day-only display by hiding any text that contains letters */
-        .fc-timeline-slot-label:not([data-date*="00"]):not([data-date*="01"]):not([data-date*="02"]):not([data-date*="03"]):not([data-date*="04"]):not([data-date*="05"]):not([data-date*="06"]):not([data-date*="07"]):not([data-date*="08"]):not([data-date*="09"]) {
-            font-size: 0;
+        /* Make slot label text bright white */
+        .fc-timeline-slot-cushion {
+            color: #ffffff !important;
+            font-weight: 700 !important;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7) !important;
+            background: rgba(0, 0, 0, 0.2) !important;
+            border-radius: 4px !important;
+            padding: 2px 4px !important;
         }
         
-        /* Override FullCalendar's date formatting with JS */
-        .fc-timeline-slot-cushion {
-            color: #e2e8f0 !important;
-            font-weight: 600 !important;
+        /* Column headers should be bright and visible */
+        .fc-col-header-cell .fc-col-header-cell-cushion {
+            color: #ffffff !important;
+            font-weight: 700 !important;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7) !important;
+            background: rgba(0, 0, 0, 0.3) !important;
+            border-radius: 4px !important;
         }
     `;
     document.head.appendChild(style);
@@ -918,6 +923,7 @@ function customizeSlotLabels() {
 
 // Function to update slot labels to show only day numbers
 function updateSlotLabels() {
+    // Update timeline slot labels (the column headers)
     const slotLabels = document.querySelectorAll('.fc-timeline-slot-label');
     slotLabels.forEach(label => {
         const cushion = label.querySelector('.fc-timeline-slot-cushion');
@@ -927,7 +933,25 @@ function updateSlotLabels() {
             const dayMatch = text.match(/\b(\d{1,2})\b/);
             if (dayMatch) {
                 cushion.textContent = dayMatch[1];
+                // Make sure the text is bright and visible
+                cushion.style.color = '#ffffff';
+                cushion.style.fontWeight = '700';
+                cushion.style.textShadow = '1px 1px 2px rgba(0, 0, 0, 0.7)';
             }
+        }
+    });
+    
+    // Also update regular column headers
+    const colHeaders = document.querySelectorAll('.fc-col-header-cell .fc-col-header-cell-cushion');
+    colHeaders.forEach(header => {
+        const text = header.textContent;
+        const dayMatch = text.match(/\b(\d{1,2})\b/);
+        if (dayMatch) {
+            header.textContent = dayMatch[1];
+            // Make sure the text is bright and visible
+            header.style.color = '#ffffff';
+            header.style.fontWeight = '700';
+            header.style.textShadow = '1px 1px 2px rgba(0, 0, 0, 0.7)';
         }
     });
 }
