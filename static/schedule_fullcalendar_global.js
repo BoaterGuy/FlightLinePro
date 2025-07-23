@@ -71,7 +71,7 @@ async function initializeFullCalendar() {
             themeSystem: 'bootstrap5',
             
             // Initial view with daily granularity
-            initialView: 'resourceTimelineMonth',
+            initialView: 'resourceTimelineCustom',
             
             // Header toolbar with zoom controls
             headerToolbar: {
@@ -247,6 +247,36 @@ async function initializeFullCalendar() {
                     },
                     dayHeaders: true,
                     slotMinWidth: 8
+                },
+                // Custom view for granular zoom levels
+                resourceTimelineCustom: {
+                    type: 'resourceTimeline',
+                    duration: { days: 28 }, // Default to 4 weeks
+                    slotDuration: { days: 1 },
+                    slotMinWidth: 45,
+                    slotLabelFormat: [
+                        { month: 'long', year: 'numeric' },
+                        { day: 'numeric' },
+                        { weekday: 'narrow' }
+                    ],
+                    slotLabelClassNames: function(arg) {
+                        const classes = [];
+                        const day = arg.date.getDay();
+                        const date = arg.date.getDate();
+                        
+                        // Weekend detection
+                        if (day === 0 || day === 6) {
+                            classes.push('fc-weekend');
+                        }
+                        
+                        // Month start detection
+                        if (date === 1) {
+                            classes.push('month-start');
+                        }
+                        
+                        return classes;
+                    },
+                    dayHeaders: true
                 }
             },
             
@@ -1341,18 +1371,11 @@ function applyZoomLevel() {
     const zoomConfig = zoomLevels[currentZoomLevel];
     console.log('Applying zoom level:', zoomConfig.name, zoomConfig);
     
-    // Change view based on zoom level
-    calendar.changeView(zoomConfig.view);
-    
-    // Update slot duration and minimum width
-    calendar.setOption('slotDuration', zoomConfig.slotDuration);
-    calendar.setOption('slotMinWidth', zoomConfig.slotMinWidth);
-    
-    // Update view-specific configurations for current zoom
+    // Update view-specific configurations for current zoom BEFORE changing view
     updateViewConfigForZoom(zoomConfig);
     
-    // Refresh the calendar to apply changes
-    calendar.render();
+    // Change view based on zoom level
+    calendar.changeView(zoomConfig.view);
     
     // Update month grouping after zoom
     setTimeout(() => {
