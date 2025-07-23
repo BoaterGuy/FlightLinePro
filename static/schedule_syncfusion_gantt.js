@@ -3,11 +3,15 @@
  * Timeline scheduling system using Syncfusion Gantt Chart library
  */
 
-// Global variables for Syncfusion module
+// Wrap in IIFE to prevent global variable conflicts
+(function() {
+    'use strict';
+    
+    // Module-scoped variables
 let syncfusionGantt = null;
 let syncfusionPilotsData = [];
 let syncfusionGanttData = [];
-let currentViewMode = 'timeline'; // 'timeline' or 'calendar'
+let syncfusionCurrentViewMode = 'timeline'; // 'timeline' or 'calendar'
 
 // Role configuration matching FLAPS system
 const ROLE_COLORS = {
@@ -742,7 +746,7 @@ async function loadFullCalendarFallback() {
 
 // View mode switching
 function setViewMode(mode) {
-    currentViewMode = mode;
+    syncfusionCurrentViewMode = mode;
     
     const timelineBtn = document.getElementById('timeline-mode-btn');
     const calendarBtn = document.getElementById('calendar-mode-btn');
@@ -1068,3 +1072,5 @@ window.exportToCSV = exportToCSV;
 window.enhanceTextReadability = enhanceTextReadability;
 
 console.log('FLAPS Syncfusion Gantt module loaded');
+
+})(); // End IIFE

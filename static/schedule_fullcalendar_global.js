@@ -5,7 +5,7 @@
 let calendar;
 let fullcalendarPilotsData = [];
 let copiedEvent = null;
-let currentViewMode = 'timeline'; // 'timeline' or 'calendar'
+let fullcalendarCurrentViewMode = 'timeline'; // 'timeline' or 'calendar'
 
 // Smooth 7-day increment zoom system
 let currentZoomDays = 28; // Start with 4 weeks (28 days)
@@ -1757,7 +1757,7 @@ document.addEventListener('keydown', function(e) {
 
 // View mode switching between timeline and standard calendar
 function setViewMode(mode) {
-    currentViewMode = mode;
+    fullcalendarCurrentViewMode = mode;
     
     const timelineBtn = document.getElementById('timeline-mode-btn');
     const calendarBtn = document.getElementById('calendar-mode-btn');
