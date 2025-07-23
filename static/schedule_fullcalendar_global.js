@@ -1352,35 +1352,54 @@ function initializeZoomControls() {
 function zoomIn() {
     if (currentZoomLevel < zoomLevels.length - 1) {
         currentZoomLevel++;
+        console.log(`Zooming IN to level ${currentZoomLevel}: ${zoomLevels[currentZoomLevel].label}`);
         applyZoomLevel();
         showNotification(`Zoomed in to ${zoomLevels[currentZoomLevel].label} view`, 'info');
+    } else {
+        console.log('Cannot zoom in further - at maximum zoom level');
+        showNotification('Maximum zoom level reached', 'warning');
     }
 }
 
 function zoomOut() {
     if (currentZoomLevel > 0) {
         currentZoomLevel--;
+        console.log(`Zooming OUT to level ${currentZoomLevel}: ${zoomLevels[currentZoomLevel].label}`);
         applyZoomLevel();
         showNotification(`Zoomed out to ${zoomLevels[currentZoomLevel].label} view`, 'info');
+    } else {
+        console.log('Cannot zoom out further - at minimum zoom level');
+        showNotification('Minimum zoom level reached', 'warning');
     }
 }
 
 function applyZoomLevel() {
-    if (!calendar) return;
+    if (!calendar) {
+        console.error('Calendar not initialized');
+        return;
+    }
     
     const zoomConfig = zoomLevels[currentZoomLevel];
-    console.log('Applying zoom level:', zoomConfig.name, zoomConfig);
+    console.log('Applying zoom level:', currentZoomLevel, zoomConfig.name, zoomConfig);
     
-    // Update view-specific configurations for current zoom BEFORE changing view
-    updateViewConfigForZoom(zoomConfig);
-    
-    // Change view based on zoom level
-    calendar.changeView(zoomConfig.view);
-    
-    // Update month grouping after zoom
-    setTimeout(() => {
-        addMonthGrouping(zoomConfig.view);
-    }, 200);
+    try {
+        // Update view-specific configurations for current zoom BEFORE changing view
+        updateViewConfigForZoom(zoomConfig);
+        
+        // Change view based on zoom level
+        console.log('Changing to view:', zoomConfig.view);
+        calendar.changeView(zoomConfig.view);
+        
+        // Update month grouping after zoom
+        setTimeout(() => {
+            addMonthGrouping(zoomConfig.view);
+        }, 200);
+        
+        console.log('Zoom level applied successfully');
+    } catch (error) {
+        console.error('Error applying zoom level:', error);
+        showNotification('Error changing zoom level', 'error');
+    }
 }
 
 function updateViewConfigForZoom(zoomConfig) {
@@ -1462,6 +1481,7 @@ function updateViewConfigForZoom(zoomConfig) {
     
     // Apply view configurations
     Object.keys(viewConfigs).forEach(viewType => {
+        console.log('Updating view configuration for:', viewType, viewConfigs[viewType]);
         calendar.setOption('views', {
             ...calendar.getOption('views'),
             [viewType]: viewConfigs[viewType]
