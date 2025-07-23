@@ -881,8 +881,50 @@
     <!-- FullCalendar Premium Bundle (Global) -->
     <script src='https://cdn.jsdelivr.net/npm/fullcalendar-scheduler@6.1.18/index.global.min.js'></script>
     
-    <!-- Our Syncfusion Gantt Implementation -->
-    <script src="/static/schedule_syncfusion_gantt.js"></script>
+    <!-- Horizontal Timeline Gantt Implementation -->
+    <script src="/horizontal_gantt.js"></script>
+    
+    <script>
+        // Initialize horizontal timeline on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Replace the Syncfusion initialization with horizontal timeline
+            async function initializeMainTimeline() {
+                try {
+                    const response = await fetch('/api/structured-schedule');
+                    if (response.ok) {
+                        const scheduleData = await response.json();
+                        
+                        // Initialize horizontal Gantt in the main container
+                        window.HorizontalGantt.initializeHorizontalGantt('syncfusion-gantt', scheduleData);
+                    } else {
+                        console.error('Failed to load schedule data');
+                    }
+                } catch (error) {
+                    console.error('Error initializing timeline:', error);
+                }
+            }
+            
+            // Initialize when Timeline view is active
+            const timelineBtn = document.getElementById('syncfusion-toggle');
+            if (timelineBtn && timelineBtn.classList.contains('active')) {
+                initializeMainTimeline();
+            }
+            
+            // Re-initialize when Timeline button is clicked
+            window.switchToSyncfusion = function() {
+                // Switch view logic
+                document.getElementById('fullcalendar-timeline').style.display = 'none';
+                document.getElementById('syncfusion-gantt').style.display = 'block';
+                
+                // Update active states
+                document.getElementById('fullcalendar-toggle').classList.remove('active');
+                document.getElementById('syncfusion-toggle').classList.add('active');
+                
+                // Initialize horizontal timeline
+                setTimeout(initializeMainTimeline, 100);
+            };
+        });
+    </script>
     
     <!-- FullCalendar Implementation (Fallback) -->
     <script src="/static/schedule_fullcalendar_global.js"></script>
