@@ -74,7 +74,12 @@ async function initializeFullCalendar() {
                 resourceTimelineWeek: {
                     duration: { weeks: 1 },
                     slotDuration: { days: 1 },
-                    slotLabelFormat: { weekday: 'short', day: 'numeric' }
+                    slotLabelFormat: function(date) {
+                        const weekdays = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+                        const dayOfWeek = weekdays[date.getDay()];
+                        const dayOfMonth = date.getDate();
+                        return `${dayOfWeek} ${dayOfMonth}`;
+                    }
                 },
                 resourceTimelineMonth: {
                     type: 'resourceTimeline',
@@ -82,7 +87,7 @@ async function initializeFullCalendar() {
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
                         { month: 'long' }, // Top header: full month name
-                        { weekday: 'short', day: 'numeric' } // Bottom row: Mon 1, Tue 2, etc.
+                        { day: 'numeric' } // Bottom row: day numbers only
                     ],
                     slotLabelClassNames: function(arg) {
                         const day = arg.date.getDate();
@@ -141,8 +146,13 @@ async function initializeFullCalendar() {
             // Resources (pilots)
             resources: resources,
             
-            // Custom day header formatting to show only day numbers
-            dayHeaderFormat: { day: 'numeric' },
+            // Custom day header formatting with single letter weekdays
+            dayHeaderFormat: function(date) {
+                const weekdays = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+                const dayOfWeek = weekdays[date.getDay()];
+                const dayOfMonth = date.getDate();
+                return `${dayOfWeek} ${dayOfMonth}`;
+            },
             
             // Events (schedule assignments)
             events: events,
@@ -936,6 +946,14 @@ function customizeSlotLabels() {
             font-weight: 600;
             font-size: 11px;
             color: #6b7280;
+        }
+        
+        /* Single letter weekday styling */
+        .fc-col-header-cell .fc-col-header-cell-cushion {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
         }
     `;
     document.head.appendChild(style);
