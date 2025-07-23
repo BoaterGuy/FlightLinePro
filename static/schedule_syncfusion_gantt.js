@@ -7,8 +7,13 @@
 (function() {
     'use strict';
     
-    // Set Syncfusion license key
-    ej.base.registerLicense('Ngo9BigBOggjHTQxAR8/V1JEaF5cXmRCeUx1RXxbf1x1ZFBMZV9bR3FPIiBoS35Rc0VkW3xfd3FWRWdaUkN1VEFd');
+    // Set Syncfusion license key - Essential Studio license
+    if (typeof ej !== 'undefined' && ej.base && ej.base.registerLicense) {
+        ej.base.registerLicense('Ngo9BigBOggjHTQxAR8/V1JEaF5cXmRCeUx1RXxbf1x1ZFBMZV9bR3FPIiBoS35Rc0VkW3xfd3FWRWdaUkN1VEFd');
+        console.log('Syncfusion license registered successfully');
+    } else {
+        console.warn('Syncfusion library not fully loaded for license registration');
+    }
     
     // Module-scoped variables
 let syncfusionGantt = null;
@@ -1065,10 +1070,35 @@ function setupKeyboardShortcuts() {
     });
 }
 
+// Syncfusion-specific view control function
+function setSyncfusionView(viewType) {
+    if (!syncfusionGantt) return;
+    
+    console.log(`Setting Syncfusion view to: ${viewType}`);
+    
+    switch (viewType) {
+        case 'day':
+            syncfusionGantt.timelineSettings.timelineViewMode = 'Day';
+            syncfusionGantt.timelineSettings.timelineUnitSize = 100;
+            break;
+        case 'week':
+            syncfusionGantt.timelineSettings.timelineViewMode = 'Week';
+            syncfusionGantt.timelineSettings.timelineUnitSize = 150;
+            break;
+        case 'month':
+            syncfusionGantt.timelineSettings.timelineViewMode = 'Month';
+            syncfusionGantt.timelineSettings.timelineUnitSize = 80;
+            break;
+    }
+    
+    syncfusionGantt.refresh();
+    showNotification(`Switched to ${viewType} view`, 'success');
+}
+
 // Expose global functions for HTML onclick handlers
 window.setView = setView;
 window.setViewMode = setViewMode;
-window.setMonthlyView = setMonthlyView;
+window.setSyncfusionView = setSyncfusionView;
 window.zoomIn = zoomIn;
 window.zoomOut = zoomOut;
 window.exportToCSV = exportToCSV;
