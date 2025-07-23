@@ -118,15 +118,15 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
-### July 23, 2025 - Fixed Timeline Jumping Issues & Configuration Errors
-- **Removed Invalid Options**: Fixed vis-timeline configuration errors by removing unsupported options (animation, dragOverItems)
-- **Disabled Automatic Snapping**: Set snap to null to prevent items from jumping when cursor approaches them
-- **Post-Operation Snapping**: Items now only snap to day boundaries AFTER drag/resize operations complete
-- **Static Item Positioning**: Added CSS rules to keep items stationary until explicitly grabbed
-- **Enhanced Cursor States**: Implemented proper grab/grabbing/resize cursors for clear interaction feedback
-- **Optimized Event Handling**: Streamlined move/resize handlers to prevent unwanted position changes during hover
-- **Fixed Console Errors**: Resolved vis-timeline validation errors that were causing unstable behavior
-- **Improved Item Stability**: Schedule bars now remain perfectly still when cursor approaches them
+### July 23, 2025 - Fixed Timeline Jumping Issues & Jittery Hover Behavior
+- **Enhanced Snap Function**: Added real-time snap function for smooth day-level alignment during drag operations
+- **Fixed Jittery Hover**: Applied CSS transforms (translateZ(0), will-change) to eliminate hover jumpiness
+- **Optimized Z-Index**: Set proper layer stacking (timeline: z-index 1, items: z-index 2) for stable interactions
+- **Removed CSS Transitions**: Disabled all transitions on timeline items to prevent visual lag during drag
+- **Post-Operation Snapping**: Items snap to day boundaries with noon threshold logic during drag operations
+- **Enhanced Event Handling**: Maintained existing onItemMove/onItemResize handlers for database updates
+- **Smooth Drag Experience**: Timeline items now move in synchronized full-day steps following cursor movement
+- **Hardware Acceleration**: Applied GPU acceleration for smoother visual performance during interactions
 
 ### July 22, 2025 - Complete vis-timeline Integration with Full Business Logic Restoration  
 - **Major Architecture Transition**: Replaced custom table-based schedule system with professional vis-timeline library

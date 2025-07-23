@@ -123,63 +123,55 @@ function initializeTimeline() {
         return;
     }
 
-    // Configure timeline options - using only valid vis-timeline options
-    const options = {
-        editable: {
-            add: false,
-            updateTime: true,
-            updateGroup: false,
-            remove: false,
-            overrideItems: false
+   const options = {
+    editable: {
+        add: false,
+        updateTime: true,
+        updateGroup: false,
+        remove: false,
+        overrideItems: false
+    },
+    snap: function(date, scale, step) {
+        const snapped = new Date(date);
+        snapped.setHours(0, 0, 0, 0);
+        if (date.getHours() >= 12) {
+            snapped.setDate(snapped.getDate() + 1);
+        }
+        return snapped;
+    },
+    margin: { item: 6, axis: 2 },
+    orientation: 'top',
+    timeAxis: {
+        scale: 'day',
+        step: 1
+    },
+    zoomMin: 1000 * 60 * 60 * 24,        // 1 day minimum
+    zoomMax: 1000 * 60 * 60 * 24 * 365,  // 1 year maximum
+    format: {
+        minorLabels: {
+            day: 'D'
         },
-        margin: { item: 6, axis: 2 },
-        orientation: 'top',
-        timeAxis: {
-            scale: 'day',
-            step: 1
-        },
-        // Snap function for smooth day-level alignment during drag
-        snap: function(date, scale, step) {
-            const snapped = new Date(date);
-            snapped.setHours(0, 0, 0, 0);
-            // If dragging past noon, snap to next day
-            if (date.getHours() >= 12) {
-                snapped.setDate(snapped.getDate() + 1);
-            }
-            return snapped;
-        },
-        // Zoom constraints for day-level precision
-        zoomMin: 1000 * 60 * 60 * 24,        // 1 day minimum
-        zoomMax: 1000 * 60 * 60 * 24 * 365,  // 1 year maximum
-        // Time formatting
-        format: {
-            minorLabels: {
-                day: 'D'
-            },
-            majorLabels: {
-                month: 'MMMM YYYY'
-            }
-        },
-        start: new Date(YEAR, 0, 1),
-        end: new Date(YEAR, 2, 31),
-        showCurrentTime: true,
-        selectable: true,
-        multiselect: false,
-        stack: false,
-        // Valid vis-timeline options for smooth drag experience
-        moveable: true,
-        zoomable: true,
-        horizontalScroll: true,
-        verticalScroll: false,
-        // Optimize for responsive dragging
-        rtl: false,
-        rollingMode: {
-            follow: false,
-            offset: 0
-        },
-        // Ensure immediate visual feedback during drag
-        dataAttributes: ['id']
-    };
+        majorLabels: {
+            month: 'MMMM YYYY'
+        }
+    },
+    start: new Date(YEAR, 0, 1),
+    end: new Date(YEAR, 2, 31),
+    showCurrentTime: true,
+    selectable: true,
+    multiselect: false,
+    stack: false,
+    moveable: true,
+    zoomable: true,
+    horizontalScroll: true,
+    verticalScroll: false,
+    rtl: false,
+    rollingMode: {
+        follow: false,
+        offset: 0
+    },
+    dataAttributes: ['id']
+};
     
     // Ensure we have valid data before creating timeline
     if (!groups || !items) {
@@ -944,19 +936,32 @@ function addMonthSeparators() {
 
 // Tooltip functions with hover delay to prevent unwanted movement
 let tooltipTimeout;
+let lastHoverTime = 0;
+const HOVER_THROTTLE_MS = 50;
+let lastHoveredItem = null;
 function showTooltip(properties) {
+    const now = Date.now();
+    if (now - lastHoverTime < HOVER_THROTTLE_MS) return;
+    lastHoverTime = now;
+
+    const currentItemId = properties.item;
+
+    // Skip if hovering over the same item again
+    if (lastHoveredItem === currentItemId) return;
+    lastHoveredItem = currentItemId;
+
     clearTimeout(tooltipTimeout);
     tooltipTimeout = setTimeout(() => {
-        const item = items.get(properties.item);
+        const item = items.get(currentItemId);
         if (!item) return;
-        
+
         const pilot = pilots.find(p => p.id === item.pilotId);
         if (!pilot) return;
-        
+
         const startDate = new Date(item.start);
         const endDate = new Date(item.end);
         const duration = Math.floor((endDate - startDate) / (1000 * 60 * 60 * 24));
-        
+
         let tooltip = document.getElementById('tooltip');
         if (!tooltip) {
             tooltip = document.createElement('div');
@@ -977,24 +982,24 @@ function showTooltip(properties) {
             `;
             document.body.appendChild(tooltip);
         }
-        
+
         tooltip.innerHTML = `
             <strong>${pilot.name}</strong><br>
             ${getRoleDisplayName(item.role)}<br>
             ${startDate.toLocaleDateString()} - ${endDate.toLocaleDateString()}<br>
             Duration: ${duration} day${duration !== 1 ? 's' : ''}
         `;
-        
-        // Position tooltip near the timeline item, not mouse
+
         tooltip.style.left = properties.event.pageX + 10 + 'px';
         tooltip.style.top = properties.event.pageY - 10 + 'px';
         tooltip.style.opacity = '1';
         tooltip.style.display = 'block';
-    }, 300); // 300ms delay to prevent tooltips from interfering with drag operations
+    }, 100); // Slightly faster than before
 }
-
 function hideTooltip() {
     clearTimeout(tooltipTimeout);
+    lastHoveredItem = null;
+
     const tooltip = document.getElementById('tooltip');
     if (tooltip) {
         tooltip.style.opacity = '0';

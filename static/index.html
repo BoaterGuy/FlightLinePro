@@ -183,7 +183,11 @@
             color: #e2e8f0 !important;
         }
         
+        /* Fix jittery vis-timeline hover behavior */
         .vis-item {
+            transition: none !important;
+            transform: translateZ(0);
+            will-change: transform;
             border-radius: 8px !important;
             font-weight: 500 !important;
             font-size: 11px !important;
@@ -193,6 +197,7 @@
             cursor: pointer !important;
             user-select: none !important;
             position: relative !important;
+            z-index: 2 !important;
         }
         
         .vis-item:hover:not(.vis-selected) {
@@ -231,6 +236,7 @@
         /* Prevent automatic position changes on hover */
         .vis-timeline {
             pointer-events: auto !important;
+            z-index: 1;
         }
         
         .vis-item:not(.vis-moving):not(.vis-resizing) {
