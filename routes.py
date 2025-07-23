@@ -277,15 +277,32 @@ def create_schedule_block():
     data = request.json
     
     try:
+        user_id = data['user_id']
+        
+        # Get or create pilot schedule for this user
+        pilot_schedule = PilotSchedule.query.filter_by(user_id=user_id).first()
+        if not pilot_schedule:
+            # Create a default pilot schedule if none exists
+            pilot_schedule = PilotSchedule(
+                user_id=user_id,
+                pilot_position='PIC',
+                pto_balance=30,
+                pto_used=0
+            )
+            db.session.add(pilot_schedule)
+            db.session.flush()  # Get the ID
+        
         schedule_block = ScheduleBlock(
-            pilot_schedule_id=data['pilot_schedule_id'],
-            user_id=data['user_id'],
+            pilot_schedule_id=pilot_schedule.id,
+            user_id=user_id,
             start_date=datetime.strptime(data['start_date'], '%Y-%m-%d').date(),
             end_date=datetime.strptime(data['end_date'], '%Y-%m-%d').date(),
             duty_type=data['duty_type'],
             flight_number=data.get('flight_number'),
             aircraft_tail=data.get('aircraft_tail'),
-            notes=data.get('notes')
+            notes=data.get('notes'),
+            created_at=datetime.now(),
+            updated_at=datetime.now()
         )
         db.session.add(schedule_block)
         db.session.commit()
@@ -665,6 +682,13 @@ def delete_schedule_block_gantt(block_id):
         logging.error(f"Error deleting schedule block: {e}")
         db.session.rollback()
         return jsonify({'error': 'Failed to delete schedule block'}), 500
+
+
+# Update the existing conflicting DELETE route name
+@app.route('/api/schedule-blocks/<int:block_id>/delete', methods=['DELETE'])
+def delete_schedule_block_legacy(block_id):
+    """Delete a schedule block (legacy endpoint)"""
+    return delete_schedule_block_gantt(block_id)
 
 
 @app.route('/api/schedule-statistics')

@@ -344,7 +344,8 @@ function initializeGanttChart() {
             'AutoFitAll',
             'AutoFit',
             { text: 'Add Assignment', target: '.e-content', id: 'addAssignment' },
-            { text: 'View All Assignments', target: '.e-content', id: 'viewAssignments' }
+            { text: 'View All Assignments', target: '.e-content', id: 'viewAssignments' },
+            { text: 'Add New Pilot', target: '.e-content', id: 'addPilot' }
         ],
         
         // Event handlers
@@ -375,10 +376,21 @@ function handleContextMenuClick(args) {
     
     switch (args.item.id) {
         case 'addAssignment':
-            showAddAssignmentDialog(taskData);
+            if (taskData && taskData.pilot_id) {
+                showAddAssignmentDialog(taskData);
+            } else {
+                showToast('Please select a pilot row to add assignments', 'warning');
+            }
             break;
         case 'viewAssignments':
-            showAssignmentsDialog(taskData);
+            if (taskData && taskData.assignments) {
+                showAssignmentsDialog(taskData);
+            } else {
+                showToast('Please select a pilot row to view assignments', 'warning');
+            }
+            break;
+        case 'addPilot':
+            showAddPilotDialog();
             break;
     }
 }
@@ -520,21 +532,29 @@ async function updateScheduleBlock(data) {
  */
 async function deleteAssignment(taskData) {
     try {
-        const response = await fetch(`/api/schedule-blocks/${taskData.block_id}`, {
+        const blockId = taskData.block_id || taskData.blockId || taskData.id;
+        
+        if (!blockId) {
+            showToast('Invalid assignment data', 'error');
+            return;
+        }
+        
+        const response = await fetch(`/api/schedule-blocks/${blockId}`, {
             method: 'DELETE'
         });
         
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
+        const result = await response.json();
+        
+        if (result.success) {
+            showToast('Assignment deleted successfully', 'success');
+            refreshData();
+        } else {
+            showToast('Failed to delete assignment: ' + (result.error || 'Unknown error'), 'error');
         }
         
-        // Remove from Gantt chart
-        ganttChart.deleteRecord(taskData);
-        
-        console.log('✅ Assignment deleted successfully');
-        
     } catch (error) {
-        console.error('❌ Error deleting assignment:', error);
+        console.error('Error deleting assignment:', error);
+        showToast('Error deleting assignment', 'error');
     }
 }
 
@@ -1116,6 +1136,221 @@ window.deleteAssignmentBlock = function(blockId) {
         deleteAssignment({ block_id: blockId });
     }
 };
+
+/**
+ * Create new assignment
+ */
+window.createNewAssignment = function(pilotId) {
+    const data = {
+        pilot_schedule_id: null, // Will be looked up on server
+        user_id: pilotId,
+        start_date: document.getElementById('newAssignmentStart').value,
+        end_date: document.getElementById('newAssignmentEnd').value,
+        duty_type: document.getElementById('newAssignmentCode').value,
+        flight_number: document.getElementById('newAssignmentFlight').value || null,
+        aircraft_tail: document.getElementById('newAssignmentAircraft').value || null,
+        notes: document.getElementById('newAssignmentNotes').value || null
+    };
+    
+    if (!data.start_date || !data.end_date) {
+        showToast('Please provide start and end dates', 'error');
+        return;
+    }
+    
+    // Call API to create assignment
+    fetch('/api/schedule-blocks', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.message) {
+            showToast('Assignment created successfully', 'success');
+            
+            // Close modal
+            bootstrap.Modal.getInstance(document.getElementById('addAssignmentModal')).hide();
+            
+            // Refresh data
+            setTimeout(() => {
+                refreshData();
+            }, 500);
+        } else {
+            showToast('Failed to create assignment: ' + (result.error || 'Unknown error'), 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error creating assignment:', error);
+        showToast('Error creating assignment', 'error');
+    });
+};
+
+/**
+ * Show add pilot dialog
+ */
+function showAddPilotDialog() {
+    const dialog = document.createElement('div');
+    dialog.innerHTML = `
+        <div class="modal fade" id="addPilotModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content bg-dark text-light">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Add New Pilot</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">First Name:</label>
+                            <input type="text" class="form-control" id="newPilotFirstName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Last Name:</label>
+                            <input type="text" class="form-control" id="newPilotLastName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Username:</label>
+                            <input type="text" class="form-control" id="newPilotUsername" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Email:</label>
+                            <input type="email" class="form-control" id="newPilotEmail" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Employee ID:</label>
+                            <input type="text" class="form-control" id="newPilotEmployeeId">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Pilot Position:</label>
+                            <select class="form-select" id="newPilotPosition">
+                                <option value="PIC">Pilot in Command (PIC)</option>
+                                <option value="SIC">Second in Command (SIC)</option>
+                                <option value="CS">Cabin Server</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Base Location:</label>
+                            <input type="text" class="form-control" id="newPilotBase">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">PTO Balance (days):</label>
+                            <input type="number" class="form-control" id="newPilotPTO" value="30" min="0">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-primary" onclick="createNewPilot()">Add Pilot</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(dialog);
+    const modal = new bootstrap.Modal(document.getElementById('addPilotModal'));
+    modal.show();
+    
+    // Clean up on hide
+    document.getElementById('addPilotModal').addEventListener('hidden.bs.modal', () => {
+        document.body.removeChild(dialog);
+    });
+}
+
+/**
+ * Create new pilot
+ */
+window.createNewPilot = function() {
+    const data = {
+        first_name: document.getElementById('newPilotFirstName').value,
+        last_name: document.getElementById('newPilotLastName').value,
+        username: document.getElementById('newPilotUsername').value,
+        email: document.getElementById('newPilotEmail').value,
+        employee_id: document.getElementById('newPilotEmployeeId').value || null,
+        pilot_position: document.getElementById('newPilotPosition').value,
+        base_location: document.getElementById('newPilotBase').value || null,
+        pto_balance: parseInt(document.getElementById('newPilotPTO').value) || 30,
+        pto_used: 0
+    };
+    
+    // Validate required fields
+    if (!data.first_name || !data.last_name || !data.username || !data.email) {
+        showToast('Please fill in all required fields', 'error');
+        return;
+    }
+    
+    // Call API to create pilot
+    fetch('/api/pilots', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.message) {
+            showToast('Pilot created successfully', 'success');
+            
+            // Close modal
+            bootstrap.Modal.getInstance(document.getElementById('addPilotModal')).hide();
+            
+            // Refresh data
+            setTimeout(() => {
+                refreshData();
+            }, 500);
+        } else {
+            showToast('Failed to create pilot: ' + (result.error || 'Unknown error'), 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error creating pilot:', error);
+        showToast('Error creating pilot', 'error');
+    });
+};
+
+/**
+ * Show toast notification
+ */
+function showToast(message, type = 'info') {
+    // Remove existing toasts
+    const existingToasts = document.querySelectorAll('.toast-notification');
+    existingToasts.forEach(toast => toast.remove());
+    
+    const colors = {
+        success: '#10b981',
+        error: '#ef4444',
+        warning: '#f59e0b',
+        info: '#3b82f6'
+    };
+    
+    const toast = document.createElement('div');
+    toast.className = 'toast-notification';
+    toast.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: ${colors[type] || colors.info};
+        color: white;
+        padding: 12px 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        z-index: 10000;
+        font-weight: 500;
+        max-width: 400px;
+        word-wrap: break-word;
+    `;
+    toast.textContent = message;
+    
+    document.body.appendChild(toast);
+    
+    // Auto remove after 4 seconds
+    setTimeout(() => {
+        if (toast.parentNode) {
+            toast.parentNode.removeChild(toast);
+        }
+    }, 4000);
+}
 
 /**
  * Show/hide loading overlay
