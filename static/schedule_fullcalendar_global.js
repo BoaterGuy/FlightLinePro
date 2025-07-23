@@ -79,33 +79,40 @@ async function initializeFullCalendar() {
                 resourceTimelineMonth: {
                     duration: { months: 1 },
                     slotDuration: { days: 1 },
-                    slotLabelFormat: { day: 'numeric' }
+                    slotLabelFormat: { day: 'numeric' },
+                    dayHeaderFormat: { day: 'numeric' }
                 },
                 resourceTimeline2Months: {
                     type: 'resourceTimeline',
                     duration: { months: 2 },
                     slotDuration: { days: 1 },
-                    slotLabelFormat: { day: 'numeric', month: 'short' },
+                    slotLabelFormat: { day: 'numeric' },
+                    dayHeaderFormat: { day: 'numeric' },
                     slotMinWidth: 25
                 },
                 resourceTimelineQuarter: {
                     type: 'resourceTimeline',
                     duration: { months: 3 },
                     slotDuration: { days: 1 },
-                    slotLabelFormat: { day: 'numeric', month: 'short' },
+                    slotLabelFormat: { day: 'numeric' },
+                    dayHeaderFormat: { day: 'numeric' },
                     slotMinWidth: 18
                 },
                 resourceTimelineYear: {
                     type: 'resourceTimeline',
                     duration: { years: 1 },
                     slotDuration: { weeks: 1 },
-                    slotLabelFormat: { month: 'short', day: 'numeric' },
+                    slotLabelFormat: { day: 'numeric' },
+                    dayHeaderFormat: { day: 'numeric' },
                     slotMinWidth: 8
                 }
             },
             
             // Resources (pilots)
             resources: resources,
+            
+            // Custom day header formatting to show only day numbers
+            dayHeaderFormat: { day: 'numeric' },
             
             // Events (schedule assignments)
             events: events,
@@ -171,6 +178,13 @@ async function initializeFullCalendar() {
             select: function(info) {
                 // Create new event on empty space selection
                 showCreateEventMenu(info);
+            },
+            
+            // View did mount - add month grouping after calendar renders
+            viewDidMount: function(info) {
+                setTimeout(() => {
+                    addMonthGrouping(info.view.type);
+                }, 100);
             },
             
             // Custom event rendering for overlap detection
@@ -702,6 +716,166 @@ function adjustSlotWidth(viewType) {
     console.log(`Adjusted slot width to ${slotMinWidth}px for ${viewType} view`);
 }
 
+// Add month grouping visual indicators
+function addMonthGrouping(viewType) {
+    if (!calendar) return;
+    
+    // Only add grouping for multi-month views
+    if (!['resourceTimeline2Months', 'resourceTimelineQuarter', 'resourceTimelineYear'].includes(viewType)) {
+        return;
+    }
+    
+    console.log('Adding month grouping for view:', viewType);
+    
+    // Remove existing month indicators
+    const existingIndicators = document.querySelectorAll('.month-group-indicator');
+    existingIndicators.forEach(el => el.remove());
+    
+    // Get the timeline slot area
+    const slotArea = document.querySelector('.fc-timeline-slots');
+    if (!slotArea) return;
+    
+    // Get all day slots
+    const daySlots = document.querySelectorAll('.fc-timeline-slot[data-date]');
+    if (!daySlots.length) return;
+    
+    let currentMonth = null;
+    let monthStartIndex = 0;
+    const monthColors = [
+        'rgba(59, 130, 246, 0.15)',    // Blue
+        'rgba(16, 185, 129, 0.15)',    // Emerald
+        'rgba(245, 158, 11, 0.15)',    // Amber
+        'rgba(139, 92, 246, 0.15)',    // Violet
+        'rgba(236, 72, 153, 0.15)',    // Pink
+        'rgba(34, 197, 94, 0.15)',     // Green
+        'rgba(239, 68, 68, 0.15)',     // Red
+        'rgba(6, 182, 212, 0.15)',     // Cyan
+        'rgba(168, 85, 247, 0.15)',    // Purple
+        'rgba(251, 146, 60, 0.15)',    // Orange
+        'rgba(14, 165, 233, 0.15)',    // Sky
+        'rgba(132, 204, 22, 0.15)'     // Lime
+    ];
+    
+    daySlots.forEach((slot, index) => {
+        const dateStr = slot.getAttribute('data-date');
+        if (!dateStr) return;
+        
+        const date = new Date(dateStr);
+        const month = date.getMonth();
+        
+        if (currentMonth !== month) {
+            // New month started
+            if (currentMonth !== null) {
+                // Apply background color to previous month's slots
+                for (let i = monthStartIndex; i < index; i++) {
+                    if (daySlots[i]) {
+                        daySlots[i].style.backgroundColor = monthColors[currentMonth % monthColors.length];
+                        daySlots[i].style.borderRight = '2px solid rgba(255, 255, 255, 0.2)';
+                    }
+                }
+                
+                // Add month separator line
+                const separator = document.createElement('div');
+                separator.className = 'month-group-indicator';
+                separator.style.cssText = `
+                    position: absolute;
+                    left: ${slot.offsetLeft}px;
+                    top: 0;
+                    bottom: 0;
+                    width: 3px;
+                    background: linear-gradient(to bottom, #667eea, #764ba2);
+                    z-index: 10;
+                    border-radius: 1px;
+                    box-shadow: 0 0 10px rgba(102, 126, 234, 0.5);
+                `;
+                slotArea.appendChild(separator);
+                
+                // Add month label
+                const monthLabel = document.createElement('div');
+                monthLabel.className = 'month-group-indicator';
+                const monthName = date.toLocaleDateString('en-US', { month: 'short' });
+                monthLabel.textContent = monthName;
+                monthLabel.style.cssText = `
+                    position: absolute;
+                    left: ${slot.offsetLeft - 20}px;
+                    top: -25px;
+                    color: #e2e8f0;
+                    font-weight: 600;
+                    font-size: 12px;
+                    background: rgba(0, 0, 0, 0.7);
+                    padding: 2px 6px;
+                    border-radius: 4px;
+                    z-index: 15;
+                    border: 1px solid rgba(255, 255, 255, 0.2);
+                `;
+                slotArea.appendChild(monthLabel);
+            }
+            
+            currentMonth = month;
+            monthStartIndex = index;
+        }
+    });
+    
+    // Handle the last month
+    if (currentMonth !== null && monthStartIndex < daySlots.length) {
+        for (let i = monthStartIndex; i < daySlots.length; i++) {
+            if (daySlots[i]) {
+                daySlots[i].style.backgroundColor = monthColors[currentMonth % monthColors.length];
+            }
+        }
+    }
+    
+    console.log('Month grouping applied successfully');
+}
+
+// Override FullCalendar's slot label format to show only day numbers
+function customizeSlotLabels() {
+    // Add CSS to hide month abbreviations in slot labels
+    const style = document.createElement('style');
+    style.textContent = `
+        .fc-timeline-slot-label .fc-slot-label-text {
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        /* Hide month abbreviations, show only day numbers */
+        .fc-timeline-slot-label .fc-slot-label-text::after {
+            content: attr(data-day);
+        }
+        
+        /* Month grouping enhancements */
+        .fc-timeline-slots {
+            position: relative;
+        }
+        
+        .month-group-indicator {
+            pointer-events: none;
+        }
+        
+        /* Enhanced slot styling */
+        .fc-timeline-slot {
+            transition: background-color 0.2s ease;
+        }
+        
+        .fc-timeline-slot:hover {
+            background-color: rgba(255, 255, 255, 0.1) !important;
+        }
+        
+        /* Day header customization - show only numbers */
+        .fc-col-header-cell .fc-col-header-cell-cushion {
+            font-size: 12px;
+            font-weight: 600;
+            color: #e2e8f0;
+        }
+        
+        /* Remove month abbreviations from headers */
+        .fc-col-header-cell .fc-col-header-cell-cushion .fc-day-other {
+            display: none;
+        }
+    `;
+    document.head.appendChild(style);
+}
+
 // View mode switching between timeline and standard calendar
 function setViewMode(mode) {
     currentViewMode = mode;
@@ -942,6 +1116,9 @@ window.exportToCSV = exportToCSV;
 // Initialize when page loads
 document.addEventListener('DOMContentLoaded', function() {
     console.log('Page loaded, initializing FullCalendar Premium Timeline...');
+    
+    // Add custom slot label styling
+    customizeSlotLabels();
     
     // Wait for FullCalendar libraries to load
     if (typeof FullCalendar !== 'undefined') {
