@@ -191,12 +191,17 @@ function initializeTimeline() {
         timeline = new vis.Timeline(container, items, groups, options);
         window.timeline = timeline;
         
-        // Setup event handlers for smooth interactions
-        timeline.on('itemover', (properties) => {
-            showTooltip(properties);
+        // Setup debounced event handlers for smooth interactions
+        let hoverTimeout;
+        timeline.on('itemover', function(properties) {
+            clearTimeout(hoverTimeout);
+            hoverTimeout = setTimeout(() => {
+                showTooltip(properties);
+            }, 50);
         });
         
-        timeline.on('itemout', () => {
+        timeline.on('itemout', function() {
+            clearTimeout(hoverTimeout);
             hideTooltip();
         });
         
