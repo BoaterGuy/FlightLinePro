@@ -366,6 +366,10 @@ async function initializeFullCalendar() {
             dragScroll: true,
             eventOverlap: true,
             
+            // Scrolling settings
+            scrollTime: '06:00:00',
+            scrollTimeReset: false,
+            
             // Resource settings
             resourceAreaHeaderContent: 'Crew Members',
             resourceAreaWidth: '200px',
@@ -475,6 +479,7 @@ async function initializeFullCalendar() {
         // Initialize zoom controls and set initial view
         setTimeout(() => {
             initializeZoomControls();
+            initializeTimelineScrolling();
             initializeZoomSystem();
             // Start with custom view instead of monthly
             calendar.changeView('resourceTimelineCustom');
@@ -1414,6 +1419,122 @@ function initializeZoomControls() {
     });
     
     console.log('Zoom controls initialized');
+}
+
+// Initialize timeline horizontal scrolling and drag functionality
+function initializeTimelineScrolling() {
+    console.log('Initializing timeline scrolling...');
+    
+    // Wait for calendar to be fully rendered
+    setTimeout(() => {
+        const timelineBody = document.querySelector('.fc-timeline-body');
+        const scroller = document.querySelector('.fc-scroller');
+        
+        if (!timelineBody || !scroller) {
+            console.warn('Timeline elements not found for scrolling initialization');
+            return;
+        }
+        
+        // Enable smooth scrolling
+        scroller.style.scrollBehavior = 'smooth';
+        
+        // Add mouse wheel horizontal scrolling (Shift+Scroll)
+        scroller.addEventListener('wheel', function(e) {
+            if (e.shiftKey && !e.ctrlKey && !e.metaKey) {
+                e.preventDefault();
+                scroller.scrollLeft += e.deltaY;
+            }
+        }, { passive: false });
+        
+        // Add timeline drag scrolling functionality
+        let isDragging = false;
+        let startX, scrollLeft;
+        
+        scroller.addEventListener('mousedown', function(e) {
+            // Only enable drag on timeline area, not on events
+            if (e.target.closest('.fc-event')) return;
+            
+            isDragging = true;
+            startX = e.pageX - scroller.offsetLeft;
+            scrollLeft = scroller.scrollLeft;
+            scroller.style.cursor = 'grabbing';
+            e.preventDefault();
+        });
+        
+        scroller.addEventListener('mouseleave', function() {
+            isDragging = false;
+            scroller.style.cursor = 'default';
+        });
+        
+        scroller.addEventListener('mouseup', function() {
+            isDragging = false;
+            scroller.style.cursor = 'default';
+        });
+        
+        scroller.addEventListener('mousemove', function(e) {
+            if (!isDragging) return;
+            e.preventDefault();
+            const x = e.pageX - scroller.offsetLeft;
+            const walk = (x - startX) * 2; // Adjust scroll speed
+            scroller.scrollLeft = scrollLeft - walk;
+        });
+        
+        // Add arrow key navigation
+        document.addEventListener('keydown', function(e) {
+            if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+                const scrollAmount = 100; // Adjust scroll distance
+                
+                switch(e.code) {
+                    case 'ArrowLeft':
+                        if (document.activeElement === document.body) {
+                            e.preventDefault();
+                            scroller.scrollLeft -= scrollAmount;
+                        }
+                        break;
+                    case 'ArrowRight':
+                        if (document.activeElement === document.body) {
+                            e.preventDefault();
+                            scroller.scrollLeft += scrollAmount;
+                        }
+                        break;
+                    case 'Home':
+                        if (document.activeElement === document.body) {
+                            e.preventDefault();
+                            scroller.scrollLeft = 0;
+                        }
+                        break;
+                    case 'End':
+                        if (document.activeElement === document.body) {
+                            e.preventDefault();
+                            scroller.scrollLeft = scroller.scrollWidth;
+                        }
+                        break;
+                }
+            }
+        });
+        
+        // Add touch scrolling for mobile
+        let touchStartX = 0;
+        let touchScrollLeft = 0;
+        
+        scroller.addEventListener('touchstart', function(e) {
+            if (e.touches.length === 1) {
+                touchStartX = e.touches[0].clientX;
+                touchScrollLeft = scroller.scrollLeft;
+            }
+        }, { passive: true });
+        
+        scroller.addEventListener('touchmove', function(e) {
+            if (e.touches.length === 1) {
+                const touchX = e.touches[0].clientX;
+                const deltaX = touchStartX - touchX;
+                scroller.scrollLeft = touchScrollLeft + deltaX;
+            }
+        }, { passive: true });
+        
+        console.log('Timeline scrolling initialized with drag, keyboard, and wheel support');
+        
+    }, 500);
 }
 
 function zoomIn() {
