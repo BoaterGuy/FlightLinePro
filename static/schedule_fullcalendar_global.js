@@ -1584,7 +1584,7 @@ function zoomIn() {
         console.log(`Zooming IN to ${currentZoomDays} days: ${config.label}`);
         applyZoomLevel();
         updateZoomButtonStates();
-        showNotification(`Zoomed in to ${config.label}`, 'success');
+        showNotification(`Zoomed in to ${config.label} (${currentZoomDays} days)`, 'success');
     } else {
         showNotification('Maximum zoom reached (1 day)', 'info');
     }
@@ -1598,7 +1598,7 @@ function zoomOut() {
         console.log(`Zooming OUT to ${currentZoomDays} days: ${config.label}`);
         applyZoomLevel();
         updateZoomButtonStates();
-        showNotification(`Zoomed out to ${config.label}`, 'success');
+        showNotification(`Zoomed out to ${config.label} (${currentZoomDays} days)`, 'success');
     } else {
         showNotification('Minimum zoom reached (1 year)', 'info');
     }
@@ -1617,6 +1617,12 @@ function applyZoomLevel() {
         // Store current date and scroll position
         const currentDate = calendar.getDate();
         const currentView = calendar.view;
+        
+        // Debug: Show what date range will actually be displayed
+        const viewStart = new Date(currentDate);
+        const viewEnd = new Date(currentDate);
+        viewEnd.setDate(viewEnd.getDate() + currentZoomDays);
+        console.log(`Date range will be: ${viewStart.toDateString()} to ${viewEnd.toDateString()} (${currentZoomDays} days)`);
         
         // Smoothly update the view configuration without view switching
         calendar.setOption('views', {
