@@ -587,14 +587,32 @@ function setViewMode(mode) {
         if (timelineView) timelineView.style.display = 'none';
         if (calendarView) calendarView.style.display = 'block';
         if (timelineControls) timelineControls.style.display = 'none';
-        initializeStandardCalendar();
+        
+        // Initialize standard calendar with pilot data
+        if (pilotsData.length > 0) {
+            initializeStandardCalendar();
+        } else {
+            // Load pilot data first if not available
+            console.log('Loading pilot data for standard calendar...');
+            loadPilotsData().then(() => {
+                initializeStandardCalendar();
+            }).catch(error => {
+                console.error('Error loading pilot data for standard calendar:', error);
+                showNotification('Error loading crew data for calendar view', 'error');
+            });
+        }
     }
 }
 
 // Standard calendar implementation (fallback)
 function initializeStandardCalendar() {
     const calendarContainer = document.getElementById('standard-calendar');
-    if (!calendarContainer) return;
+    if (!calendarContainer) {
+        console.error('Standard calendar container not found');
+        return;
+    }
+    
+    console.log('Initializing standard calendar view...');
     
     calendarContainer.innerHTML = `
         <div style="background: var(--glass-bg); border-radius: 16px; padding: 1.5rem; border: 1px solid var(--glass-border);">
@@ -610,8 +628,87 @@ function initializeStandardCalendar() {
         </div>
     `;
     
-    // Generate calendar grid (same as before)
+    // Generate calendar grid
     generateCalendarGrid();
+}
+
+// Generate calendar grid function
+function generateCalendarGrid() {
+    const calendarGrid = document.getElementById('calendar-grid');
+    if (!calendarGrid) {
+        console.error('Calendar grid element not found');
+        return;
+    }
+    
+    console.log('Generating calendar grid with pilot data:', pilotsData.length, 'pilots');
+    
+    const today = new Date();
+    const currentMonth = today.getMonth();
+    const currentYear = today.getFullYear();
+    const firstDay = new Date(currentYear, currentMonth, 1);
+    const lastDay = new Date(currentYear, currentMonth + 1, 0);
+    const daysInMonth = lastDay.getDate();
+    const startingDayOfWeek = firstDay.getDay();
+    
+    // Day headers
+    const dayHeaders = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    dayHeaders.forEach(day => {
+        const dayHeader = document.createElement('div');
+        dayHeader.style.cssText = 'padding: 0.75rem; background: rgba(255,255,255,0.1); color: #e2e8f0; font-weight: 600; text-align: center; font-size: 12px;';
+        dayHeader.textContent = day;
+        calendarGrid.appendChild(dayHeader);
+    });
+    
+    // Empty cells for days before month starts
+    for (let i = 0; i < startingDayOfWeek; i++) {
+        const emptyCell = document.createElement('div');
+        emptyCell.style.cssText = 'padding: 0.75rem; background: rgba(255,255,255,0.02); min-height: 80px;';
+        calendarGrid.appendChild(emptyCell);
+    }
+    
+    // Days of the month
+    for (let day = 1; day <= daysInMonth; day++) {
+        const dayCell = document.createElement('div');
+        dayCell.style.cssText = 'padding: 0.5rem; background: rgba(255,255,255,0.05); min-height: 80px; border: 1px solid rgba(255,255,255,0.1); position: relative;';
+        
+        // Day number
+        const dayNumber = document.createElement('div');
+        dayNumber.style.cssText = 'color: #e2e8f0; font-weight: 500; margin-bottom: 0.25rem; font-size: 12px;';
+        dayNumber.textContent = day;
+        dayCell.appendChild(dayNumber);
+        
+        // Add crew assignments for this day
+        const currentDate = new Date(currentYear, currentMonth, day);
+        const dayOfYear = Math.floor((currentDate - new Date(currentYear, 0, 1)) / (24 * 60 * 60 * 1000));
+        
+        pilotsData.forEach(pilot => {
+            const scheduleCode = pilot.schedule[dayOfYear];
+            if (scheduleCode && scheduleCode !== '') {
+                const roleColor = ROLE_COLORS[scheduleCode] || ROLE_COLORS['X'];
+                const roleName = ROLE_NAMES[scheduleCode] || scheduleCode;
+                
+                const assignmentDiv = document.createElement('div');
+                assignmentDiv.style.cssText = `
+                    background: ${roleColor.bg};
+                    color: ${roleColor.text};
+                    font-size: 9px;
+                    padding: 2px 4px;
+                    border-radius: 3px;
+                    margin-bottom: 1px;
+                    text-overflow: ellipsis;
+                    overflow: hidden;
+                    white-space: nowrap;
+                `;
+                assignmentDiv.textContent = `${pilot.name.split(' ')[0]}: ${roleName}`;
+                assignmentDiv.title = `${pilot.name}: ${roleName}`;
+                dayCell.appendChild(assignmentDiv);
+            }
+        });
+        
+        calendarGrid.appendChild(dayCell);
+    }
+    
+    console.log('Calendar grid generated successfully');
 }
 
 // Utility functions
