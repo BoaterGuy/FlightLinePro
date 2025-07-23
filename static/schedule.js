@@ -123,7 +123,7 @@ function initializeTimeline() {
         return;
     }
 
-    // Configure timeline options for smooth single-day interactions
+    // Configure timeline options - using only valid vis-timeline options
     const options = {
         editable: {
             add: false,
@@ -138,20 +138,18 @@ function initializeTimeline() {
             scale: 'day',
             step: 1
         },
-        // Disable automatic snapping during hover/approach - only snap on actual move
+        // No snap function to prevent jumping during hover
         snap: null,
-        // Minimal zoom constraints for day-level precision
+        // Zoom constraints for day-level precision
         zoomMin: 1000 * 60 * 60 * 24,        // 1 day minimum
         zoomMax: 1000 * 60 * 60 * 24 * 365,  // 1 year maximum
-        // Enhanced time formatting for day precision
+        // Time formatting
         format: {
             minorLabels: {
-                day: 'D',
-                weekday: 'ddd D'
+                day: 'D'
             },
             majorLabels: {
-                month: 'MMMM YYYY',
-                year: 'YYYY'
+                month: 'MMMM YYYY'
             }
         },
         start: new Date(YEAR, 0, 1),
@@ -160,25 +158,11 @@ function initializeTimeline() {
         selectable: true,
         multiselect: false,
         stack: false,
-        // Disable animations during drag for responsiveness
-        animation: false,
-        // Minimal tooltip interference
-        tooltip: {
-            followMouse: false,
-            overflowMethod: 'cap',
-            delay: 500
-        },
-        // Optimized drag settings to prevent jumping
+        // Valid vis-timeline options only
         moveable: true,
         zoomable: true,
         horizontalScroll: true,
-        verticalScroll: false,
-        // Prevent unwanted item clustering and jumping
-        itemsAlwaysDraggable: false, // Only draggable when explicitly grabbed
-        // Real-time updates during drag
-        throttleRedraw: 0,
-        // Prevent automatic repositioning on hover
-        dragOverItems: false
+        verticalScroll: false
     };
     
     // Ensure we have valid data before creating timeline

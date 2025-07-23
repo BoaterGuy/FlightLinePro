@@ -118,16 +118,15 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
-### July 23, 2025 - Timeline Interaction Optimization & Smooth User Experience
-- **Debounced Operations**: Added 150ms debouncing to move/resize events to eliminate jumpiness and rapid-fire updates
-- **Enhanced Drag Sensitivity**: Increased dragSensitivity to 10 for smoother dragging experience without unwanted triggers
-- **Hover Protection**: Implemented CSS selectors to disable hover effects during drag operations (.vis-item-moving state)
-- **Improved Date Snapping**: Enhanced midnight boundary snapping with proper item updates after moves/resizes
-- **Tooltip Optimization**: Added 300ms delay to prevent tooltips from interfering with drag operations
-- **Animation Control**: Disabled transitions during moves and added smooth fade effects for better visual feedback
-- **Professional Styling**: Enhanced timeline items with rounded corners, shadows, and hover animations
-- **Performance Table Integration**: Fixed crew performance overview with proper getStatusClass function and error handling
-- **Responsive Design**: Improved mobile compatibility and grid layouts for performance tables
+### July 23, 2025 - Fixed Timeline Jumping Issues & Configuration Errors
+- **Removed Invalid Options**: Fixed vis-timeline configuration errors by removing unsupported options (animation, dragOverItems)
+- **Disabled Automatic Snapping**: Set snap to null to prevent items from jumping when cursor approaches them
+- **Post-Operation Snapping**: Items now only snap to day boundaries AFTER drag/resize operations complete
+- **Static Item Positioning**: Added CSS rules to keep items stationary until explicitly grabbed
+- **Enhanced Cursor States**: Implemented proper grab/grabbing/resize cursors for clear interaction feedback
+- **Optimized Event Handling**: Streamlined move/resize handlers to prevent unwanted position changes during hover
+- **Fixed Console Errors**: Resolved vis-timeline validation errors that were causing unstable behavior
+- **Improved Item Stability**: Schedule bars now remain perfectly still when cursor approaches them
 
 ### July 22, 2025 - Complete vis-timeline Integration with Full Business Logic Restoration  
 - **Major Architecture Transition**: Replaced custom table-based schedule system with professional vis-timeline library
