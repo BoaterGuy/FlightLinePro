@@ -156,7 +156,7 @@ function initializeTimeline() {
         }
     },
     start: new Date(YEAR, 0, 1),
-    end: new Date(YEAR, 2, 31),
+    end: new Date(YEAR, 1, 28), // Reduce scope to test performance
     showCurrentTime: true,
     selectable: true,
     multiselect: false,
@@ -216,6 +216,7 @@ function initializeTimeline() {
         timeline.on('select', onItemSelect);
         
         console.log('vis-timeline initialized with', items.length, 'items and', groups.length, 'groups');
+        console.log('Performance check - item count per group:', items.length / groups.length);
     } else {
         // Update existing timeline
         if (timeline && typeof timeline.setGroups === 'function') {
