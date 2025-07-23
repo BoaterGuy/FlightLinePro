@@ -170,7 +170,14 @@ function initializeTimeline() {
         follow: false,
         offset: 0
     },
-    dataAttributes: ['id']
+    dataAttributes: ['id'],
+    // Enhanced tooltip and animation settings
+    tooltip: {
+        followMouse: false,
+        overflowMethod: 'cap'
+    },
+    animation: false,
+    throttleRedraw: 100
 };
     
     // Ensure we have valid data before creating timeline
