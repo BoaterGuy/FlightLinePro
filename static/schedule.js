@@ -123,43 +123,64 @@ function initializeTimeline() {
         return;
     }
 
-    // Configure timeline options with true daily granularity
+    // Configure timeline options for smooth single-day interactions
     const options = {
         editable: {
             add: false,
             updateTime: true,
             updateGroup: false,
-            remove: false
+            remove: false,
+            overrideItems: false
         },
-        margin: { item: 8, axis: 4 },
+        margin: { item: 6, axis: 2 },
         orientation: 'top',
         timeAxis: {
             scale: 'day',
             step: 1
         },
-        // Snap all moves/resizes to midnight boundaries
+        // Precise single-day snapping
         snap: (date) => {
-            date.setHours(0,0,0,0);
-            return date;
+            const snapDate = new Date(date);
+            snapDate.setHours(12, 0, 0, 0); // Snap to noon for better visual centering
+            return snapDate;
         },
-        // Prevent month-only jumps
-        zoomMin: 24 * 60 * 60 * 1000,        // 1 day
-        zoomMax: 365 * 24 * 60 * 60 * 1000,  // 1 year
-        // Format axis labels to day-of-month
+        // Minimal zoom constraints for day-level precision
+        zoomMin: 1000 * 60 * 60 * 24,        // 1 day minimum
+        zoomMax: 1000 * 60 * 60 * 24 * 365,  // 1 year maximum
+        // Enhanced time formatting for day precision
         format: {
             minorLabels: {
                 day: 'D',
+                weekday: 'ddd D'
             },
             majorLabels: {
-                month: 'MMM YYYY'
+                month: 'MMMM YYYY',
+                year: 'YYYY'
             }
         },
         start: new Date(YEAR, 0, 1),
-        end: new Date(YEAR, 2, 31), // Start with 3 months view
+        end: new Date(YEAR, 2, 31),
         showCurrentTime: true,
         selectable: true,
         multiselect: false,
-        stack: false
+        stack: false,
+        // Disable animations during drag for responsiveness
+        animation: false,
+        // Minimal tooltip interference
+        tooltip: {
+            followMouse: false,
+            overflowMethod: 'cap',
+            delay: 500
+        },
+        // Optimized drag settings
+        moveable: true,
+        zoomable: true,
+        horizontalScroll: true,
+        verticalScroll: false,
+        // Prevent unwanted item clustering
+        itemsAlwaysDraggable: true,
+        // Real-time updates during drag
+        throttleRedraw: 0
     };
     
     // Ensure we have valid data before creating timeline
@@ -173,10 +194,24 @@ function initializeTimeline() {
         timeline = new vis.Timeline(container, items, groups, options);
         window.timeline = timeline;
         
-        // Setup event handlers after timeline is created
-        ['itemmove', 'itemresize', 'itemover', 'itemout', 'itemcontextmenu'].forEach(evt => {
-            timeline.on(evt, handlers[evt]);
+        // Setup event handlers for smooth interactions
+        timeline.on('itemover', (properties) => {
+            showTooltip(properties);
         });
+        
+        timeline.on('itemout', () => {
+            hideTooltip();
+        });
+        
+        // Real-time move/resize handlers
+        timeline.on('itemmove', onItemMove);
+        timeline.on('itemresize', onItemResize);
+        
+        // Context menu handler
+        timeline.on('itemcontextmenu', onItemContextMenu);
+        
+        // Selection handler
+        timeline.on('select', onItemSelect);
         
         console.log('vis-timeline initialized with', items.length, 'items and', groups.length, 'groups');
     } else {
@@ -271,18 +306,88 @@ function getRoleDisplayName(role) {
 
 
 
-// Handle item move events
+// Handle item move events with real-time updates
 async function onItemMove(properties) {
-    await updateScheduleBlock(properties, 'move');
-    updateInMemoryData(properties);
-    renderPerformanceTables();
+    console.log('Item moved (real-time):', properties);
+    
+    // Get the moved item and ensure proper single-day snapping
+    if (properties.items && properties.items.length > 0) {
+        const itemId = properties.items[0];
+        const item = items.get(itemId);
+        
+        if (item) {
+            // Snap to single-day boundaries at midnight
+            const startDate = new Date(item.start);
+            const endDate = new Date(item.end);
+            
+            // Calculate duration in days
+            const durationMs = endDate.getTime() - startDate.getTime();
+            const durationDays = Math.max(1, Math.round(durationMs / (1000 * 60 * 60 * 24)));
+            
+            // Snap start to midnight
+            startDate.setHours(0, 0, 0, 0);
+            
+            // Set end to start + duration (exclusive end date for vis-timeline)
+            const newEndDate = new Date(startDate);
+            newEndDate.setDate(newEndDate.getDate() + durationDays);
+            
+            // Update item immediately for smooth visual feedback
+            const updatedItem = {
+                ...item,
+                start: startDate,
+                end: newEndDate
+            };
+            
+            items.update([updatedItem]);
+            
+            // Update backend asynchronously without blocking UI
+            updateScheduleBlock(properties, 'move').then(() => {
+                updateInMemoryData(properties);
+                renderPerformanceTables();
+            }).catch(err => console.error('Move update failed:', err));
+        }
+    }
 }
 
-// Handle item resize events  
+// Handle item resize events with real-time updates
 async function onItemResize(properties) {
-    await updateScheduleBlock(properties, 'resize');
-    updateInMemoryData(properties);
-    renderPerformanceTables();
+    console.log('Item resized (real-time):', properties);
+    
+    // Get the resized item and ensure proper single-day snapping
+    if (properties.items && properties.items.length > 0) {
+        const itemId = properties.items[0];
+        const item = items.get(itemId);
+        
+        if (item) {
+            // Snap to single-day boundaries
+            const startDate = new Date(item.start);
+            const endDate = new Date(item.end);
+            
+            // Snap both dates to midnight
+            startDate.setHours(0, 0, 0, 0);
+            endDate.setHours(0, 0, 0, 0);
+            
+            // Ensure minimum 1-day duration
+            if (endDate <= startDate) {
+                endDate.setDate(startDate.getDate() + 1);
+            }
+            
+            // Update item immediately for smooth visual feedback
+            const updatedItem = {
+                ...item,
+                start: startDate,
+                end: endDate
+            };
+            
+            items.update([updatedItem]);
+            
+            // Update backend asynchronously without blocking UI
+            updateScheduleBlock(properties, 'resize').then(() => {
+                updateInMemoryData(properties);
+                renderPerformanceTables();
+            }).catch(err => console.error('Resize update failed:', err));
+        }
+    }
 }
 
 // Handle item selection
@@ -815,54 +920,65 @@ function addMonthSeparators() {
     console.log('Month separators handled by timeline');
 }
 
-// Tooltip functions
+// Tooltip functions with hover delay to prevent unwanted movement
+let tooltipTimeout;
 function showTooltip(properties) {
-    const item = items.get(properties.item);
-    if (!item) return;
-    
-    const pilot = pilots.find(p => p.id === item.pilotId);
-    if (!pilot) return;
-    
-    const startDate = new Date(item.start);
-    const endDate = new Date(item.end);
-    const duration = Math.floor((endDate - startDate) / (1000 * 60 * 60 * 24));
-    
-    let tooltip = document.getElementById('tooltip');
-    if (!tooltip) {
-        tooltip = document.createElement('div');
-        tooltip.id = 'tooltip';
-        tooltip.style.cssText = `
-            position: absolute;
-            background: rgba(0, 0, 0, 0.9);
-            color: white;
-            padding: 8px 12px;
-            border-radius: 6px;
-            font-size: 12px;
-            z-index: 10000;
-            pointer-events: none;
-            max-width: 200px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    clearTimeout(tooltipTimeout);
+    tooltipTimeout = setTimeout(() => {
+        const item = items.get(properties.item);
+        if (!item) return;
+        
+        const pilot = pilots.find(p => p.id === item.pilotId);
+        if (!pilot) return;
+        
+        const startDate = new Date(item.start);
+        const endDate = new Date(item.end);
+        const duration = Math.floor((endDate - startDate) / (1000 * 60 * 60 * 24));
+        
+        let tooltip = document.getElementById('tooltip');
+        if (!tooltip) {
+            tooltip = document.createElement('div');
+            tooltip.id = 'tooltip';
+            tooltip.style.cssText = `
+                position: absolute;
+                background: rgba(0, 0, 0, 0.9);
+                color: white;
+                padding: 8px 12px;
+                border-radius: 6px;
+                font-size: 12px;
+                z-index: 10000;
+                pointer-events: none;
+                max-width: 200px;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+                opacity: 0;
+                transition: opacity 0.2s ease;
+            `;
+            document.body.appendChild(tooltip);
+        }
+        
+        tooltip.innerHTML = `
+            <strong>${pilot.name}</strong><br>
+            ${getRoleDisplayName(item.role)}<br>
+            ${startDate.toLocaleDateString()} - ${endDate.toLocaleDateString()}<br>
+            Duration: ${duration} day${duration !== 1 ? 's' : ''}
         `;
-        document.body.appendChild(tooltip);
-    }
-    
-    tooltip.innerHTML = `
-        <strong>${pilot.name}</strong><br>
-        ${getRoleDisplayName(item.role)}<br>
-        ${startDate.toLocaleDateString()} - ${endDate.toLocaleDateString()}<br>
-        Duration: ${duration} day${duration !== 1 ? 's' : ''}
-    `;
-    
-    // Position tooltip near mouse
-    tooltip.style.left = (properties.event.clientX + 10) + 'px';
-    tooltip.style.top = (properties.event.clientY - 40) + 'px';
-    tooltip.style.display = 'block';
+        
+        // Position tooltip near the timeline item, not mouse
+        tooltip.style.left = properties.event.pageX + 10 + 'px';
+        tooltip.style.top = properties.event.pageY - 10 + 'px';
+        tooltip.style.opacity = '1';
+        tooltip.style.display = 'block';
+    }, 300); // 300ms delay to prevent tooltips from interfering with drag operations
 }
 
 function hideTooltip() {
+    clearTimeout(tooltipTimeout);
     const tooltip = document.getElementById('tooltip');
     if (tooltip) {
-        tooltip.style.display = 'none';
+        tooltip.style.opacity = '0';
+        setTimeout(() => {
+            tooltip.style.display = 'none';
+        }, 200);
     }
 }
 

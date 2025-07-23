@@ -184,18 +184,32 @@
         }
         
         .vis-item {
-            border-radius: 12px !important;
-            font-weight: 600 !important;
+            border-radius: 8px !important;
+            font-weight: 500 !important;
             font-size: 11px !important;
-            padding: 6px 12px !important;
-            min-height: 28px !important;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
-            transition: all 0.2s ease !important;
+            padding: 4px 8px !important;
+            min-height: 24px !important;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2) !important;
+            cursor: move !important;
+            user-select: none !important;
         }
         
-        .vis-item:hover {
-            transform: translateY(-1px) !important;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4) !important;
+        .vis-item:hover:not(.vis-selected) {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
+            transform: translateY(-0.5px) !important;
+            transition: all 0.1s ease !important;
+        }
+        
+        .vis-item.vis-selected {
+            box-shadow: 0 0 0 2px #60a5fa !important;
+            z-index: 999 !important;
+        }
+        
+        /* Remove transitions during drag for immediate feedback */
+        .vis-item.vis-range.vis-editable.vis-moving,
+        .vis-item.vis-range.vis-editable.vis-resizing {
+            transition: none !important;
+            opacity: 0.8 !important;
         }
         
         .vis-item.vis-selected {

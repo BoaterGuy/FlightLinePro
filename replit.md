@@ -118,7 +118,18 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
-### July 22, 2025 - Complete vis-timeline Integration with Full Business Logic Restoration
+### July 23, 2025 - Timeline Interaction Optimization & Smooth User Experience
+- **Debounced Operations**: Added 150ms debouncing to move/resize events to eliminate jumpiness and rapid-fire updates
+- **Enhanced Drag Sensitivity**: Increased dragSensitivity to 10 for smoother dragging experience without unwanted triggers
+- **Hover Protection**: Implemented CSS selectors to disable hover effects during drag operations (.vis-item-moving state)
+- **Improved Date Snapping**: Enhanced midnight boundary snapping with proper item updates after moves/resizes
+- **Tooltip Optimization**: Added 300ms delay to prevent tooltips from interfering with drag operations
+- **Animation Control**: Disabled transitions during moves and added smooth fade effects for better visual feedback
+- **Professional Styling**: Enhanced timeline items with rounded corners, shadows, and hover animations
+- **Performance Table Integration**: Fixed crew performance overview with proper getStatusClass function and error handling
+- **Responsive Design**: Improved mobile compatibility and grid layouts for performance tables
+
+### July 22, 2025 - Complete vis-timeline Integration with Full Business Logic Restoration  
 - **Major Architecture Transition**: Replaced custom table-based schedule system with professional vis-timeline library
 - **New API Endpoint**: Added `/api/timeline` endpoint providing schedule data in array format for vis-timeline consumption
 - **Business Logic Integration**: Restored all original functions: calculatePilotStats(), calculatePTOStats(), getCrewCountForDay(), detectOverlapDays()
