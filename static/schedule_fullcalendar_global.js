@@ -77,33 +77,63 @@ async function initializeFullCalendar() {
                     slotLabelFormat: { weekday: 'short', day: 'numeric' }
                 },
                 resourceTimelineMonth: {
+                    type: 'resourceTimeline',
                     duration: { months: 1 },
                     slotDuration: { days: 1 },
-                    slotLabelFormat: { day: 'numeric' },
-                    dayHeaderFormat: { day: 'numeric' }
+                    slotLabelFormat: [
+                        { month: 'long' }, // Top header: full month name
+                        { weekday: 'short', day: 'numeric' } // Bottom row: Mon 1, Tue 2, etc.
+                    ],
+                    slotLabelClassNames: function(arg) {
+                        const day = arg.date.getDate();
+                        return day === 1 ? 'month-start' : '';
+                    },
+                    dayHeaders: true,
+                    slotMinWidth: 50
                 },
                 resourceTimeline2Months: {
                     type: 'resourceTimeline',
                     duration: { months: 2 },
                     slotDuration: { days: 1 },
-                    slotLabelFormat: { day: 'numeric' },
-                    dayHeaderFormat: { day: 'numeric' },
+                    slotLabelFormat: [
+                        { month: 'short' }, // Top header: abbreviated month name
+                        { day: 'numeric' } // Bottom row: day numbers
+                    ],
+                    slotLabelClassNames: function(arg) {
+                        const day = arg.date.getDate();
+                        return day === 1 ? 'month-start' : '';
+                    },
+                    dayHeaders: true,
                     slotMinWidth: 25
                 },
                 resourceTimelineQuarter: {
                     type: 'resourceTimeline',
                     duration: { months: 3 },
                     slotDuration: { days: 1 },
-                    slotLabelFormat: { day: 'numeric' },
-                    dayHeaderFormat: { day: 'numeric' },
+                    slotLabelFormat: [
+                        { month: 'short' }, // Top header: abbreviated month name
+                        { day: 'numeric' } // Bottom row: day numbers
+                    ],
+                    slotLabelClassNames: function(arg) {
+                        const day = arg.date.getDate();
+                        return day === 1 ? 'month-start' : '';
+                    },
+                    dayHeaders: true,
                     slotMinWidth: 18
                 },
                 resourceTimelineYear: {
                     type: 'resourceTimeline',
-                    duration: { years: 1 },
-                    slotDuration: { weeks: 1 },
-                    slotLabelFormat: { day: 'numeric' },
-                    dayHeaderFormat: { day: 'numeric' },
+                    duration: { months: 12 },
+                    slotDuration: { days: 1 },
+                    slotLabelFormat: [
+                        { month: 'short' }, // Top header: abbreviated month name
+                        { day: 'numeric' } // Bottom row: day numbers
+                    ],
+                    slotLabelClassNames: function(arg) {
+                        const day = arg.date.getDate();
+                        return day === 1 ? 'month-start' : '';
+                    },
+                    dayHeaders: true,
                     slotMinWidth: 8
                 }
             },
@@ -130,50 +160,6 @@ async function initializeFullCalendar() {
             
             // Slot settings for better daily granularity
             slotMinWidth: 50,
-            
-            // Custom slot label content for month names and day numbers
-            slotLabelContent: function(arg) {
-                const date = arg.date;
-                const day = date.getDate();
-                const month = date.getMonth();
-                const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
-                    'July', 'August', 'September', 'October', 'November', 'December'];
-                
-                // Create container
-                const container = document.createElement('div');
-                container.style.cssText = 'position: relative; height: 100%; display: flex; flex-direction: column; justify-content: center;';
-                
-                // Add month label on first day of month
-                if (day === 1) {
-                    const monthLabel = document.createElement('div');
-                    monthLabel.textContent = monthNames[month];
-                    monthLabel.style.cssText = `
-                        position: absolute;
-                        top: -25px;
-                        left: 50%;
-                        transform: translateX(-50%);
-                        background: rgba(0, 0, 0, 0.85);
-                        color: #ffffff;
-                        padding: 4px 12px;
-                        border-radius: 6px;
-                        font-size: 13px;
-                        font-weight: 700;
-                        z-index: 20;
-                        border: 1px solid rgba(255, 255, 255, 0.2);
-                        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-                        white-space: nowrap;
-                    `;
-                    container.appendChild(monthLabel);
-                }
-                
-                // Add day number
-                const dayLabel = document.createElement('div');
-                dayLabel.textContent = day;
-                dayLabel.style.cssText = 'font-size: 12px; font-weight: 600; text-align: center;';
-                container.appendChild(dayLabel);
-                
-                return { domNodes: [container] };
-            },
             
             // Event handlers
             eventDidMount: function(info) {
@@ -927,21 +913,29 @@ function customizeSlotLabels() {
             padding: 4px 2px !important;
         }
         
-        /* Month label styling */
-        .month-header-label {
-            position: absolute;
-            top: -30px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(0, 0, 0, 0.8);
-            color: #ffffff;
-            padding: 4px 12px;
-            border-radius: 6px;
-            font-size: 13px;
+        /* Month start indicator styling */
+        .month-start {
+            border-left: 3px solid #3b82f6 !important;
+            background: linear-gradient(90deg, rgba(59, 130, 246, 0.2), transparent) !important;
+        }
+        
+        /* Multi-row header styling for timeline views */
+        .fc-timeline-header .fc-scrollgrid-section-header {
+            background: rgba(0, 0, 0, 0.05);
+        }
+        
+        /* Month name row styling */
+        .fc-timeline-header .fc-col-header-cell {
             font-weight: 700;
-            z-index: 20;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            color: #1f2937;
+            border-bottom: 2px solid #e5e7eb;
+        }
+        
+        /* Day/weekday row styling */
+        .fc-timeline-header .fc-col-header-cell:last-child {
+            font-weight: 600;
+            font-size: 11px;
+            color: #6b7280;
         }
     `;
     document.head.appendChild(style);
