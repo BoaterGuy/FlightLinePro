@@ -1801,6 +1801,7 @@ function setViewMode(mode) {
 
 // Standard calendar implementation 
 let standardCalendarDate = new Date();
+let currentCalendarView = 'month'; // 'month', 'quarter', 'year'
 
 function initializeStandardCalendar() {
     const calendarContainer = document.getElementById('standard-calendar');
@@ -1812,28 +1813,49 @@ function initializeStandardCalendar() {
     console.log('Initializing standard calendar view...');
     
     standardCalendarDate = new Date(); // Reset to current month
+    currentCalendarView = 'month';
     
     calendarContainer.innerHTML = `
         <div style="background: var(--glass-bg); border-radius: 16px; padding: 1.5rem; border: 1px solid var(--glass-border);">
+            <!-- Calendar View Controls -->
+            <div style="display: flex; justify-content: center; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap;">
+                <button id="cal-month-btn" class="view-btn active" style="padding: 0.5rem 1rem; font-size: 12px;" onclick="setCalendarView('month')">
+                    <i class="fas fa-calendar me-1"></i>Month
+                </button>
+                <button id="cal-quarter-btn" class="view-btn" style="padding: 0.5rem 1rem; font-size: 12px;" onclick="setCalendarView('quarter')">
+                    <i class="fas fa-calendar-week me-1"></i>Quarter
+                </button>
+                <button id="cal-year-btn" class="view-btn" style="padding: 0.5rem 1rem; font-size: 12px;" onclick="setCalendarView('year')">
+                    <i class="fas fa-calendar-alt me-1"></i>Year
+                </button>
+            </div>
+            
+            <!-- Navigation Controls -->
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
                 <button id="cal-prev-btn" class="view-btn" style="padding: 0.5rem 1rem;" onclick="navigateCalendar(-1)">
                     <i class="fas fa-chevron-left"></i>
                 </button>
                 <h4 style="color: #e2e8f0; text-align: center; margin: 0;">
-                    <i class="fas fa-calendar-alt me-2"></i><span id="calendar-month-year"></span>
+                    <i class="fas fa-calendar-alt me-2"></i><span id="calendar-period-display"></span>
                 </h4>
                 <button id="cal-next-btn" class="view-btn" style="padding: 0.5rem 1rem;" onclick="navigateCalendar(1)">
                     <i class="fas fa-chevron-right"></i>
                 </button>
             </div>
+            
+            <!-- Today Button -->
             <div style="text-align: center; margin-bottom: 1rem;">
                 <button class="view-btn" style="padding: 0.25rem 0.75rem; font-size: 12px;" onclick="goToToday()">
                     <i class="fas fa-calendar-day me-1"></i>Today
                 </button>
             </div>
-            <div id="calendar-grid" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; background: rgba(255,255,255,0.1); border-radius: 8px; overflow: hidden;">
+            
+            <!-- Calendar Content -->
+            <div id="calendar-content">
                 <!-- Calendar will be populated here -->
             </div>
+            
+            <!-- Role Legend -->
             <div style="margin-top: 1rem; font-size: 12px; color: #94a3b8; text-align: center;">
                 <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center;">
                     ${Object.entries(ROLE_NAMES).map(([code, name]) => {
@@ -1846,32 +1868,64 @@ function initializeStandardCalendar() {
     `;
     
     // Generate calendar grid
-    generateCalendarGrid();
+    generateCalendarView();
+}
+
+// Set calendar view type
+function setCalendarView(viewType) {
+    currentCalendarView = viewType;
+    
+    // Update active button
+    document.querySelectorAll('#standard-calendar .view-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    document.getElementById(`cal-${viewType}-btn`)?.classList.add('active');
+    
+    // Reset to appropriate date
+    standardCalendarDate = new Date();
+    generateCalendarView();
 }
 
 // Navigation functions for standard calendar
 function navigateCalendar(direction) {
-    standardCalendarDate.setMonth(standardCalendarDate.getMonth() + direction);
-    generateCalendarGrid();
+    if (currentCalendarView === 'month') {
+        standardCalendarDate.setMonth(standardCalendarDate.getMonth() + direction);
+    } else if (currentCalendarView === 'quarter') {
+        standardCalendarDate.setMonth(standardCalendarDate.getMonth() + (direction * 3));
+    } else if (currentCalendarView === 'year') {
+        standardCalendarDate.setFullYear(standardCalendarDate.getFullYear() + direction);
+    }
+    generateCalendarView();
 }
 
 function goToToday() {
     standardCalendarDate = new Date();
-    generateCalendarGrid();
+    generateCalendarView();
 }
 
-// Generate calendar grid function
-function generateCalendarGrid() {
-    const calendarGrid = document.getElementById('calendar-grid');
-    const monthYearElement = document.getElementById('calendar-month-year');
+// Generate calendar view based on current view type
+function generateCalendarView() {
+    const calendarContent = document.getElementById('calendar-content');
+    const periodDisplay = document.getElementById('calendar-period-display');
     
-    if (!calendarGrid) {
-        console.error('Calendar grid element not found');
+    if (!calendarContent) {
+        console.error('Calendar content element not found');
         return;
     }
     
-    console.log('Generating calendar grid with pilot data:', pilotsData.length, 'pilots');
+    console.log(`Generating ${currentCalendarView} calendar view with pilot data:`, pilotsData.length, 'pilots');
     
+    if (currentCalendarView === 'month') {
+        generateMonthView(calendarContent, periodDisplay);
+    } else if (currentCalendarView === 'quarter') {
+        generateQuarterView(calendarContent, periodDisplay);
+    } else if (currentCalendarView === 'year') {
+        generateYearView(calendarContent, periodDisplay);
+    }
+}
+
+// Generate month view
+function generateMonthView(container, periodDisplay) {
     const currentMonth = standardCalendarDate.getMonth();
     const currentYear = standardCalendarDate.getFullYear();
     const firstDay = new Date(currentYear, currentMonth, 1);
@@ -1879,15 +1933,20 @@ function generateCalendarGrid() {
     const daysInMonth = lastDay.getDate();
     const startingDayOfWeek = firstDay.getDay();
     
-    // Update month/year header
-    if (monthYearElement) {
+    // Update period display
+    if (periodDisplay) {
         const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
                            'July', 'August', 'September', 'October', 'November', 'December'];
-        monthYearElement.textContent = `${monthNames[currentMonth]} ${currentYear}`;
+        periodDisplay.textContent = `${monthNames[currentMonth]} ${currentYear}`;
     }
     
-    // Clear existing grid
-    calendarGrid.innerHTML = '';
+    // Create month grid
+    container.innerHTML = `
+        <div id="calendar-grid" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; background: rgba(255,255,255,0.1); border-radius: 8px; overflow: hidden;">
+        </div>
+    `;
+    
+    const calendarGrid = document.getElementById('calendar-grid');
     
     // Day headers
     const dayHeaders = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -1905,9 +1964,110 @@ function generateCalendarGrid() {
         calendarGrid.appendChild(emptyCell);
     }
     
-    // Days of the month
+    generateDaysForMonth(calendarGrid, currentYear, currentMonth, daysInMonth);
+}
+
+// Generate quarter view (3 months side by side)
+function generateQuarterView(container, periodDisplay) {
+    const currentYear = standardCalendarDate.getFullYear();
+    const currentQuarter = Math.floor(standardCalendarDate.getMonth() / 3);
+    const startMonth = currentQuarter * 3;
+    
+    // Update period display
+    if (periodDisplay) {
+        const quarterNames = ['Q1', 'Q2', 'Q3', 'Q4'];
+        periodDisplay.textContent = `${quarterNames[currentQuarter]} ${currentYear}`;
+    }
+    
+    container.innerHTML = `
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
+            ${[0, 1, 2].map(offset => {
+                const monthIndex = startMonth + offset;
+                const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                return `
+                    <div style="background: rgba(255,255,255,0.05); border-radius: 8px; padding: 0.75rem;">
+                        <h5 style="color: #e2e8f0; text-align: center; margin-bottom: 0.5rem; font-size: 14px;">${monthNames[monthIndex]}</h5>
+                        <div id="quarter-month-${offset}" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden;">
+                        </div>
+                    </div>
+                `;
+            }).join('')}
+        </div>
+    `;
+    
+    // Generate each month in the quarter
+    for (let i = 0; i < 3; i++) {
+        const monthIndex = startMonth + i;
+        const monthGrid = document.getElementById(`quarter-month-${i}`);
+        if (monthGrid) {
+            generateMiniMonth(monthGrid, currentYear, monthIndex);
+        }
+    }
+}
+
+// Generate year view (12 months in a grid)
+function generateYearView(container, periodDisplay) {
+    const currentYear = standardCalendarDate.getFullYear();
+    
+    // Update period display
+    if (periodDisplay) {
+        periodDisplay.textContent = `${currentYear}`;
+    }
+    
+    container.innerHTML = `
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem;">
+            ${[...Array(12)].map((_, monthIndex) => {
+                const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                return `
+                    <div style="background: rgba(255,255,255,0.05); border-radius: 8px; padding: 0.5rem;">
+                        <h6 style="color: #e2e8f0; text-align: center; margin-bottom: 0.5rem; font-size: 12px;">${monthNames[monthIndex]}</h6>
+                        <div id="year-month-${monthIndex}" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden;">
+                        </div>
+                    </div>
+                `;
+            }).join('')}
+        </div>
+    `;
+    
+    // Generate each month in the year
+    for (let i = 0; i < 12; i++) {
+        const monthGrid = document.getElementById(`year-month-${i}`);
+        if (monthGrid) {
+            generateMiniMonth(monthGrid, currentYear, i);
+        }
+    }
+}
+
+// Generate mini month for quarter/year views
+function generateMiniMonth(container, year, month) {
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const daysInMonth = lastDay.getDate();
+    const startingDayOfWeek = firstDay.getDay();
+    
+    // Day headers (abbreviated)
+    const dayHeaders = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    dayHeaders.forEach(day => {
+        const dayHeader = document.createElement('div');
+        dayHeader.style.cssText = 'padding: 2px; background: rgba(255,255,255,0.1); color: #94a3b8; font-weight: 500; text-align: center; font-size: 8px;';
+        dayHeader.textContent = day;
+        container.appendChild(dayHeader);
+    });
+    
+    // Empty cells for days before month starts
+    for (let i = 0; i < startingDayOfWeek; i++) {
+        const emptyCell = document.createElement('div');
+        emptyCell.style.cssText = 'padding: 2px; background: rgba(255,255,255,0.02); min-height: 20px;';
+        container.appendChild(emptyCell);
+    }
+    
+    generateDaysForMonth(container, year, month, daysInMonth, true);
+}
+
+// Generate days for a month (shared by all views)
+function generateDaysForMonth(container, year, month, daysInMonth, isMini = false) {
     const today = new Date();
-    const isCurrentMonth = (currentMonth === today.getMonth() && currentYear === today.getFullYear());
+    const isCurrentMonth = (month === today.getMonth() && year === today.getFullYear());
     const todayDate = today.getDate();
     
     for (let day = 1; day <= daysInMonth; day++) {
@@ -1918,61 +2078,121 @@ function generateCalendarGrid() {
         const bgColor = isToday ? 'rgba(96, 165, 250, 0.2)' : 'rgba(255,255,255,0.05)';
         const borderColor = isToday ? 'rgba(96, 165, 250, 0.5)' : 'rgba(255,255,255,0.1)';
         
-        dayCell.style.cssText = `padding: 0.5rem; background: ${bgColor}; min-height: 80px; border: 1px solid ${borderColor}; position: relative; cursor: pointer; transition: all 0.2s ease;`;
-        
-        // Day number
-        const dayNumber = document.createElement('div');
-        const dayNumberColor = isToday ? '#60a5fa' : '#e2e8f0';
-        dayNumber.style.cssText = `color: ${dayNumberColor}; font-weight: ${isToday ? '700' : '500'}; margin-bottom: 0.25rem; font-size: 12px;`;
-        dayNumber.textContent = day;
-        dayCell.appendChild(dayNumber);
-        
-        // Add crew assignments for this day
-        const currentDate = new Date(currentYear, currentMonth, day);
-        const dayOfYear = Math.floor((currentDate - new Date(currentYear, 0, 1)) / (24 * 60 * 60 * 1000));
-        
-        pilotsData.forEach(pilot => {
-            const scheduleCode = pilot.schedule[dayOfYear];
-            if (scheduleCode && scheduleCode !== '') {
-                const roleColor = ROLE_COLORS[scheduleCode] || ROLE_COLORS['X'];
-                const roleName = ROLE_NAMES[scheduleCode] || scheduleCode;
-                
-                const assignmentDiv = document.createElement('div');
-                assignmentDiv.style.cssText = `
-                    background: ${roleColor.bg};
-                    color: ${roleColor.text};
-                    font-size: 9px;
-                    padding: 2px 4px;
-                    border-radius: 3px;
-                    margin-bottom: 1px;
-                    text-overflow: ellipsis;
-                    overflow: hidden;
-                    white-space: nowrap;
-                    cursor: pointer;
+        if (isMini) {
+            // Mini calendar styling
+            const miniBgColor = isToday ? 'rgba(96, 165, 250, 0.3)' : 'rgba(255,255,255,0.05)';
+            dayCell.style.cssText = `
+                padding: 2px; 
+                background: ${miniBgColor}; 
+                min-height: 20px; 
+                border: 1px solid ${borderColor}; 
+                display: flex; 
+                align-items: center; 
+                justify-content: center;
+                font-size: 8px;
+                color: ${isToday ? '#60a5fa' : '#e2e8f0'};
+                font-weight: ${isToday ? '700' : '400'};
+                cursor: pointer;
+                position: relative;
+            `;
+            dayCell.textContent = day;
+            
+            // Add small indicator dots for crew assignments
+            const currentDate = new Date(year, month, day);
+            const dayOfYear = Math.floor((currentDate - new Date(year, 0, 1)) / (24 * 60 * 60 * 1000));
+            
+            let hasAssignments = false;
+            pilotsData.forEach(pilot => {
+                const scheduleCode = pilot.schedule[dayOfYear];
+                if (scheduleCode && scheduleCode !== '') {
+                    hasAssignments = true;
+                }
+            });
+            
+            if (hasAssignments) {
+                const indicator = document.createElement('div');
+                indicator.style.cssText = `
+                    position: absolute;
+                    bottom: 1px;
+                    right: 1px;
+                    width: 3px;
+                    height: 3px;
+                    background: #60a5fa;
+                    border-radius: 50%;
                 `;
-                assignmentDiv.textContent = `${pilot.name.split(' ')[0]}: ${roleName}`;
-                assignmentDiv.title = `${pilot.name}: ${roleName}`;
-                dayCell.appendChild(assignmentDiv);
+                dayCell.appendChild(indicator);
             }
-        });
+        } else {
+            // Full calendar styling
+            dayCell.style.cssText = `
+                padding: 0.5rem; 
+                background: ${bgColor}; 
+                min-height: 80px; 
+                border: 1px solid ${borderColor}; 
+                position: relative; 
+                cursor: pointer; 
+                transition: all 0.2s ease;
+            `;
+            
+            // Day number
+            const dayNumber = document.createElement('div');
+            const dayNumberColor = isToday ? '#60a5fa' : '#e2e8f0';
+            dayNumber.style.cssText = `
+                color: ${dayNumberColor}; 
+                font-weight: ${isToday ? '700' : '500'}; 
+                margin-bottom: 0.25rem; 
+                font-size: 12px;
+            `;
+            dayNumber.textContent = day;
+            dayCell.appendChild(dayNumber);
+            
+            // Add crew assignments for this day
+            const currentDate = new Date(year, month, day);
+            const dayOfYear = Math.floor((currentDate - new Date(year, 0, 1)) / (24 * 60 * 60 * 1000));
+            
+            pilotsData.forEach(pilot => {
+                const scheduleCode = pilot.schedule[dayOfYear];
+                if (scheduleCode && scheduleCode !== '') {
+                    const roleColor = ROLE_COLORS[scheduleCode] || ROLE_COLORS['X'];
+                    const roleName = ROLE_NAMES[scheduleCode] || scheduleCode;
+                    
+                    const assignmentDiv = document.createElement('div');
+                    assignmentDiv.style.cssText = `
+                        background: ${roleColor.bg};
+                        color: ${roleColor.text};
+                        font-size: 9px;
+                        padding: 2px 4px;
+                        border-radius: 3px;
+                        margin-bottom: 1px;
+                        text-overflow: ellipsis;
+                        overflow: hidden;
+                        white-space: nowrap;
+                        cursor: pointer;
+                    `;
+                    assignmentDiv.textContent = `${pilot.name.split(' ')[0]}: ${roleName}`;
+                    assignmentDiv.title = `${pilot.name}: ${roleName}`;
+                    dayCell.appendChild(assignmentDiv);
+                }
+            });
+            
+            // Add hover effect for full view
+            dayCell.addEventListener('mouseenter', function() {
+                if (!isToday) {
+                    this.style.background = 'rgba(255,255,255,0.1)';
+                }
+            });
+            
+            dayCell.addEventListener('mouseleave', function() {
+                if (!isToday) {
+                    this.style.background = 'rgba(255,255,255,0.05)';
+                }
+            });
+        }
         
-        // Add hover effect
-        dayCell.addEventListener('mouseenter', function() {
-            if (!isToday) {
-                this.style.background = 'rgba(255,255,255,0.1)';
-            }
-        });
-        
-        dayCell.addEventListener('mouseleave', function() {
-            if (!isToday) {
-                this.style.background = 'rgba(255,255,255,0.05)';
-            }
-        });
-        
-        calendarGrid.appendChild(dayCell);
+        container.appendChild(dayCell);
     }
     
-    console.log('Calendar grid generated successfully');
+    console.log(`Calendar ${isMini ? 'mini month' : 'grid'} generated successfully`);
 }
 
 // Utility functions
