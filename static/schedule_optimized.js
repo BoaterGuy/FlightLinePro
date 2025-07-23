@@ -100,6 +100,9 @@ function initializeTimeline() {
             start: new Date(YEAR, new Date().getMonth(), 1),
             end: new Date(YEAR, new Date().getMonth() + 1, 0),
             
+            // Force initial zoom for daily granularity
+            zoomKey: 'ctrlKey',
+            
             // Visual settings for daily granularity
             showCurrentTime: true,
             zoomMin: 1000 * 60 * 60 * 12, // 12 hours minimum zoom for daily detail
@@ -209,7 +212,11 @@ function initializeTimeline() {
         console.log('Timeline successfully initialized');
         
         // Set initial zoom to show current month with daily granularity
-        setMonthlyView();
+        setTimeout(() => {
+            setMonthlyView();
+            // Ensure optimal daily zoom level
+            timeline.zoomIn(0.3);
+        }, 200);
         
     } catch (error) {
         console.error('Error initializing timeline:', error);
