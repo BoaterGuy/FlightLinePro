@@ -12,7 +12,7 @@
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     
-    <!-- vis-timeline CSS (optimized version) -->
+    <!-- vis-timeline CSS (stable version) -->
     <link href="https://unpkg.com/vis-timeline@7.7.3/styles/vis-timeline-graph2d.min.css" rel="stylesheet" />
     
     <style>
@@ -153,57 +153,71 @@
             margin-bottom: 2rem;
         }
 
-        /* Optimized vis-timeline styling */
-        .vis-timeline {
+        /* DayPilot Scheduler dark theme styling */
+        .scheduler_default_main {
             background: transparent !important;
             border: none !important;
             font-family: 'Inter', sans-serif;
         }
         
-        .vis-panel {
-            border: none !important;
-        }
-        
-        .vis-labelset .vis-label {
+        .scheduler_default_rowheader {
             background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05)) !important;
             border: 1px solid rgba(255, 255, 255, 0.2) !important;
             border-radius: 8px !important;
             color: #e2e8f0 !important;
             font-weight: 600;
             font-size: 13px !important;
-            margin: 2px !important;
             backdrop-filter: blur(10px);
         }
         
-        .vis-time-axis {
-            background: rgba(255, 255, 255, 0.05) !important;
-        }
-        
-        .vis-time-axis .vis-text {
+        .scheduler_default_rowheader_inner {
             color: #e2e8f0 !important;
-            font-weight: 500;
+            font-weight: 600;
         }
         
-        .vis-time-axis .vis-grid.vis-minor {
+        .scheduler_default_matrix {
+            background: rgba(255, 255, 255, 0.02) !important;
             border-color: rgba(255, 255, 255, 0.1) !important;
         }
         
-        .vis-time-axis .vis-grid.vis-major {
-            border-color: rgba(255, 255, 255, 0.2) !important;
+        .scheduler_default_cell {
+            border-color: rgba(255, 255, 255, 0.05) !important;
         }
         
-        .vis-item {
+        .scheduler_default_cell:hover {
+            background: rgba(255, 255, 255, 0.05) !important;
+        }
+        
+        .scheduler_default_timeheader {
+            background: rgba(255, 255, 255, 0.05) !important;
+            border-color: rgba(255, 255, 255, 0.1) !important;
+            color: #e2e8f0 !important;
+            font-weight: 600;
+        }
+        
+        .scheduler_default_event {
             border-radius: 6px !important;
             font-weight: 500 !important;
-            transition: none !important; /* Disable transitions for performance */
+            font-size: 11px !important;
+            border-width: 1px !important;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
         }
         
-        .vis-item:hover {
-            transform: none !important; /* Disable hover transforms */
+        .scheduler_default_event:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
         }
         
-        .vis-item.vis-selected {
+        .scheduler_default_event_selected {
             box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.5) !important;
+        }
+        
+        /* Month headers */
+        .scheduler_default_timeheader_cell {
+            background: rgba(255, 255, 255, 0.08) !important;
+            border-color: rgba(255, 255, 255, 0.2) !important;
+            color: #e2e8f0 !important;
+            font-weight: 600;
         }
         
         /* FullCalendar timeline and event styling */
@@ -572,7 +586,7 @@
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     
-    <!-- vis-timeline JS (optimized version) -->
+    <!-- vis-timeline JS (stable version) -->
     <script src="https://unpkg.com/vis-timeline@7.7.3/standalone/umd/vis-timeline-graph2d.min.js"></script>
     
     <!-- Our optimized schedule script -->
