@@ -735,15 +735,25 @@
                     <i class="fas fa-calendar-year me-2"></i>Year
                 </button>
                 
-                <!-- Syncfusion Timeline Controls -->
+                <!-- Timeline Implementation Toggle -->
                 <div class="btn-group ms-3" role="group">
-                    <button class="view-btn" onclick="setSyncfusionView('day')" title="Day View">
+                    <button id="syncfusion-toggle" class="view-btn active" onclick="switchToSyncfusion()" title="Syncfusion Gantt">
+                        <i class="fas fa-chart-gantt"></i> Gantt
+                    </button>
+                    <button id="fullcalendar-toggle" class="view-btn" onclick="switchToFullCalendar()" title="FullCalendar Timeline">
+                        <i class="fas fa-calendar-alt"></i> Timeline
+                    </button>
+                </div>
+                
+                <!-- Timeline View Controls -->
+                <div class="btn-group ms-3" role="group">
+                    <button class="view-btn" onclick="setTimelineView('day')" title="Day View">
                         <i class="fas fa-calendar-day"></i>
                     </button>
-                    <button class="view-btn" onclick="setSyncfusionView('week')" title="Week View">
+                    <button class="view-btn" onclick="setTimelineView('week')" title="Week View">
                         <i class="fas fa-calendar-week"></i>
                     </button>
-                    <button class="view-btn" onclick="setSyncfusionView('month')" title="Month View">
+                    <button class="view-btn" onclick="setTimelineView('month')" title="Month View">
                         <i class="fas fa-expand-arrows-alt"></i>
                     </button>
                 </div>
@@ -758,6 +768,9 @@
         <div id="timeline-container">
             <!-- Syncfusion Gantt Timeline (Primary) -->
             <div id="syncfusion-gantt" style="display: block;"></div>
+            
+            <!-- FullCalendar Timeline (Fallback) -->
+            <div id="fullcalendar-timeline" style="display: none;"></div>
         </div>
         
         <!-- Standard Calendar View (hidden by default) -->
@@ -865,7 +878,13 @@
     <!-- Syncfusion JavaScript -->
     <script src="https://cdn.syncfusion.com/ej2/25.1.35/dist/ej2.min.js" type="text/javascript"></script>
     
-    <!-- Syncfusion Gantt Implementation Only -->
+    <!-- FullCalendar Premium Bundle (Global) -->
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar-scheduler@6.1.18/index.global.min.js'></script>
+    
+    <!-- Our Syncfusion Gantt Implementation -->
     <script src="/static/schedule_syncfusion_gantt.js"></script>
+    
+    <!-- FullCalendar Implementation (Fallback) -->
+    <script src="/static/schedule_fullcalendar_global.js"></script>
 </body>
 </html>

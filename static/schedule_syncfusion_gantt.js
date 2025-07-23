@@ -366,7 +366,7 @@ function initializeSyncfusionGantt() {
                 mode: 'Auto'
             },
             allowTaskbarEditing: true,
-            allowTaskbarDragAndDrop: true
+            allowTaskbarDragAndDrop: true,
             projectStartDate: new Date(),
             projectEndDate: new Date(new Date().getTime() + (365 * 24 * 60 * 60 * 1000)),
             includeWeekend: true,
@@ -751,35 +751,6 @@ function showQuickRoleChangeDialog(task) {
     } else if (newRole) {
         showNotification('Invalid role selected', 'error');
     }
-}
-    const newAssignment = {
-        TaskID: Date.now(), // Generate unique ID
-        TaskName: clipboard.taskName,
-        StartDate: new Date(today),
-        EndDate: new Date(today.getTime() + (clipboard.duration * 24 * 60 * 60 * 1000)),
-        Duration: clipboard.duration,
-        Progress: 100,
-        Role: clipboard.role,
-        GroupName: clipboard.groupName,
-        BaselineStartDate: new Date(today),
-        BaselineEndDate: new Date(today.getTime() + (clipboard.duration * 24 * 60 * 60 * 1000))
-    };
-    
-    // Add to the appropriate group
-    const syncfusionGanttData = syncfusionGantt.dataSource;
-    for (let pilot of syncfusionGanttData) {
-        for (let group of pilot.subtasks) {
-            if (group.TaskName === clipboard.groupName) {
-                group.subtasks.push(newAssignment);
-                break;
-            }
-        }
-    }
-    
-    // Refresh the Gantt chart
-    syncfusionGantt.refresh();
-    
-    showNotification(`Pasted ${clipboard.taskName} assignment`, 'success');
 }
 
 function changeTaskRole(task, newRole) {
@@ -1397,10 +1368,76 @@ function setSyncfusionView(viewType) {
     showNotification(`Switched to ${viewType} view`, 'success');
 }
 
+// Implementation switching functions
+function switchToSyncfusion() {
+    console.log('Switching to Syncfusion Gantt...');
+    
+    // Hide FullCalendar and show Syncfusion
+    document.getElementById('fullcalendar-timeline').style.display = 'none';
+    document.getElementById('syncfusion-gantt').style.display = 'block';
+    
+    // Update toggle buttons
+    document.getElementById('syncfusion-toggle').classList.add('active');
+    document.getElementById('fullcalendar-toggle').classList.remove('active');
+    
+    // Re-initialize Syncfusion if needed
+    if (!syncfusionGantt) {
+        initializeSyncfusionGantt();
+    }
+    
+    showNotification('Switched to Syncfusion Gantt Chart', 'success');
+}
+
+function switchToFullCalendar() {
+    console.log('Switching to FullCalendar...');
+    
+    // Hide Syncfusion and show FullCalendar
+    document.getElementById('syncfusion-gantt').style.display = 'none';
+    document.getElementById('fullcalendar-timeline').style.display = 'block';
+    
+    // Update toggle buttons
+    document.getElementById('fullcalendar-toggle').classList.add('active');
+    document.getElementById('syncfusion-toggle').classList.remove('active');
+    
+    // Initialize FullCalendar if needed
+    if (typeof loadFullCalendarFallback === 'function') {
+        loadFullCalendarFallback();
+    }
+    
+    showNotification('Switched to FullCalendar Timeline', 'success');
+}
+
+// Unified timeline view control
+function setTimelineView(viewType) {
+    // Check which implementation is active
+    const syncfusionActive = document.getElementById('syncfusion-gantt').style.display !== 'none';
+    
+    if (syncfusionActive) {
+        setSyncfusionView(viewType);
+    } else {
+        // Set FullCalendar view if it exists
+        if (window.fullCalendar) {
+            const viewMap = {
+                'day': 'resourceTimelineDay',
+                'week': 'resourceTimelineWeek',
+                'month': 'resourceTimelineMonth'
+            };
+            
+            if (viewMap[viewType]) {
+                window.fullCalendar.changeView(viewMap[viewType]);
+                showNotification(`Switched to ${viewType} view`, 'success');
+            }
+        }
+    }
+}
+
 // Expose global functions for HTML onclick handlers
 window.setView = setView;
 window.setViewMode = setViewMode;
 window.setSyncfusionView = setSyncfusionView;
+window.setTimelineView = setTimelineView;
+window.switchToSyncfusion = switchToSyncfusion;
+window.switchToFullCalendar = switchToFullCalendar;
 window.zoomIn = zoomIn;
 window.zoomOut = zoomOut;
 window.exportToCSV = exportToCSV;
