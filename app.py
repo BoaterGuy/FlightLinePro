@@ -57,6 +57,11 @@ def calendar():
 def debug_context_menu():
     return send_from_directory('.', 'debug_context_menu.html')
 
+@app.route('/structured-gantt')
+def structured_gantt():
+    """Serve the structured Gantt chart demo"""
+    return send_from_directory('static', 'structured_gantt_demo.html')
+
 @app.route('/api/schedule')
 def get_schedule():
     """API endpoint to return pilot schedule data"""
@@ -68,6 +73,40 @@ def get_schedule():
         return jsonify({'error': 'Schedule data not found'}), 404
     except json.JSONDecodeError:
         return jsonify({'error': 'Invalid schedule data format'}), 500
+
+@app.route('/api/structured-schedule')
+def get_structured_schedule():
+    """API endpoint to return schedule data in structured format for Gantt"""
+    try:
+        # Import models to access database
+        from models import User, ScheduleBlock
+        
+        # Get all pilots with their schedules
+        pilots = User.query.filter_by(role='pilot').all()
+        structured_data = []
+        
+        for pilot in pilots:
+            # Get pilot's schedule blocks
+            schedule_blocks = ScheduleBlock.query.filter_by(user_id=pilot.id).all()
+            
+            for block in schedule_blocks:
+                # Convert each block to the flat structure expected by structured Gantt
+                current_date = block.start_date
+                while current_date <= block.end_date:
+                    structured_data.append({
+                        'pilotId': pilot.id,
+                        'name': pilot.name,
+                        'date': current_date.strftime('%Y-%m-%d'),
+                        'code': block.duty_type_code
+                    })
+                    current_date += timedelta(days=1)
+        
+        logging.info(f"Retrieved structured schedule data for {len(pilots)} pilots")
+        return jsonify(structured_data)
+        
+    except Exception as e:
+        logging.error(f"Error retrieving structured schedule: {str(e)}")
+        return jsonify({'error': 'Failed to retrieve structured schedule data'}), 500
 
 # Flask automatically serves static files from the 'static' folder
 
