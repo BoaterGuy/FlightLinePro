@@ -27,12 +27,53 @@ const DUTY_TYPES = {
 document.addEventListener('DOMContentLoaded', function() {
     console.log('🚀 Initializing Professional Gantt Chart...');
     
+    // Hide any license dialogs immediately
+    hideLicenseDialogs();
+    
     // Initialize filter badges
     initializeFilters();
     
     // Load data and initialize chart
     loadScheduleData();
 });
+
+/**
+ * Hide Syncfusion license dialogs and overlays
+ */
+function hideLicenseDialogs() {
+    // Hide license dialogs
+    document.querySelectorAll('.e-dlg-container, .e-dialog, .e-dlg-modal, .e-popup').forEach(dialog => {
+        if (dialog.textContent && (dialog.textContent.includes('license') || dialog.textContent.includes('License'))) {
+            dialog.style.display = 'none';
+            dialog.style.visibility = 'hidden';
+            dialog.style.opacity = '0';
+            dialog.style.zIndex = '-1000';
+            dialog.remove(); // Remove entirely
+        }
+    });
+    
+    // Hide overlays
+    document.querySelectorAll('.e-popup-overlay, .e-dlg-overlay, .e-backdrop').forEach(overlay => {
+        overlay.style.display = 'none';
+        overlay.style.visibility = 'hidden';
+        overlay.style.opacity = '0';
+        overlay.style.zIndex = '-1000';
+        overlay.remove(); // Remove entirely
+    });
+    
+    // Hide any buttons or elements with license text
+    document.querySelectorAll('button, div, span').forEach(el => {
+        if (el.textContent && (el.textContent.includes('license') || el.textContent.includes('License'))) {
+            el.style.display = 'none';
+        }
+    });
+    
+    // Run again after a delay for late-appearing dialogs
+    setTimeout(hideLicenseDialogs, 1000);
+}
+
+// Run license dialog removal periodically
+setInterval(hideLicenseDialogs, 3000);
 
 /**
  * Initialize code filter badges

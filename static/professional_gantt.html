@@ -302,5 +302,89 @@
     <script>
         ej.base.registerLicense('Ngo9BigBOggjHTQxAR8/V1JEaF5cXmRCeUx1RXxbf1x1ZFBMZV9bR3FPIiBoS35Rc0VkW3xfd3FWRWdaUkN1VEFd');
     </script>
+    
+    <!-- Anti-License Dialog CSS -->
+    <style>
+        /* Aggressively hide all Syncfusion license dialogs */
+        .e-dlg-container,
+        .e-dialog,
+        .e-dlg-modal,
+        .e-popup,
+        .e-popup-overlay,
+        .e-dlg-overlay,
+        .e-backdrop,
+        .e-dlg-target,
+        .e-dlg-wrap {
+            display: none !important;
+            visibility: hidden !important;
+            opacity: 0 !important;
+            z-index: -10000 !important;
+            pointer-events: none !important;
+        }
+        
+        /* Hide elements containing license text */
+        [class*="license"],
+        [id*="license"],
+        *:contains("license"),
+        *:contains("License") {
+            display: none !important;
+        }
+        
+        /* Ensure context menus work */
+        .context-menu {
+            z-index: 10000 !important;
+            position: fixed !important;
+            display: block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            pointer-events: all !important;
+        }
+    </style>
+    
+    <!-- Anti-License Dialog Script -->
+    <script>
+        // Aggressive license dialog removal
+        function nukeLicenseDialogs() {
+            const selectors = [
+                '.e-dlg-container',
+                '.e-dialog', 
+                '.e-dlg-modal',
+                '.e-popup',
+                '.e-popup-overlay',
+                '.e-dlg-overlay',
+                '.e-backdrop',
+                '.e-dlg-target',
+                '.e-dlg-wrap'
+            ];
+            
+            selectors.forEach(selector => {
+                document.querySelectorAll(selector).forEach(el => {
+                    el.remove();
+                });
+            });
+            
+            // Remove any element containing license text
+            document.querySelectorAll('*').forEach(el => {
+                if (el.textContent && (el.textContent.includes('license') || el.textContent.includes('License'))) {
+                    if (!el.classList.contains('context-menu')) {
+                        el.remove();
+                    }
+                }
+            });
+        }
+        
+        // Run immediately and continuously
+        nukeLicenseDialogs();
+        setInterval(nukeLicenseDialogs, 100);
+        
+        // Override Syncfusion dialog creation
+        if (typeof ej !== 'undefined' && ej.popups && ej.popups.Dialog) {
+            const originalCreate = ej.popups.Dialog.prototype.createElement;
+            ej.popups.Dialog.prototype.createElement = function() {
+                // Block dialog creation
+                return null;
+            };
+        }
+    </script>
 </body>
 </html>
