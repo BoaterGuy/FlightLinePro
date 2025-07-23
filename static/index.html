@@ -469,25 +469,43 @@
     <div class="main-container">
         <!-- Controls -->
         <div id="controls">
-            <button id="view-1month" class="view-btn active">
-                <i class="fas fa-calendar me-2"></i>1 Month
-            </button>
-            <button id="view-2months" class="view-btn">
-                <i class="fas fa-calendar-alt me-2"></i>2 Months
-            </button>
-            <button id="view-quarter" class="view-btn">
-                <i class="fas fa-calendar-week me-2"></i>Quarter
-            </button>
-            <button id="view-year" class="view-btn">
-                <i class="fas fa-calendar-year me-2"></i>Year
-            </button>
-            <button id="btn-export" class="view-btn" style="margin-left: 1rem;">
-                <i class="fas fa-download me-2"></i>Export CSV
-            </button>
+            <!-- View Mode Toggle -->
+            <div class="btn-group me-3" role="group">
+                <button id="timeline-mode-btn" class="view-btn active" onclick="setViewMode('timeline')">
+                    <i class="fas fa-chart-gantt me-2"></i>Timeline
+                </button>
+                <button id="calendar-mode-btn" class="view-btn" onclick="setViewMode('calendar')">
+                    <i class="fas fa-calendar-alt me-2"></i>Calendar
+                </button>
+            </div>
+            
+            <!-- Timeline Controls -->
+            <div id="timeline-controls">
+                <button id="view-1month" class="view-btn active">
+                    <i class="fas fa-calendar me-2"></i>1 Month
+                </button>
+                <button id="view-2months" class="view-btn">
+                    <i class="fas fa-calendar-alt me-2"></i>2 Months
+                </button>
+                <button id="view-quarter" class="view-btn">
+                    <i class="fas fa-calendar-week me-2"></i>Quarter
+                </button>
+                <button id="view-year" class="view-btn">
+                    <i class="fas fa-calendar-year me-2"></i>Year
+                </button>
+                <button id="btn-export" class="view-btn" style="margin-left: 1rem;">
+                    <i class="fas fa-download me-2"></i>Export CSV
+                </button>
+            </div>
         </div>
 
         <!-- Timeline -->
         <div id="timeline"></div>
+        
+        <!-- Standard Calendar View (hidden by default) -->
+        <div id="calendar-view" style="display: none;">
+            <div id="standard-calendar"></div>
+        </div>
 
         <!-- Performance Tables Section -->
         <div class="performance-section mt-4">
