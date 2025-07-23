@@ -182,9 +182,19 @@ async function initializeFullCalendar() {
             
             // View did mount - add month grouping after calendar renders
             viewDidMount: function(info) {
+                console.log('View mounted:', info.view.type);
                 setTimeout(() => {
                     addMonthGrouping(info.view.type);
-                }, 100);
+                }, 500);
+            },
+            
+            // Also trigger on events rendered
+            eventsSet: function(events) {
+                console.log('Events set, applying month grouping...');
+                setTimeout(() => {
+                    const currentView = calendar ? calendar.view.type : 'resourceTimelineMonth';
+                    addMonthGrouping(currentView);
+                }, 300);
             },
             
             // Custom event rendering for overlap detection
@@ -223,6 +233,10 @@ async function initializeFullCalendar() {
         // Set initial zoom to current month with daily granularity
         setTimeout(() => {
             setMonthlyView();
+            // Ensure month grouping is applied after initial render
+            setTimeout(() => {
+                addMonthGrouping(calendar.view.type);
+            }, 500);
         }, 200);
         
     } catch (error) {
@@ -680,7 +694,9 @@ function setView(viewType) {
     // Adjust slot width for better visibility
     setTimeout(() => {
         adjustSlotWidth(viewType);
-    }, 100);
+        // Apply month grouping after view change
+        addMonthGrouping(viewName);
+    }, 200);
 }
 
 // Adjust slot width based on view type for optimal visibility
@@ -830,19 +846,9 @@ function addMonthGrouping(viewType) {
 
 // Override FullCalendar's slot label format to show only day numbers
 function customizeSlotLabels() {
-    // Add CSS to hide month abbreviations in slot labels
+    // Add CSS to customize FullCalendar headers and slots
     const style = document.createElement('style');
     style.textContent = `
-        .fc-timeline-slot-label .fc-slot-label-text {
-            font-size: 12px;
-            font-weight: 500;
-        }
-        
-        /* Hide month abbreviations, show only day numbers */
-        .fc-timeline-slot-label .fc-slot-label-text::after {
-            content: attr(data-day);
-        }
-        
         /* Month grouping enhancements */
         .fc-timeline-slots {
             position: relative;
@@ -861,19 +867,69 @@ function customizeSlotLabels() {
             background-color: rgba(255, 255, 255, 0.1) !important;
         }
         
-        /* Day header customization - show only numbers */
-        .fc-col-header-cell .fc-col-header-cell-cushion {
+        /* Hide month abbreviations in timeline headers - show only day numbers */
+        .fc-timeline .fc-col-header-cell {
             font-size: 12px;
             font-weight: 600;
-            color: #e2e8f0;
+            color: #e2e8f0 !important;
         }
         
-        /* Remove month abbreviations from headers */
-        .fc-col-header-cell .fc-col-header-cell-cushion .fc-day-other {
-            display: none;
+        /* Target the slot labels specifically to remove month text */
+        .fc-timeline-slot-label {
+            font-size: 12px !important;
+            font-weight: 500 !important;
+        }
+        
+        /* Hide any month text in slot labels using CSS content replacement */
+        .fc-timeline-slot-label {
+            text-align: center;
+            position: relative;
+        }
+        
+        /* Force day-only display by hiding any text that contains letters */
+        .fc-timeline-slot-label:not([data-date*="00"]):not([data-date*="01"]):not([data-date*="02"]):not([data-date*="03"]):not([data-date*="04"]):not([data-date*="05"]):not([data-date*="06"]):not([data-date*="07"]):not([data-date*="08"]):not([data-date*="09"]) {
+            font-size: 0;
+        }
+        
+        /* Override FullCalendar's date formatting with JS */
+        .fc-timeline-slot-cushion {
+            color: #e2e8f0 !important;
+            font-weight: 600 !important;
         }
     `;
     document.head.appendChild(style);
+    
+    // Use MutationObserver to watch for DOM changes and update labels
+    const observer = new MutationObserver(function(mutations) {
+        mutations.forEach(function(mutation) {
+            if (mutation.type === 'childList') {
+                // Update slot labels when DOM changes
+                updateSlotLabels();
+            }
+        });
+    });
+    
+    // Start observing
+    observer.observe(document.body, {
+        childList: true,
+        subtree: true
+    });
+}
+
+// Function to update slot labels to show only day numbers
+function updateSlotLabels() {
+    const slotLabels = document.querySelectorAll('.fc-timeline-slot-label');
+    slotLabels.forEach(label => {
+        const cushion = label.querySelector('.fc-timeline-slot-cushion');
+        if (cushion) {
+            const text = cushion.textContent;
+            // Extract just the day number from the text
+            const dayMatch = text.match(/\b(\d{1,2})\b/);
+            if (dayMatch) {
+                cushion.textContent = dayMatch[1];
+            }
+        }
+    });
 }
 
 // View mode switching between timeline and standard calendar
