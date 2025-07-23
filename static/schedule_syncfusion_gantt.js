@@ -351,12 +351,22 @@ function initializeSyncfusionGantt() {
             allowResizing: true,
             allowReordering: true,
             enableContextMenu: true,
-            contextMenuItems: [],
+            contextMenuItems: ['AutoFitAll', 'AutoFit', 'TaskInformation', 'DeleteTask', 'Save', 'Cancel', 'SortAscending', 'SortDescending', 'Add', 'TaskDependency', 'Convert'],
             enableUndoRedo: true,
             showColumnMenu: false,
             allowFiltering: false,
             allowSorting: false,
             allowRowDragAndDrop: false, // Disable row drag to prevent cross-line moves
+            editSettings: {
+                allowAdding: true,
+                allowEditing: true,
+                allowDeleting: true,
+                allowTaskbarEditing: true,
+                showDeleteConfirmDialog: true,
+                mode: 'Auto'
+            },
+            allowTaskbarEditing: true,
+            allowTaskbarDragAndDrop: true
             projectStartDate: new Date(),
             projectEndDate: new Date(new Date().getTime() + (365 * 24 * 60 * 60 * 1000)),
             includeWeekend: true,
@@ -385,6 +395,7 @@ function initializeSyncfusionGantt() {
         setTimeout(() => {
             enhanceTextReadability();
             setupKeyboardShortcuts();
+            setupDoubleClickHandlers();
         }, 500);
         
         console.log('Syncfusion Gantt initialized successfully');
@@ -395,14 +406,30 @@ function initializeSyncfusionGantt() {
     }
 }
 
-// Event handlers
+// Event handlers - Complete interactive functionality
 function onTaskbarEditing(args) {
-    console.log('Taskbar editing:', args);
+    console.log('🔧 Taskbar editing:', args);
     
     // Prevent editing of pilot parent tasks and line group tasks
     if (args.data.subtasks && args.data.subtasks.length > 0) {
         args.cancel = true;
+        showNotification('Cannot edit pilot or line group entries', 'warning');
         return;
+    }
+    
+    // Step 1 "Days Worked" validation - only allow P, S, I on line 1
+    const taskName = args.data.TaskName;
+    if (taskName && taskName.includes('Line 1:')) {
+        const currentRole = getRoleFromTaskName(taskName);
+        console.log('📋 Line 1 role validation:', currentRole);
+        
+        // Allow only P (PIC), S (SIC), I (Incentive) on Line 1
+        const allowedLine1Roles = ['P', 'S', 'I'];
+        if (currentRole && !allowedLine1Roles.includes(currentRole)) {
+            args.cancel = true;
+            showNotification(`Line 1 restricted to P (PIC), S (SIC), I (Incentive) roles only. Current: ${currentRole}`, 'error');
+            return;
+        }
     }
     
     // For assignment tasks, validate they stay within their designated line
@@ -496,6 +523,235 @@ function pasteAssignment(targetTask) {
     const today = new Date();
     
     // Create new assignment based on clipboard data
+    const newAssignment = {
+        TaskID: generateUniqueId(),
+        TaskName: `${clipboard.groupName}: ${clipboard.role}`,
+        StartDate: today,
+        EndDate: new Date(today.getTime() + (clipboard.duration * 24 * 60 * 60 * 1000)),
+        Duration: clipboard.duration,
+        Role: clipboard.role,
+        GroupName: clipboard.groupName,
+        parentID: targetTask ? targetTask.parentID : null
+    };
+    
+    syncfusionGantt.addRecord(newAssignment, 'Below', targetTask ? targetTask.index : 0);
+    showNotification(`Pasted ${newAssignment.TaskName} assignment`, 'success');
+}
+
+// Change task role functionality
+function changeTaskRole(task, newRole) {
+    if (!task || !task.Role) {
+        showNotification('Cannot change role - not a valid assignment', 'warning');
+        return;
+    }
+    
+    // Validate role change based on group restrictions
+    if (task.GroupName) {
+        const allowedRoles = getRolesByGroup(task.GroupName);
+        if (!allowedRoles.includes(newRole)) {
+            showNotification(`${newRole} not allowed in ${task.GroupName}`, 'error');
+            return;
+        }
+    }
+    
+    // Update task with new role
+    task.Role = newRole;
+    task.TaskName = `${task.GroupName}: ${newRole}`;
+    
+    syncfusionGantt.updateRecordByID(task);
+    showNotification(`Changed role to ${newRole}`, 'success');
+}
+
+// Context menu customization
+function onContextMenuOpen(args) {
+    console.log('Context menu open:', args);
+    
+    const selectedTask = syncfusionGantt.getSelectedRecords()[0];
+    
+    // Only show custom menu for assignment tasks (not pilots or line groups)
+    if (!selectedTask || !selectedTask.Role) {
+        return;
+    }
+    
+    // Clear default items and add custom role change options
+    args.contextMenuItems = [];
+    
+    // Get allowed roles for this group
+    const allowedRoles = selectedTask.GroupName ? getRolesByGroup(selectedTask.GroupName) : [];
+    
+    if (allowedRoles.length > 0) {
+        args.contextMenuItems.push({ text: 'Change Role To:', id: 'role-header', iconCss: 'e-icons e-edit' });
+        
+        allowedRoles.forEach(role => {
+            if (role !== selectedTask.Role) {
+                args.contextMenuItems.push({
+                    text: `${role} (${getRoleFullName(role)})`,
+                    id: `change-to-${role}`,
+                    iconCss: 'e-icons e-check'
+                });
+            }
+        });
+        
+        args.contextMenuItems.push({ separator: true });
+    }
+    
+    // Add copy/paste/delete options
+    args.contextMenuItems.push(
+        { text: 'Copy Assignment', id: 'copy-assignment', iconCss: 'e-icons e-copy' },
+        { text: 'Paste Assignment', id: 'paste-assignment', iconCss: 'e-icons e-paste' },
+        { text: 'Delete Assignment', id: 'delete-assignment', iconCss: 'e-icons e-delete' }
+    );
+}
+
+// Helper function to get full role names
+function getRoleFullName(role) {
+    const roleNames = {
+        'P': 'PIC (Pilot in Command)',
+        'S': 'SIC (Second in Command)',
+        'I': 'Incentive',
+        'H': 'Cabin Server',
+        'T': 'Training',
+        'R': 'Recurrent',
+        'X': 'Off Duty',
+        'V': 'Vacation'
+    };
+    return roleNames[role] || role;
+}
+
+// Helper function to extract role from task name
+function getRoleFromTaskName(taskName) {
+    const match = taskName.match(/:\s*([A-Z])/);
+    return match ? match[1] : null;
+}
+
+// Action complete handler
+function onActionComplete(args) {
+    console.log('Action complete:', args);
+    
+    if (args.requestType === 'save' || args.requestType === 'add' || args.requestType === 'edit') {
+        // Update underlying data and refresh performance tables
+        updatePilotDataFromGantt(args.data);
+        
+        // Refresh any dependent UI components
+        if (typeof refreshPerformanceTables === 'function') {
+            refreshPerformanceTables();
+        }
+    }
+}
+
+// Generate unique ID for new tasks
+function generateUniqueId() {
+    return 'task_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+}
+
+// Update pilot data from Gantt changes
+function updatePilotDataFromGantt(taskData) {
+    console.log('Updating pilot data from Gantt:', taskData);
+    
+    if (!taskData || !taskData.Role) {
+        return; // Only update assignment tasks
+    }
+    
+    // Find the pilot and update their schedule data
+    // This would integrate with your existing pilot data structure
+    // Implementation depends on your current data model
+    
+    // For now, just log the change
+    console.log(`Updated ${taskData.TaskName} - Start: ${taskData.StartDate}, Duration: ${taskData.Duration}`);
+}
+
+// Setup keyboard shortcuts for enhanced interaction
+function setupKeyboardShortcuts() {
+    console.log('Setting up keyboard shortcuts...');
+    
+    document.addEventListener('keydown', function(event) {
+        // Only process shortcuts when Gantt has focus
+        const ganttElement = document.getElementById('syncfusion-gantt');
+        if (!ganttElement || !ganttElement.contains(document.activeElement)) {
+            return;
+        }
+        
+        const selectedTask = syncfusionGantt.getSelectedRecords()[0];
+        
+        switch(event.key) {
+            case 'Delete':
+                if (selectedTask && selectedTask.Role) {
+                    deleteAssignment(selectedTask);
+                    event.preventDefault();
+                }
+                break;
+                
+            case 'c':
+                if (event.ctrlKey && selectedTask && selectedTask.Role) {
+                    copyAssignment(selectedTask);
+                    event.preventDefault();
+                }
+                break;
+                
+            case 'v':
+                if (event.ctrlKey && window.assignmentClipboard) {
+                    pasteAssignment(selectedTask);
+                    event.preventDefault();
+                }
+                break;
+                
+            case 'z':
+                if (event.ctrlKey) {
+                    syncfusionGantt.undo();
+                    event.preventDefault();
+                }
+                break;
+                
+            case 'y':
+                if (event.ctrlKey) {
+                    syncfusionGantt.redo();
+                    event.preventDefault();
+                }
+                break;
+        }
+    });
+    
+    console.log('Keyboard shortcuts activated: Delete, Ctrl+C, Ctrl+V, Ctrl+Z, Ctrl+Y');
+}
+
+// Add double-click functionality for quick role changes
+function setupDoubleClickHandlers() {
+    setTimeout(() => {
+        const ganttElement = document.getElementById('syncfusion-gantt');
+        if (ganttElement) {
+            ganttElement.addEventListener('dblclick', function(event) {
+                const selectedTask = syncfusionGantt.getSelectedRecords()[0];
+                if (selectedTask && selectedTask.Role) {
+                    // Show quick role change dialog
+                    showQuickRoleChangeDialog(selectedTask);
+                }
+            });
+        }
+    }, 1000);
+}
+
+// Quick role change dialog
+function showQuickRoleChangeDialog(task) {
+    const allowedRoles = task.GroupName ? getRolesByGroup(task.GroupName) : [];
+    
+    if (allowedRoles.length === 0) {
+        showNotification('No role changes available for this assignment', 'info');
+        return;
+    }
+    
+    let roleOptions = allowedRoles
+        .filter(role => role !== task.Role)
+        .map(role => `${role} (${getRoleFullName(role)})`)
+        .join('\n');
+    
+    const newRole = prompt(`Change role for ${task.TaskName}:\n\nAvailable roles:\n${roleOptions}\n\nEnter new role (single letter):`);
+    
+    if (newRole && allowedRoles.includes(newRole.toUpperCase())) {
+        changeTaskRole(task, newRole.toUpperCase());
+    } else if (newRole) {
+        showNotification('Invalid role selected', 'error');
+    }
+}
     const newAssignment = {
         TaskID: Date.now(), // Generate unique ID
         TaskName: clipboard.taskName,
