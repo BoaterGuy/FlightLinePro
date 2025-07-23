@@ -153,71 +153,79 @@
             margin-bottom: 2rem;
         }
 
-        /* DayPilot Scheduler dark theme styling */
-        .scheduler_default_main {
+        /* Enhanced vis-timeline styling for daily granularity */
+        .vis-timeline {
             background: transparent !important;
             border: none !important;
             font-family: 'Inter', sans-serif;
         }
         
-        .scheduler_default_rowheader {
+        .vis-panel {
+            border: none !important;
+        }
+        
+        .vis-labelset .vis-label {
             background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05)) !important;
             border: 1px solid rgba(255, 255, 255, 0.2) !important;
             border-radius: 8px !important;
             color: #e2e8f0 !important;
             font-weight: 600;
             font-size: 13px !important;
+            margin: 2px !important;
             backdrop-filter: blur(10px);
         }
         
-        .scheduler_default_rowheader_inner {
-            color: #e2e8f0 !important;
-            font-weight: 600;
-        }
-        
-        .scheduler_default_matrix {
-            background: rgba(255, 255, 255, 0.02) !important;
-            border-color: rgba(255, 255, 255, 0.1) !important;
-        }
-        
-        .scheduler_default_cell {
-            border-color: rgba(255, 255, 255, 0.05) !important;
-        }
-        
-        .scheduler_default_cell:hover {
+        .vis-time-axis {
             background: rgba(255, 255, 255, 0.05) !important;
         }
         
-        .scheduler_default_timeheader {
-            background: rgba(255, 255, 255, 0.05) !important;
-            border-color: rgba(255, 255, 255, 0.1) !important;
+        .vis-time-axis .vis-text {
             color: #e2e8f0 !important;
-            font-weight: 600;
+            font-weight: 500;
+            font-size: 12px;
         }
         
-        .scheduler_default_event {
+        .vis-time-axis .vis-grid.vis-minor {
+            border-color: rgba(255, 255, 255, 0.1) !important;
+        }
+        
+        .vis-time-axis .vis-grid.vis-major {
+            border-color: rgba(255, 255, 255, 0.3) !important;
+            border-width: 2px !important;
+        }
+        
+        /* Enhanced day labels for better visibility */
+        .vis-time-axis .vis-text.vis-major {
+            color: #60a5fa !important;
+            font-weight: 600;
+            font-size: 13px;
+        }
+        
+        .vis-time-axis .vis-text.vis-minor {
+            color: #e2e8f0 !important;
+            font-weight: 500;
+            font-size: 12px;
+        }
+        
+        .vis-item {
             border-radius: 6px !important;
             font-weight: 500 !important;
-            font-size: 11px !important;
-            border-width: 1px !important;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            transition: none !important;
+            min-height: 20px !important;
         }
         
-        .scheduler_default_event:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        .vis-item:hover {
+            transform: none !important;
         }
         
-        .scheduler_default_event_selected {
+        .vis-item.vis-selected {
             box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.5) !important;
         }
         
-        /* Month headers */
-        .scheduler_default_timeheader_cell {
-            background: rgba(255, 255, 255, 0.08) !important;
-            border-color: rgba(255, 255, 255, 0.2) !important;
-            color: #e2e8f0 !important;
-            font-weight: 600;
+        /* Better spacing for daily view */
+        .vis-item .vis-item-content {
+            padding: 4px 8px !important;
+            font-size: 11px !important;
         }
         
         /* FullCalendar timeline and event styling */
@@ -481,19 +489,33 @@
             
             <!-- Timeline Controls -->
             <div id="timeline-controls">
-                <button id="view-1month" class="view-btn active">
+                <button id="view-1month" class="view-btn active" onclick="setView('1month')">
                     <i class="fas fa-calendar me-2"></i>1 Month
                 </button>
-                <button id="view-2months" class="view-btn">
+                <button id="view-2months" class="view-btn" onclick="setView('2months')">
                     <i class="fas fa-calendar-alt me-2"></i>2 Months
                 </button>
-                <button id="view-quarter" class="view-btn">
+                <button id="view-quarter" class="view-btn" onclick="setView('quarter')">
                     <i class="fas fa-calendar-week me-2"></i>Quarter
                 </button>
-                <button id="view-year" class="view-btn">
+                <button id="view-year" class="view-btn" onclick="setView('year')">
                     <i class="fas fa-calendar-year me-2"></i>Year
                 </button>
-                <button id="btn-export" class="view-btn" style="margin-left: 1rem;">
+                
+                <!-- Zoom controls for daily granularity -->
+                <div class="btn-group ms-3" role="group">
+                    <button class="view-btn" onclick="timeline && timeline.zoomIn(0.5)" title="Zoom In">
+                        <i class="fas fa-search-plus"></i>
+                    </button>
+                    <button class="view-btn" onclick="timeline && timeline.zoomOut(0.5)" title="Zoom Out">
+                        <i class="fas fa-search-minus"></i>
+                    </button>
+                    <button class="view-btn" onclick="setMonthlyView()" title="Fit Month">
+                        <i class="fas fa-expand-arrows-alt"></i>
+                    </button>
+                </div>
+                
+                <button id="btn-export" class="view-btn" style="margin-left: 1rem;" onclick="exportToCSV()">
                     <i class="fas fa-download me-2"></i>Export CSV
                 </button>
             </div>

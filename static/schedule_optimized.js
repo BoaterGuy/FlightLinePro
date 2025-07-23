@@ -81,7 +81,7 @@ function initializeTimeline() {
         
         console.log('Initializing timeline with', items.length, 'items and', groups.length, 'groups');
         
-        // Optimized timeline options
+        // Optimized timeline options with daily granularity focus
         const options = {
             // Performance optimizations
             animation: false,
@@ -96,14 +96,20 @@ function initializeTimeline() {
                 remove: true
             },
             
-            // Timeline range
-            start: new Date(YEAR, 0, 1),
-            end: new Date(YEAR, 11, 31),
+            // Timeline range - start with current month for daily detail
+            start: new Date(YEAR, new Date().getMonth(), 1),
+            end: new Date(YEAR, new Date().getMonth() + 1, 0),
             
-            // Visual settings
+            // Visual settings for daily granularity
             showCurrentTime: true,
-            zoomMin: 1000 * 60 * 60 * 24, // 1 day
-            zoomMax: 1000 * 60 * 60 * 24 * 365, // 1 year
+            zoomMin: 1000 * 60 * 60 * 12, // 12 hours minimum zoom for daily detail
+            zoomMax: 1000 * 60 * 60 * 24 * 365, // 1 year maximum zoom
+            
+            // Force daily scale
+            orientation: 'top',
+            
+            // Time axis configuration for daily view
+            timeAxis: { scale: 'day', step: 1 },
             
             // Groups
             groupOrder: 'id',
@@ -112,16 +118,37 @@ function initializeTimeline() {
             type: 'range',
             align: 'center',
             
-            // Snap function for day-level precision
+            // Snap function for precise day boundaries
             snap: function (date, scale, step) {
-                const hour = date.getHours();
-                if (hour < 12) {
-                    date.setHours(0, 0, 0, 0);
-                } else {
-                    date.setHours(0, 0, 0, 0);
-                    date.setDate(date.getDate() + 1);
-                }
+                // Always snap to midnight (start of day)
+                date.setHours(0, 0, 0, 0);
                 return date;
+            },
+            
+            // Format for time axis labels
+            format: {
+                minorLabels: {
+                    millisecond:'SSS',
+                    second:     's',
+                    minute:     'HH:mm',
+                    hour:       'HH:mm',
+                    weekday:    'ddd D',
+                    day:        'D',
+                    week:       'w',
+                    month:      'MMM',
+                    year:       'YYYY'
+                },
+                majorLabels: {
+                    millisecond:'HH:mm:ss',
+                    second:     'D MMMM HH:mm',
+                    minute:     'ddd D MMMM',
+                    hour:       'ddd D MMMM',
+                    weekday:    'MMMM YYYY',
+                    day:        'MMMM YYYY',
+                    week:       'MMMM YYYY',
+                    month:      'YYYY',
+                    year:       ''
+                }
             },
             
             // Tooltip configuration
@@ -180,6 +207,9 @@ function initializeTimeline() {
         });
         
         console.log('Timeline successfully initialized');
+        
+        // Set initial zoom to show current month with daily granularity
+        setMonthlyView();
         
     } catch (error) {
         console.error('Error initializing timeline:', error);
@@ -881,6 +911,95 @@ function showNotification(message, type = 'info') {
     }, 3000);
 }
 
+// View control functions
+function setMonthlyView() {
+    if (!timeline) return;
+    
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    
+    timeline.setWindow(startOfMonth, endOfMonth, {
+        animation: false
+    });
+    
+    // Force a specific zoom level for daily granularity
+    setTimeout(() => {
+        timeline.zoomIn(0.5);
+    }, 100);
+}
+
+function setView(viewType) {
+    if (!timeline) return;
+    
+    const now = new Date();
+    let startDate, endDate;
+    
+    switch(viewType) {
+        case '1month':
+            startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+            endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+            break;
+        case '2months':
+            startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+            endDate = new Date(now.getFullYear(), now.getMonth() + 2, 0);
+            break;
+        case 'quarter':
+            const quarterStart = Math.floor(now.getMonth() / 3) * 3;
+            startDate = new Date(now.getFullYear(), quarterStart, 1);
+            endDate = new Date(now.getFullYear(), quarterStart + 3, 0);
+            break;
+        case 'year':
+            startDate = new Date(now.getFullYear(), 0, 1);
+            endDate = new Date(now.getFullYear(), 11, 31);
+            break;
+        default:
+            return;
+    }
+    
+    timeline.setWindow(startDate, endDate, {
+        animation: true
+    });
+    
+    // Update active button
+    document.querySelectorAll('.view-btn').forEach(btn => btn.classList.remove('active'));
+    document.getElementById(`view-${viewType}`).classList.add('active');
+    
+    console.log(`Set view to ${viewType}: ${startDate.toDateString()} - ${endDate.toDateString()}`);
+}
+
 function showError(message) {
     showNotification(message, 'error');
+}
+
+// CSV Export function
+function exportToCSV() {
+    if (!timeline || !pilotsData.length) {
+        showNotification('No data to export', 'warning');
+        return;
+    }
+    
+    const items = timeline.itemsData.get();
+    let csvContent = 'Pilot,Start Date,End Date,Role,Duration (Days)\n';
+    
+    items.forEach(item => {
+        const pilot = pilotsData.find(p => p.id.toString() === item.group);
+        const pilotName = pilot ? pilot.name : 'Unknown';
+        const startDate = new Date(item.start).toLocaleDateString();
+        const endDate = new Date(item.end).toLocaleDateString();
+        const duration = Math.ceil((new Date(item.end) - new Date(item.start)) / (1000 * 60 * 60 * 24));
+        
+        csvContent += `"${pilotName}","${startDate}","${endDate}","${item.content}",${duration}\n`;
+    });
+    
+    // Create and download file
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `crew_schedule_${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    showNotification('Schedule exported successfully!', 'success');
 }
