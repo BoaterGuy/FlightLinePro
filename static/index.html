@@ -183,11 +183,16 @@
             color: #e2e8f0 !important;
         }
         
-        /* Fix jittery vis-timeline hover behavior */
+        /* Nuclear option - disable all hover interactions temporarily */
+        .vis-item:hover {
+            pointer-events: none !important;
+        }
+
         .vis-item {
             transition: none !important;
-            transform: translateZ(0);
-            will-change: transform;
+            transform: translate3d(0,0,0) !important;
+            backface-visibility: hidden !important;
+            -webkit-font-smoothing: subpixel-antialiased !important;
             border-radius: 8px !important;
             font-weight: 500 !important;
             font-size: 11px !important;
@@ -233,8 +238,10 @@
             transform: none !important;
         }
         
-        /* Prevent automatic position changes on hover */
+        /* Prevent timeline container from triggering redraws */
         .vis-timeline {
+            contain: layout style paint !important;
+            transform: translateZ(0) !important;
             pointer-events: auto !important;
             z-index: 1;
         }
