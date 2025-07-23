@@ -50,6 +50,30 @@ def schedule_table_css():
     return send_from_directory('static', 'schedule_table.css', mimetype='text/css')
 
 
+@app.route('/horizontal-gantt')
+def horizontal_gantt():
+    """Serve the horizontal timeline Gantt chart demo"""
+    return send_from_directory('static', 'horizontal_gantt_demo.html')
+
+
+@app.route('/structured-gantt')
+def structured_gantt():
+    """Serve the structured Gantt chart demo"""
+    return send_from_directory('static', 'structured_gantt_demo.html')
+
+
+@app.route('/horizontal_gantt.js')
+def serve_horizontal_gantt_js():
+    """Serve the horizontal Gantt JavaScript file"""
+    return send_from_directory('static', 'horizontal_gantt.js', mimetype='application/javascript')
+
+
+@app.route('/structured_gantt.js')
+def serve_structured_gantt_js():
+    """Serve the structured Gantt JavaScript file"""
+    return send_from_directory('static', 'structured_gantt.js', mimetype='application/javascript')
+
+
 @app.route('/api/schedule')
 def get_schedule():
     """API endpoint to return pilot schedule data from database"""
@@ -110,6 +134,38 @@ def get_schedule():
         logging.error(f"Error fetching schedule data: {e}")
         # Fallback to sample data if database query fails
         return get_sample_schedule_data()
+
+
+@app.route('/api/structured-schedule')
+def get_structured_schedule():
+    """API endpoint to return schedule data in structured format for Gantt"""
+    try:
+        # Get all pilots with their schedules
+        pilots = User.query.filter_by(role='pilot').all()
+        structured_data = []
+        
+        for pilot in pilots:
+            # Get pilot's schedule blocks
+            schedule_blocks = ScheduleBlock.query.filter_by(user_id=pilot.id).all()
+            
+            for block in schedule_blocks:
+                # Convert each block to the flat structure expected by structured Gantt
+                current_date = block.start_date
+                while current_date <= block.end_date:
+                    structured_data.append({
+                        'pilotId': pilot.id,
+                        'name': f"{pilot.first_name} {pilot.last_name}" if pilot.first_name and pilot.last_name else pilot.username,
+                        'date': current_date.strftime('%Y-%m-%d'),
+                        'code': block.duty_type
+                    })
+                    current_date += timedelta(days=1)
+        
+        logging.info(f"Retrieved structured schedule data for {len(pilots)} pilots")
+        return jsonify(structured_data)
+        
+    except Exception as e:
+        logging.error(f"Error retrieving structured schedule: {str(e)}")
+        return jsonify({'error': 'Failed to retrieve structured schedule data'}), 500
 
 
 def get_sample_schedule_data():

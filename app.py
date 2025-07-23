@@ -35,6 +35,13 @@ app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
 # Initialize the app with the extension
 db.init_app(app)
 
+# Initialize database and models
+with app.app_context():
+    # Import models to ensure tables are created
+    import models
+    db.create_all()
+    logging.info("Database tables created successfully")
+
 @app.route('/')
 def index():
     """Serve the main dashboard with cache busting"""

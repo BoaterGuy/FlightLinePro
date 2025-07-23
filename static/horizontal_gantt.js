@@ -276,29 +276,21 @@ function generateHorizontalGanttConfig(ganttData) {
         rowHeight: 40,
         taskbarHeight: 30,
         
-        // Color and styling
-        taskbarTemplate: function(args) {
-            if (args.isTimelineBar && args.code) {
-                const colors = CODE_COLORS[args.code];
-                return `
-                    <div style="
-                        background-color: ${colors.bg};
-                        color: ${colors.text};
-                        border-radius: 4px;
-                        padding: 2px 8px;
-                        font-weight: 500;
-                        font-size: 12px;
-                        text-align: center;
-                        height: 100%;
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                    ">
-                        ${args.code}
-                    </div>
-                `;
+        // Simplified styling without template issues
+        taskbarTemplate: null, // Remove problematic template
+        
+        // Use row data bound event for styling instead
+        rowDataBound: function(args) {
+            if (args.data && args.data.isTimelineBar && args.data.code) {
+                const colors = CODE_COLORS[args.data.code];
+                if (colors) {
+                    const taskbarElement = args.row.querySelector('.e-taskbar-main');
+                    if (taskbarElement) {
+                        taskbarElement.style.backgroundColor = colors.bg;
+                        taskbarElement.style.color = colors.text;
+                    }
+                }
             }
-            return null;
         },
         
         // Performance optimizations
@@ -319,28 +311,68 @@ function generateHorizontalGanttConfig(ganttData) {
 }
 
 /**
- * Initialize horizontal Gantt chart
+ * Initialize horizontal Gantt chart with enhanced error handling
  */
 function initializeHorizontalGantt(containerId, scheduleData) {
     console.log('🚀 Initializing horizontal timeline Gantt chart...');
     
     try {
+        // Validate input data
+        if (!scheduleData || !Array.isArray(scheduleData)) {
+            throw new Error('Invalid schedule data provided');
+        }
+        
         // Transform data to horizontal timeline format
         const ganttData = transformToHorizontalGantt(scheduleData);
+        
+        if (!ganttData || ganttData.length === 0) {
+            console.warn('⚠️ No Gantt data generated, creating placeholder');
+            // Create a placeholder task to prevent initialization errors
+            ganttData.push({
+                TaskID: 1,
+                TaskName: 'No Data Available',
+                StartDate: new Date(),
+                EndDate: new Date(),
+                Duration: 1,
+                Progress: 0
+            });
+        }
         
         // Generate configuration
         const config = generateHorizontalGanttConfig(ganttData);
         
-        // Initialize Gantt
-        const gantt = new ej.gantt.Gantt(config);
-        gantt.appendTo(`#${containerId}`);
+        // Clear container before initialization
+        const container = document.getElementById(containerId);
+        if (container) {
+            container.innerHTML = '';
+        }
         
-        console.log('✅ Horizontal timeline Gantt chart initialized successfully');
-        return gantt;
+        // Initialize Gantt with timeout to prevent hanging
+        setTimeout(() => {
+            try {
+                const gantt = new ej.gantt.Gantt(config);
+                gantt.appendTo(`#${containerId}`);
+                console.log('✅ Horizontal timeline Gantt chart initialized successfully');
+            } catch (innerError) {
+                console.error('❌ Inner error initializing Gantt:', innerError);
+                // Show fallback message
+                if (container) {
+                    container.innerHTML = '<div class="alert alert-warning">Unable to load Gantt chart. Please refresh the page.</div>';
+                }
+            }
+        }, 100);
+        
+        console.log('✅ Gantt initialization started');
+        return null; // Return null since initialization is async
         
     } catch (error) {
         console.error('❌ Error initializing horizontal Gantt:', error);
-        throw error;
+        // Show error in container
+        const container = document.getElementById(containerId);
+        if (container) {
+            container.innerHTML = '<div class="alert alert-danger">Error loading timeline data. Please check console for details.</div>';
+        }
+        return null;
     }
 }
 
