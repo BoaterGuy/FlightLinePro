@@ -125,12 +125,19 @@ async function loadPilotsData() {
     }
 }
 
-// Convert pilots data to Syncfusion Gantt format
+// Convert pilots data to Syncfusion Gantt format with role grouping
 function convertPilotsToGanttData(pilots) {
     const tasks = [];
     let taskId = 1;
     
     const today = new Date();
+    
+    // Role grouping patterns
+    const roleGroups = {
+        'Line 1 (P, S, I, H)': ['P', 'S', 'I', 'H'],
+        'Line 2 (T, R)': ['T', 'R'],
+        'Line 3 (X, V)': ['X', 'V']
+    };
     
     pilots.forEach((pilot, pilotIndex) => {
         // Add pilot as a parent task
@@ -143,43 +150,29 @@ function convertPilotsToGanttData(pilots) {
             subtasks: []
         };
         
-        // Process pilot's schedule to create task blocks
-        let currentBlock = null;
-        
-        for (let dayIndex = 0; dayIndex < pilot.schedule.length; dayIndex++) {
-            const scheduleCode = pilot.schedule[dayIndex];
-            const currentDate = new Date(today.getTime() + (dayIndex * 24 * 60 * 60 * 1000));
+        // Create subtasks for each role group
+        Object.entries(roleGroups).forEach(([groupName, roles]) => {
+            const groupTask = {
+                TaskID: taskId++,
+                TaskName: groupName,
+                StartDate: new Date(today),
+                EndDate: new Date(today.getTime() + (365 * 24 * 60 * 60 * 1000)),
+                Progress: 0,
+                subtasks: []
+            };
             
-            if (scheduleCode && scheduleCode !== '') {
-                if (!currentBlock || currentBlock.role !== scheduleCode) {
-                    // Save previous block if exists
-                    if (currentBlock) {
-                        pilotTask.subtasks.push(createGanttTask(taskId++, currentBlock, pilot.name));
-                    }
-                    
-                    // Start new block
-                    currentBlock = {
-                        role: scheduleCode,
-                        startDate: new Date(currentDate),
-                        endDate: new Date(currentDate)
-                    };
-                } else {
-                    // Extend current block
-                    currentBlock.endDate = new Date(currentDate);
-                }
-            } else {
-                // Save current block if exists when hitting empty day
-                if (currentBlock) {
-                    pilotTask.subtasks.push(createGanttTask(taskId++, currentBlock, pilot.name));
-                    currentBlock = null;
-                }
+            // Process pilot's schedule for this role group
+            const roleBlocks = extractRoleBlocks(pilot.schedule, roles, today);
+            
+            roleBlocks.forEach(block => {
+                groupTask.subtasks.push(createGanttTask(taskId++, block, pilot.name, groupName));
+            });
+            
+            // Only add group if it has blocks
+            if (groupTask.subtasks.length > 0) {
+                pilotTask.subtasks.push(groupTask);
             }
-        }
-        
-        // Save final block if exists
-        if (currentBlock) {
-            pilotTask.subtasks.push(createGanttTask(taskId++, currentBlock, pilot.name));
-        }
+        });
         
         tasks.push(pilotTask);
     });
@@ -187,8 +180,51 @@ function convertPilotsToGanttData(pilots) {
     return tasks;
 }
 
+// Extract role blocks for specific roles
+function extractRoleBlocks(schedule, targetRoles, today) {
+    const blocks = [];
+    let currentBlock = null;
+    
+    for (let dayIndex = 0; dayIndex < schedule.length; dayIndex++) {
+        const scheduleCode = schedule[dayIndex];
+        const currentDate = new Date(today.getTime() + (dayIndex * 24 * 60 * 60 * 1000));
+        
+        if (scheduleCode && targetRoles.includes(scheduleCode)) {
+            if (!currentBlock || currentBlock.role !== scheduleCode) {
+                // Save previous block if exists
+                if (currentBlock) {
+                    blocks.push(currentBlock);
+                }
+                
+                // Start new block
+                currentBlock = {
+                    role: scheduleCode,
+                    startDate: new Date(currentDate),
+                    endDate: new Date(currentDate)
+                };
+            } else {
+                // Extend current block
+                currentBlock.endDate = new Date(currentDate);
+            }
+        } else {
+            // Save current block if exists when hitting non-target day
+            if (currentBlock) {
+                blocks.push(currentBlock);
+                currentBlock = null;
+            }
+        }
+    }
+    
+    // Save final block if exists
+    if (currentBlock) {
+        blocks.push(currentBlock);
+    }
+    
+    return blocks;
+}
+
 // Create individual Gantt task from schedule block
-function createGanttTask(taskId, block, pilotName) {
+function createGanttTask(taskId, block, pilotName, groupName) {
     const roleColor = ROLE_COLORS[block.role] || ROLE_COLORS['X'];
     const roleName = ROLE_NAMES[block.role] || block.role;
     
@@ -204,10 +240,13 @@ function createGanttTask(taskId, block, pilotName) {
         Progress: 100,
         Role: block.role,
         Pilot: pilotName,
+        GroupName: groupName,
         BaselineStartDate: new Date(block.startDate),
         BaselineEndDate: new Date(block.endDate.getTime() + (24 * 60 * 60 * 1000)),
         // Custom properties for styling
-        TaskbarTemplate: `<div style="background: ${roleColor.bg}; color: ${roleColor.text}; width: 100%; height: 100%; display: flex; align-items: center; padding: 0 8px; border-radius: 4px;">${roleName}</div>`
+        TaskbarColor: roleColor.bg,
+        TaskbarBorderColor: roleColor.bg,
+        TaskbarTextColor: roleColor.text
     };
 }
 
@@ -247,30 +286,39 @@ function initializeSyncfusionGantt() {
                 bottomTier: timelineConfig.bottomTier
             },
             columns: [
-                { field: 'TaskName', headerText: 'Pilot/Assignment', width: 250 },
-                { field: 'StartDate', headerText: 'Start Date', width: 120 },
-                { field: 'EndDate', headerText: 'End Date', width: 120 },
-                { field: 'Duration', headerText: 'Duration', width: 80 }
+                { field: 'TaskName', headerText: 'Crew Member / Role Line', width: 320 }
             ],
             gridLines: 'Both',
             allowSelection: true,
             allowResizing: true,
             allowReordering: true,
             enableContextMenu: true,
+            contextMenuItems: [
+                'AutoFitAll', 'AutoFit', 'TaskInformation', 'DeleteTask', 
+                { text: 'Change to PIC', target: '.e-content', id: 'change-to-P' },
+                { text: 'Change to SIC', target: '.e-content', id: 'change-to-S' },
+                { text: 'Change to Cabin Server', target: '.e-content', id: 'change-to-H' },
+                { text: 'Change to Vacation', target: '.e-content', id: 'change-to-V' },
+                { text: 'Change to Off Duty', target: '.e-content', id: 'change-to-X' },
+                { text: 'Change to Training', target: '.e-content', id: 'change-to-T' },
+                { text: 'Change to Recurrent', target: '.e-content', id: 'change-to-R' },
+                { text: 'Change to Incentive', target: '.e-content', id: 'change-to-I' }
+            ],
             enableUndoRedo: true,
-            showColumnMenu: true,
-            allowFiltering: true,
-            allowSorting: true,
+            showColumnMenu: false,
+            allowFiltering: false,
+            allowSorting: false,
             projectStartDate: new Date(),
             projectEndDate: new Date(new Date().getTime() + (365 * 24 * 60 * 60 * 1000)),
             includeWeekend: true,
             labelSettings: {
-                leftLabel: 'TaskName',
-                rightLabel: 'Progress'
+                leftLabel: 'TaskName'
             },
             splitterSettings: {
-                columnIndex: 1
+                columnIndex: 1,
+                position: '320px'
             },
+            treeColumnIndex: 0,
             // Event handlers
             taskbarEditing: onTaskbarEditing,
             taskbarEdited: onTaskbarEdited,
@@ -320,9 +368,34 @@ function onContextMenuClick(args) {
     
     const selectedTask = syncfusionGantt.getSelectedRecords()[0];
     
-    if (args.item.id === 'change-role' && selectedTask) {
-        showRoleChangeModal(selectedTask);
+    if (args.item.id && args.item.id.startsWith('change-to-') && selectedTask) {
+        const newRole = args.item.id.replace('change-to-', '');
+        changeTaskRole(selectedTask, newRole);
     }
+}
+
+function changeTaskRole(task, newRole) {
+    if (!task || !task.Role) {
+        console.log('Cannot change role - not a role task');
+        return;
+    }
+    
+    // Update task data
+    task.Role = newRole;
+    task.TaskName = ROLE_NAMES[newRole] || newRole;
+    
+    const roleColor = ROLE_COLORS[newRole] || ROLE_COLORS['X'];
+    task.TaskbarColor = roleColor.bg;
+    task.TaskbarBorderColor = roleColor.bg;
+    task.TaskbarTextColor = roleColor.text;
+    
+    // Update the gantt chart
+    syncfusionGantt.updateRecordByID(task);
+    
+    // Update underlying pilot data
+    updatePilotDataFromGantt(task);
+    
+    showNotification(`Changed to ${ROLE_NAMES[newRole] || newRole}`, 'success');
 }
 
 function onContextMenuOpen(args) {
@@ -347,11 +420,38 @@ function onActionComplete(args) {
 }
 
 function onRowDataBound(args) {
-    // Apply custom styling to pilot rows vs assignment rows
+    // Apply custom styling to different row types
     if (args.data.subtasks && args.data.subtasks.length > 0) {
-        // Pilot parent row
-        args.row.style.background = 'rgba(255, 255, 255, 0.1)';
-        args.row.style.fontWeight = 'bold';
+        if (!args.data.Pilot) {
+            // Pilot parent row - make names very legible
+            args.row.style.background = 'rgba(255, 255, 255, 0.15)';
+            args.row.style.fontWeight = 'bold';
+            args.row.style.fontSize = '16px';
+            args.row.style.color = '#ffffff';
+            
+            // Make the task name cell more prominent
+            const taskNameCell = args.row.querySelector('.e-rowcell');
+            if (taskNameCell) {
+                taskNameCell.style.color = '#ffffff';
+                taskNameCell.style.fontWeight = 'bold';
+                taskNameCell.style.fontSize = '16px';
+                taskNameCell.style.padding = '8px 12px';
+            }
+        } else {
+            // Role group row (Line 1, Line 2, Line 3)
+            args.row.style.background = 'rgba(255, 255, 255, 0.08)';
+            args.row.style.fontWeight = '600';
+            args.row.style.fontSize = '14px';
+            args.row.style.color = '#e2e8f0';
+            args.row.style.fontStyle = 'italic';
+        }
+    } else if (args.data.Role) {
+        // Individual role assignment row
+        const roleColor = ROLE_COLORS[args.data.Role];
+        if (roleColor) {
+            args.row.style.background = `${roleColor.bg}15`; // 15% opacity
+            args.row.style.borderLeft = `3px solid ${roleColor.bg}`;
+        }
     }
 }
 
@@ -363,6 +463,11 @@ function onQueryTaskbarInfo(args) {
             args.taskbarBgColor = roleColor.bg;
             args.taskbarBorderColor = roleColor.bg;
             args.progressBarBgColor = roleColor.bg;
+            args.labelColor = roleColor.text;
+            
+            // Custom taskbar styling
+            args.taskbarHeight = 24;
+            args.progressBarHeight = 24;
         }
     }
 }

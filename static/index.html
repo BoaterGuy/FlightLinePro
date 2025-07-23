@@ -539,6 +539,72 @@
         .e-gantt .e-contextmenu .e-menu-item:hover {
             background: rgba(96, 165, 250, 0.2) !important;
         }
+
+        /* Enhanced name legibility for crew members */
+        .e-gantt .e-treegridcell {
+            font-size: 14px !important;
+            font-weight: 500 !important;
+            color: #ffffff !important;
+        }
+
+        .e-gantt .e-treegridcell .e-treecell {
+            color: #ffffff !important;
+            font-weight: 600 !important;
+        }
+
+        /* Pilot name rows - extra emphasis */
+        .e-gantt .e-row[aria-level="0"] .e-treegridcell {
+            font-size: 16px !important;
+            font-weight: bold !important;
+            color: #ffffff !important;
+            background: rgba(255, 255, 255, 0.1) !important;
+        }
+
+        /* Role group rows (Line 1, 2, 3) */
+        .e-gantt .e-row[aria-level="1"] .e-treegridcell {
+            font-size: 14px !important;
+            font-weight: 600 !important;
+            color: #e2e8f0 !important;
+            font-style: italic !important;
+            padding-left: 20px !important;
+        }
+
+        /* Individual role assignment rows */
+        .e-gantt .e-row[aria-level="2"] .e-treegridcell {
+            font-size: 13px !important;
+            font-weight: 500 !important;
+            color: #d1d5db !important;
+            padding-left: 40px !important;
+        }
+
+        /* Custom taskbar colors */
+        .e-gantt .e-gantt-child-taskbar {
+            border-radius: 6px !important;
+            height: 24px !important;
+        }
+
+        /* Role-specific taskbar styling */
+        .e-gantt .e-taskbar-main-container .e-gantt-child-taskbar {
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3) !important;
+        }
+
+        /* Improved tree column expand/collapse icons */
+        .e-gantt .e-treegridexpand,
+        .e-gantt .e-treegridcollapse {
+            color: #60a5fa !important;
+        }
+
+        /* Better grid line visibility */
+        .e-gantt .e-chart-row-border {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+        }
+
+        /* Timeline header improvements */
+        .e-gantt .e-timeline-header-cell,
+        .e-gantt .e-timeline-top-header-cell {
+            background: rgba(255, 255, 255, 0.12) !important;
+            font-weight: 600 !important;
+        }
     </style>
 </head>
 <body>
