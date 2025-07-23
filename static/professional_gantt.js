@@ -133,7 +133,7 @@ async function loadScheduleData() {
 }
 
 /**
- * Transform database data for Gantt chart consumption
+ * Transform database data for single-row Gantt chart
  */
 function transformDataForGantt(rawData) {
     const pilots = {};
@@ -146,38 +146,47 @@ function transformDataForGantt(rawData) {
             pilots[pilotKey] = {
                 TaskID: item.pilotId,
                 TaskName: item.name,
-                parentId: null,
-                subtasks: []
+                StartDate: new Date(item.startDate),
+                EndDate: new Date(item.endDate),
+                Duration: calculateDuration(item.startDate, item.endDate),
+                pilot_id: item.pilotId,
+                assignments: []
             };
         }
         
-        // Add schedule block as subtask
-        pilots[pilotKey].subtasks.push({
-            TaskID: `${item.pilotId}_${item.blockId || Date.now()}_${Math.random()}`,
-            TaskName: `${item.code} - ${DUTY_TYPES[item.code]?.name || item.code}`,
-            StartDate: new Date(item.startDate),
-            EndDate: new Date(item.endDate),
-            Duration: calculateDuration(item.startDate, item.endDate),
-            parentId: item.pilotId,
-            duty_code: item.code,
-            pilot_id: item.pilotId,
-            block_id: item.blockId,
-            flight_number: item.flightNumber,
-            aircraft_tail: item.aircraftTail,
+        // Add assignment to pilot's assignments array
+        pilots[pilotKey].assignments.push({
+            code: item.code,
+            startDate: item.startDate,
+            endDate: item.endDate,
+            blockId: item.blockId,
+            flightNumber: item.flightNumber,
+            aircraftTail: item.aircraftTail,
             notes: item.notes,
-            created_by: item.createdBy,
-            created_at: item.createdAt
+            createdBy: item.createdBy,
+            createdAt: item.createdAt
         });
+        
+        // Update pilot's overall date range
+        const assignmentStart = new Date(item.startDate);
+        const assignmentEnd = new Date(item.endDate);
+        
+        if (assignmentStart < pilots[pilotKey].StartDate) {
+            pilots[pilotKey].StartDate = assignmentStart;
+        }
+        if (assignmentEnd > pilots[pilotKey].EndDate) {
+            pilots[pilotKey].EndDate = assignmentEnd;
+        }
+        
+        // Recalculate duration
+        pilots[pilotKey].Duration = calculateDuration(
+            pilots[pilotKey].StartDate.toISOString().split('T')[0],
+            pilots[pilotKey].EndDate.toISOString().split('T')[0]
+        );
     });
     
-    // Convert to array format
-    const result = [];
-    Object.values(pilots).forEach(pilot => {
-        result.push(pilot);
-        result.push(...pilot.subtasks);
-    });
-    
-    return result;
+    // Convert to flat array (no hierarchical structure)
+    return Object.values(pilots);
 }
 
 /**
@@ -205,14 +214,12 @@ function initializeGanttChart() {
             id: 'TaskID',
             name: 'TaskName',
             startDate: 'StartDate',
-            endDate: 'EndDate',
-            duration: 'Duration',
-            parentID: 'parentId'
+            endDate: 'EndDate', 
+            duration: 'Duration'
         },
         columns: [
-            { field: 'TaskName', headerText: 'Pilot / Assignment', width: 300 }
+            { field: 'TaskName', headerText: 'Pilot', width: 300 }
         ],
-        treeColumnIndex: 0,
         height: '600px',
         projectStartDate: getProjectStartDate(),
         projectEndDate: getProjectEndDate(),
@@ -233,31 +240,69 @@ function initializeGanttChart() {
         rowHeight: 40,
         taskbarHeight: 30,
         
-        // Custom taskbar template for color coding
+        // Custom taskbar template for multiple assignments on single row
         taskbarTemplate: function(args) {
-            if (args.ganttProperties && args.ganttProperties.taskData && args.ganttProperties.taskData.duty_code) {
-                const dutyConfig = DUTY_TYPES[args.ganttProperties.taskData.duty_code];
-                if (dutyConfig) {
-                    return `
-                        <div style="
-                            background-color: ${dutyConfig.color};
-                            color: ${dutyConfig.textColor};
-                            padding: 2px 8px;
-                            border-radius: 4px;
-                            font-weight: 500;
-                            font-size: 12px;
-                            height: 100%;
-                            display: flex;
-                            align-items: center;
-                            justify-content: center;
-                            white-space: nowrap;
-                            overflow: hidden;
-                            text-overflow: ellipsis;
-                        ">
-                            ${args.ganttProperties.taskData.duty_code}
-                        </div>
-                    `;
-                }
+            const taskData = args.ganttProperties.taskData;
+            if (taskData && taskData.assignments && taskData.assignments.length > 0) {
+                // Create multiple assignment blocks within the taskbar
+                let blocksHtml = '';
+                const taskbarWidth = args.ganttProperties.width;
+                const totalDuration = taskData.Duration;
+                
+                taskData.assignments.forEach(assignment => {
+                    const assignmentDuration = calculateDuration(assignment.startDate, assignment.endDate);
+                    const assignmentStart = new Date(assignment.startDate);
+                    const taskStart = new Date(taskData.StartDate);
+                    
+                    // Calculate position and width as percentage
+                    const daysDiff = Math.ceil((assignmentStart - taskStart) / (1000 * 60 * 60 * 24));
+                    const leftPercent = (daysDiff / totalDuration) * 100;
+                    const widthPercent = (assignmentDuration / totalDuration) * 100;
+                    
+                    const dutyConfig = DUTY_TYPES[assignment.code];
+                    if (dutyConfig) {
+                        blocksHtml += `
+                            <div class="assignment-block" 
+                                 data-code="${assignment.code}"
+                                 data-block-id="${assignment.blockId}"
+                                 style="
+                                     position: absolute;
+                                     left: ${leftPercent}%;
+                                     width: ${widthPercent}%;
+                                     height: 26px;
+                                     background-color: ${dutyConfig.color};
+                                     color: ${dutyConfig.textColor};
+                                     border-radius: 4px;
+                                     border: 1px solid rgba(255,255,255,0.2);
+                                     font-weight: 500;
+                                     font-size: 11px;
+                                     display: flex;
+                                     align-items: center;
+                                     justify-content: center;
+                                     white-space: nowrap;
+                                     overflow: hidden;
+                                     text-overflow: ellipsis;
+                                     cursor: pointer;
+                                     z-index: 2;
+                                 "
+                                 title="${dutyConfig.name}: ${assignment.startDate} to ${assignment.endDate}">
+                                ${assignment.code}
+                            </div>
+                        `;
+                    }
+                });
+                
+                return `
+                    <div style="
+                        position: relative;
+                        width: 100%;
+                        height: 30px;
+                        background: rgba(0,0,0,0.1);
+                        border-radius: 4px;
+                    ">
+                        ${blocksHtml}
+                    </div>
+                `;
             }
             return '';
         },
@@ -267,18 +312,27 @@ function initializeGanttChart() {
             showTooltip: true,
             taskbar: function(args) {
                 const data = args.data;
-                if (data.duty_code) {
-                    const dutyConfig = DUTY_TYPES[data.duty_code];
-                    return `
-                        <div style="padding: 8px;">
-                            <strong>${dutyConfig?.name || data.duty_code}</strong><br>
-                            <strong>Duration:</strong> ${data.StartDate?.toLocaleDateString()} - ${data.EndDate?.toLocaleDateString()}<br>
-                            <strong>Days:</strong> ${data.Duration}<br>
-                            ${data.flight_number ? `<strong>Flight:</strong> ${data.flight_number}<br>` : ''}
-                            ${data.aircraft_tail ? `<strong>Aircraft:</strong> ${data.aircraft_tail}<br>` : ''}
-                            ${data.notes ? `<strong>Notes:</strong> ${data.notes}` : ''}
-                        </div>
-                    `;
+                if (data.assignments && data.assignments.length > 0) {
+                    let tooltipHtml = `<div style="padding: 8px;">
+                        <strong>${data.TaskName}</strong><br>
+                        <strong>Total Period:</strong> ${data.StartDate?.toLocaleDateString()} - ${data.EndDate?.toLocaleDateString()}<br>
+                        <strong>Assignments:</strong><br>`;
+                    
+                    data.assignments.forEach(assignment => {
+                        const dutyConfig = DUTY_TYPES[assignment.code];
+                        tooltipHtml += `
+                            <div style="margin: 4px 0; padding: 4px; background: ${dutyConfig?.color || '#666'}; color: ${dutyConfig?.textColor || 'white'}; border-radius: 3px;">
+                                <strong>${assignment.code} - ${dutyConfig?.name || assignment.code}</strong><br>
+                                ${assignment.startDate} to ${assignment.endDate}
+                                ${assignment.flightNumber ? `<br>Flight: ${assignment.flightNumber}` : ''}
+                                ${assignment.aircraftTail ? `<br>Aircraft: ${assignment.aircraftTail}` : ''}
+                                ${assignment.notes ? `<br>Notes: ${assignment.notes}` : ''}
+                            </div>
+                        `;
+                    });
+                    
+                    tooltipHtml += '</div>';
+                    return tooltipHtml;
                 }
                 return '';
             }
@@ -289,9 +343,8 @@ function initializeGanttChart() {
         contextMenuItems: [
             'AutoFitAll',
             'AutoFit',
-            { text: 'Change Code', target: '.e-content', id: 'changeCode' },
-            { text: 'Edit Details', target: '.e-content', id: 'editDetails' },
-            { text: 'Delete Assignment', target: '.e-content', id: 'deleteAssignment' }
+            { text: 'Add Assignment', target: '.e-content', id: 'addAssignment' },
+            { text: 'View All Assignments', target: '.e-content', id: 'viewAssignments' }
         ],
         
         // Event handlers
@@ -307,6 +360,11 @@ function initializeGanttChart() {
     });
     
     ganttChart.appendTo('#ganttContainer');
+    
+    // Add event listeners for individual assignment blocks
+    setTimeout(() => {
+        addAssignmentBlockListeners();
+    }, 1000);
 }
 
 /**
@@ -316,16 +374,11 @@ function handleContextMenuClick(args) {
     const taskData = args.rowData;
     
     switch (args.item.id) {
-        case 'changeCode':
-            showChangeCodeDialog(taskData);
+        case 'addAssignment':
+            showAddAssignmentDialog(taskData);
             break;
-        case 'editDetails':
-            showEditDetailsDialog(taskData);
-            break;
-        case 'deleteAssignment':
-            if (confirm('Are you sure you want to delete this assignment?')) {
-                deleteAssignment(taskData);
-            }
+        case 'viewAssignments':
+            showAssignmentsDialog(taskData);
             break;
     }
 }
@@ -351,10 +404,9 @@ function handleTaskbarEdited(args) {
  * Handle taskbar editing validation
  */
 function handleTaskbarEditing(args) {
-    // Prevent editing parent tasks (pilots)
-    if (!args.data.duty_code) {
-        args.cancel = true;
-    }
+    // Allow editing pilot rows with assignments
+    // Individual assignment editing will be handled via assignment blocks
+    return true;
 }
 
 /**
@@ -666,6 +718,404 @@ function exportToCSV() {
 function refreshData() {
     loadScheduleData();
 }
+
+/**
+ * Add event listeners to individual assignment blocks
+ */
+function addAssignmentBlockListeners() {
+    document.querySelectorAll('.assignment-block').forEach(block => {
+        // Right-click context menu for individual assignments
+        block.addEventListener('contextmenu', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            const code = this.dataset.code;
+            const blockId = this.dataset.blockId;
+            
+            showAssignmentContextMenu(e.pageX, e.pageY, code, blockId);
+        });
+        
+        // Click to select/edit individual assignment
+        block.addEventListener('click', function(e) {
+            e.stopPropagation();
+            
+            const code = this.dataset.code;
+            const blockId = this.dataset.blockId;
+            
+            showEditAssignmentDialog(code, blockId);
+        });
+    });
+}
+
+/**
+ * Show context menu for individual assignment blocks
+ */
+function showAssignmentContextMenu(x, y, code, blockId) {
+    // Remove existing context menu
+    const existingMenu = document.getElementById('assignment-context-menu');
+    if (existingMenu) {
+        existingMenu.remove();
+    }
+    
+    const dutyConfig = DUTY_TYPES[code];
+    const menu = document.createElement('div');
+    menu.id = 'assignment-context-menu';
+    menu.style.cssText = `
+        position: fixed;
+        top: ${y}px;
+        left: ${x}px;
+        background: #1e293b;
+        border: 1px solid #475569;
+        border-radius: 8px;
+        padding: 8px 0;
+        z-index: 10000;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        min-width: 180px;
+    `;
+    
+    menu.innerHTML = `
+        <div class="context-menu-item" onclick="changeAssignmentCode('${blockId}', '${code}')" style="padding: 8px 16px; color: #e2e8f0; cursor: pointer;">
+            <i class="fas fa-edit me-2"></i>Change Code
+        </div>
+        <div class="context-menu-item" onclick="editAssignmentDetails('${blockId}')" style="padding: 8px 16px; color: #e2e8f0; cursor: pointer;">
+            <i class="fas fa-info-circle me-2"></i>Edit Details
+        </div>
+        <div class="context-menu-item" onclick="deleteAssignmentBlock('${blockId}')" style="padding: 8px 16px; color: #ef4444; cursor: pointer;">
+            <i class="fas fa-trash me-2"></i>Delete Assignment
+        </div>
+    `;
+    
+    // Add hover effects
+    menu.querySelectorAll('.context-menu-item').forEach(item => {
+        item.addEventListener('mouseenter', () => {
+            item.style.backgroundColor = '#334155';
+        });
+        item.addEventListener('mouseleave', () => {
+            item.style.backgroundColor = 'transparent';
+        });
+    });
+    
+    document.body.appendChild(menu);
+    
+    // Close menu on click outside
+    setTimeout(() => {
+        document.addEventListener('click', function closeMenu() {
+            menu.remove();
+            document.removeEventListener('click', closeMenu);
+        });
+    }, 100);
+}
+
+/**
+ * Show add assignment dialog
+ */
+function showAddAssignmentDialog(pilotData) {
+    const options = Object.entries(DUTY_TYPES).map(([code, config]) => 
+        `<option value="${code}">${code} - ${config.name}</option>`
+    ).join('');
+    
+    const dialog = document.createElement('div');
+    dialog.innerHTML = `
+        <div class="modal fade" id="addAssignmentModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content bg-dark text-light">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Add Assignment for ${pilotData.TaskName}</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Assignment Code:</label>
+                            <select class="form-select" id="newAssignmentCode">
+                                ${options}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Start Date:</label>
+                            <input type="date" class="form-control" id="newAssignmentStart">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">End Date:</label>
+                            <input type="date" class="form-control" id="newAssignmentEnd">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Flight Number (optional):</label>
+                            <input type="text" class="form-control" id="newAssignmentFlight">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Aircraft Tail (optional):</label>
+                            <input type="text" class="form-control" id="newAssignmentAircraft">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Notes (optional):</label>
+                            <textarea class="form-control" id="newAssignmentNotes" rows="3"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-primary" onclick="createNewAssignment('${pilotData.pilot_id}')">Add Assignment</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(dialog);
+    const modal = new bootstrap.Modal(document.getElementById('addAssignmentModal'));
+    modal.show();
+    
+    // Clean up on hide
+    document.getElementById('addAssignmentModal').addEventListener('hidden.bs.modal', () => {
+        document.body.removeChild(dialog);
+    });
+}
+
+/**
+ * Show assignments dialog
+ */
+function showAssignmentsDialog(pilotData) {
+    let assignmentsHtml = '';
+    
+    if (pilotData.assignments && pilotData.assignments.length > 0) {
+        pilotData.assignments.forEach((assignment, index) => {
+            const dutyConfig = DUTY_TYPES[assignment.code];
+            assignmentsHtml += `
+                <div class="assignment-item p-3 mb-2" style="background: rgba(${dutyConfig?.color || '#666'}, 0.2); border-left: 4px solid ${dutyConfig?.color || '#666'}; border-radius: 4px;">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="mb-1" style="color: ${dutyConfig?.color || '#666'};">
+                                ${assignment.code} - ${dutyConfig?.name || assignment.code}
+                            </h6>
+                            <p class="mb-1"><strong>Period:</strong> ${assignment.startDate} to ${assignment.endDate}</p>
+                            ${assignment.flightNumber ? `<p class="mb-1"><strong>Flight:</strong> ${assignment.flightNumber}</p>` : ''}
+                            ${assignment.aircraftTail ? `<p class="mb-1"><strong>Aircraft:</strong> ${assignment.aircraftTail}</p>` : ''}
+                            ${assignment.notes ? `<p class="mb-1"><strong>Notes:</strong> ${assignment.notes}</p>` : ''}
+                        </div>
+                        <div class="btn-group btn-group-sm">
+                            <button class="btn btn-outline-primary" onclick="editAssignmentDetails('${assignment.blockId}')">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-outline-danger" onclick="deleteAssignmentBlock('${assignment.blockId}')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+    } else {
+        assignmentsHtml = '<p class="text-muted">No assignments found for this pilot.</p>';
+    }
+    
+    const dialog = document.createElement('div');
+    dialog.innerHTML = `
+        <div class="modal fade" id="assignmentsModal" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content bg-dark text-light">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Assignments for ${pilotData.TaskName}</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body" style="max-height: 500px; overflow-y: auto;">
+                        ${assignmentsHtml}
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-primary" onclick="showAddAssignmentDialog(${JSON.stringify(pilotData).replace(/"/g, '&quot;')})">
+                            <i class="fas fa-plus me-1"></i>Add New Assignment
+                        </button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(dialog);
+    const modal = new bootstrap.Modal(document.getElementById('assignmentsModal'));
+    modal.show();
+    
+    // Clean up on hide
+    document.getElementById('assignmentsModal').addEventListener('hidden.bs.modal', () => {
+        document.body.removeChild(dialog);
+    });
+}
+
+/**
+ * Change assignment code
+ */
+window.changeAssignmentCode = function(blockId, currentCode) {
+    const options = Object.entries(DUTY_TYPES).map(([code, config]) => 
+        `<option value="${code}" ${code === currentCode ? 'selected' : ''}>${code} - ${config.name}</option>`
+    ).join('');
+    
+    const dialog = document.createElement('div');
+    dialog.innerHTML = `
+        <div class="modal fade" id="changeCodeModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content bg-dark text-light">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Change Assignment Code</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <label class="form-label">Select New Code:</label>
+                        <select class="form-select" id="newCodeSelect">
+                            ${options}
+                        </select>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-primary" onclick="applyCodeChange('${blockId}')">Apply Change</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(dialog);
+    const modal = new bootstrap.Modal(document.getElementById('changeCodeModal'));
+    modal.show();
+    
+    // Clean up on hide
+    document.getElementById('changeCodeModal').addEventListener('hidden.bs.modal', () => {
+        document.body.removeChild(dialog);
+    });
+};
+
+/**
+ * Apply code change
+ */
+window.applyCodeChange = function(blockId) {
+    const newCode = document.getElementById('newCodeSelect').value;
+    
+    // Update database
+    updateScheduleBlock({
+        id: blockId,
+        duty_code: newCode
+    });
+    
+    // Close modal
+    bootstrap.Modal.getInstance(document.getElementById('changeCodeModal')).hide();
+    
+    // Refresh data
+    setTimeout(() => {
+        refreshData();
+    }, 500);
+};
+
+/**
+ * Edit assignment details
+ */
+window.editAssignmentDetails = function(blockId) {
+    // Find the assignment data
+    let assignmentData = null;
+    scheduleData.forEach(pilot => {
+        if (pilot.assignments) {
+            const assignment = pilot.assignments.find(a => a.blockId == blockId);
+            if (assignment) {
+                assignmentData = assignment;
+            }
+        }
+    });
+    
+    if (!assignmentData) {
+        alert('Assignment not found');
+        return;
+    }
+    
+    const options = Object.entries(DUTY_TYPES).map(([code, config]) => 
+        `<option value="${code}" ${code === assignmentData.code ? 'selected' : ''}>${code} - ${config.name}</option>`
+    ).join('');
+    
+    const dialog = document.createElement('div');
+    dialog.innerHTML = `
+        <div class="modal fade" id="editAssignmentModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content bg-dark text-light">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Edit Assignment Details</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Assignment Code:</label>
+                            <select class="form-select" id="editAssignmentCode">
+                                ${options}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Start Date:</label>
+                            <input type="date" class="form-control" id="editAssignmentStart" value="${assignmentData.startDate}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">End Date:</label>
+                            <input type="date" class="form-control" id="editAssignmentEnd" value="${assignmentData.endDate}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Flight Number:</label>
+                            <input type="text" class="form-control" id="editAssignmentFlight" value="${assignmentData.flightNumber || ''}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Aircraft Tail:</label>
+                            <input type="text" class="form-control" id="editAssignmentAircraft" value="${assignmentData.aircraftTail || ''}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Notes:</label>
+                            <textarea class="form-control" id="editAssignmentNotes" rows="3">${assignmentData.notes || ''}</textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-primary" onclick="saveAssignmentDetails('${blockId}')">Save Changes</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(dialog);
+    const modal = new bootstrap.Modal(document.getElementById('editAssignmentModal'));
+    modal.show();
+    
+    // Clean up on hide
+    document.getElementById('editAssignmentModal').addEventListener('hidden.bs.modal', () => {
+        document.body.removeChild(dialog);
+    });
+};
+
+/**
+ * Save assignment details
+ */
+window.saveAssignmentDetails = function(blockId) {
+    const data = {
+        id: blockId,
+        duty_code: document.getElementById('editAssignmentCode').value,
+        startDate: document.getElementById('editAssignmentStart').value + 'T00:00:00Z',
+        endDate: document.getElementById('editAssignmentEnd').value + 'T00:00:00Z',
+        flightNumber: document.getElementById('editAssignmentFlight').value || null,
+        aircraftTail: document.getElementById('editAssignmentAircraft').value || null,
+        notes: document.getElementById('editAssignmentNotes').value || null
+    };
+    
+    updateScheduleBlock(data);
+    
+    // Close modal
+    bootstrap.Modal.getInstance(document.getElementById('editAssignmentModal')).hide();
+    
+    // Refresh data
+    setTimeout(() => {
+        refreshData();
+    }, 500);
+};
+
+/**
+ * Delete assignment block
+ */
+window.deleteAssignmentBlock = function(blockId) {
+    if (confirm('Are you sure you want to delete this assignment?')) {
+        deleteAssignment({ block_id: blockId });
+    }
+};
 
 /**
  * Show/hide loading overlay
