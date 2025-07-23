@@ -980,18 +980,46 @@ function customizeSlotLabels() {
             z-index: 5 !important;
         }
         
-        /* Strong weekend header styling */
+        /* Bold weekend header styling - entire column */
         .fc .fc-col-header-cell.fc-weekend {
-            background-color: rgba(255, 200, 100, 0.15) !important;
-            border-left: 1px solid rgba(255, 200, 100, 0.3) !important;
-            border-right: 1px solid rgba(255, 200, 100, 0.3) !important;
+            background: linear-gradient(180deg, rgba(255, 200, 100, 0.25), rgba(255, 200, 100, 0.15)) !important;
+            border-left: 2px solid rgba(255, 180, 80, 0.6) !important;
+            border-right: 2px solid rgba(255, 180, 80, 0.6) !important;
+            box-shadow: inset 0 0 10px rgba(255, 200, 100, 0.1) !important;
         }
         
-        /* Weekend grid slots - stronger visibility */
+        /* Bold weekend grid slots - entire column shading */
         .fc .fc-timeline-slot.fc-weekend {
-            background-color: rgba(255, 200, 100, 0.08) !important;
-            border-left: 1px solid rgba(255, 200, 100, 0.2) !important;
-            border-right: 1px solid rgba(255, 200, 100, 0.2) !important;
+            background: linear-gradient(180deg, rgba(255, 200, 100, 0.15), rgba(255, 200, 100, 0.10)) !important;
+            border-left: 2px solid rgba(255, 180, 80, 0.4) !important;
+            border-right: 2px solid rgba(255, 180, 80, 0.4) !important;
+            box-shadow: inset 0 0 8px rgba(255, 200, 100, 0.08) !important;
+        }
+        
+        /* Weekend column - resource area shading */
+        .fc .fc-resource-timeline .fc-timeline-slot.fc-weekend {
+            background: linear-gradient(180deg, rgba(255, 200, 100, 0.12), rgba(255, 200, 100, 0.08)) !important;
+            border-left: 2px solid rgba(255, 180, 80, 0.4) !important;
+            border-right: 2px solid rgba(255, 180, 80, 0.4) !important;
+        }
+        
+        /* Weekend vertical stripe effect - enhanced visibility */
+        .fc .fc-timeline-slot.fc-weekend::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: repeating-linear-gradient(
+                90deg,
+                transparent,
+                transparent 3px,
+                rgba(255, 200, 100, 0.05) 3px,
+                rgba(255, 200, 100, 0.05) 6px
+            );
+            pointer-events: none;
+            z-index: 1;
         }
         
         /* Month boundary styling - first day of each month */
@@ -1019,15 +1047,34 @@ function customizeSlotLabels() {
             color: #d1d5db !important;
         }
         
-        /* Weekend + Month start combination */
+        /* Weekend + Month start combination - enhanced */
         .fc .fc-col-header-cell.fc-weekend.month-start {
-            background: linear-gradient(90deg, rgba(59, 130, 246, 0.3), rgba(255, 200, 100, 0.15)) !important;
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.4), rgba(255, 200, 100, 0.25)) !important;
             border-left: 4px solid rgba(59, 130, 246, 1) !important;
+            box-shadow: inset 0 0 15px rgba(255, 200, 100, 0.2), inset 4px 0 10px rgba(59, 130, 246, 0.2) !important;
         }
         
         .fc .fc-timeline-slot.fc-weekend.month-start {
-            background: linear-gradient(90deg, rgba(59, 130, 246, 0.15), rgba(255, 200, 100, 0.08)) !important;
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(255, 200, 100, 0.15)) !important;
             border-left: 4px solid rgba(59, 130, 246, 1) !important;
+            box-shadow: inset 0 0 10px rgba(255, 200, 100, 0.1), inset 4px 0 8px rgba(59, 130, 246, 0.15) !important;
+        }
+        
+        /* Enhanced weekend column visibility - full height coverage */
+        .fc .fc-scrollgrid-section .fc-timeline-slot.fc-weekend {
+            position: relative;
+        }
+        
+        .fc .fc-scrollgrid-section .fc-timeline-slot.fc-weekend::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 200, 100, 0.06);
+            pointer-events: none;
+            z-index: 0;
         }
         
         /* Zoom button styling */
