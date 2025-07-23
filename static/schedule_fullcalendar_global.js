@@ -13,14 +13,48 @@ const MIN_ZOOM_DAYS = 1;
 const MAX_ZOOM_DAYS = 365;
 const ZOOM_INCREMENT = 7;
 
-// Generate dynamic zoom config based on current days
+// Calculate responsive slot width based on container width and number of slots
+function calculateResponsiveSlotWidth(days, isHourlyView = false) {
+    // Get timeline container width
+    const timelineEl = document.getElementById('timeline');
+    if (!timelineEl) return 40; // Fallback if element not found
+    
+    // Calculate available width (subtract resource area and padding)
+    const resourceAreaWidth = 200; // Standard resource area width
+    const padding = 40; // Account for scrollbars and padding
+    const availableWidth = timelineEl.offsetWidth - resourceAreaWidth - padding;
+    
+    // Calculate number of slots based on view type
+    let totalSlots;
+    if (isHourlyView) {
+        // For hourly view (1-2 days): 2-hour slots = 12 slots per day
+        totalSlots = days * 12;
+    } else {
+        // For daily view: 1 slot per day
+        totalSlots = days;
+    }
+    
+    // Calculate slot width to fit all slots in viewport
+    let slotWidth = Math.floor(availableWidth / totalSlots);
+    
+    // Set reasonable min/max constraints
+    const minSlotWidth = 8;  // Minimum readable width
+    const maxSlotWidth = isHourlyView ? 80 : 120; // Smaller max for hourly slots
+    
+    slotWidth = Math.max(minSlotWidth, Math.min(maxSlotWidth, slotWidth));
+    
+    console.log(`Responsive slot calculation: ${days} days, ${totalSlots} slots, ${availableWidth}px available, ${slotWidth}px per slot`);
+    return slotWidth;
+}
+
+// Generate dynamic zoom config based on current days with responsive width
 function getZoomConfig(days) {
-    let slotDuration, slotMinWidth, slotLabelFormat;
+    let slotDuration, slotLabelFormat;
+    let isHourlyView = false;
     
     if (days >= 180) {
         // 6+ months: Weekly slots with month grouping
         slotDuration = { weeks: 1 };
-        slotMinWidth = Math.max(15, 200 / (days / 7));
         slotLabelFormat = [
             { month: 'short', year: 'numeric' },
             { day: 'numeric' }
@@ -28,7 +62,6 @@ function getZoomConfig(days) {
     } else if (days >= 60) {
         // 2-6 months: Daily slots, smaller width
         slotDuration = { days: 1 };
-        slotMinWidth = Math.max(18, 1200 / days);
         slotLabelFormat = [
             { month: 'short', year: 'numeric' },
             { day: 'numeric' },
@@ -37,7 +70,6 @@ function getZoomConfig(days) {
     } else if (days >= 14) {
         // 2-8 weeks: Daily slots, medium width
         slotDuration = { days: 1 };
-        slotMinWidth = Math.max(35, 1400 / days);
         slotLabelFormat = [
             { month: 'long', year: 'numeric' },
             { day: 'numeric' },
@@ -46,7 +78,6 @@ function getZoomConfig(days) {
     } else if (days >= 3) {
         // 3-13 days: Daily slots, large width
         slotDuration = { days: 1 };
-        slotMinWidth = Math.max(60, 1800 / days);
         slotLabelFormat = [
             { month: 'long', year: 'numeric' },
             { day: 'numeric' },
@@ -55,12 +86,15 @@ function getZoomConfig(days) {
     } else {
         // 1-2 days: Hourly slots
         slotDuration = { hours: 2 };
-        slotMinWidth = 80;
+        isHourlyView = true;
         slotLabelFormat = [
             { weekday: 'long', day: 'numeric', month: 'short' },
             { hour: 'numeric', minute: '2-digit' }
         ];
     }
+    
+    // Calculate responsive slot width that fits in viewport
+    const slotMinWidth = calculateResponsiveSlotWidth(days, isHourlyView);
     
     return {
         duration: { days: days },
@@ -1577,7 +1611,7 @@ function applyZoomLevel() {
     }
     
     const zoomConfig = getZoomConfig(currentZoomDays);
-    console.log('Applying zoom:', currentZoomDays, 'days ->', zoomConfig);
+    console.log('Applying responsive zoom:', currentZoomDays, 'days ->', zoomConfig);
     
     try {
         // Store current date and scroll position
@@ -1631,7 +1665,7 @@ function applyZoomLevel() {
             addMonthGrouping('resourceTimelineCustom');
         }, 100);
         
-        console.log('Zoom applied smoothly - timeline updated without flashing');
+        console.log('Responsive zoom applied - timeline fits viewport without horizontal scroll');
     } catch (error) {
         console.error('Error applying zoom:', error);
         showNotification('Error changing zoom level', 'error');
@@ -1647,7 +1681,7 @@ function initializeZoomSystem() {
     
     // Set initial zoom level
     const initialConfig = getZoomConfig(currentZoomDays);
-    console.log('Initializing zoom system with:', initialConfig);
+    console.log('Initializing responsive zoom system with:', initialConfig);
     
     // Apply initial zoom configuration smoothly
     applyZoomLevel();
@@ -1655,7 +1689,19 @@ function initializeZoomSystem() {
     // Update zoom button states
     updateZoomButtonStates();
     
-    console.log('Zoom system initialized - 7-day increments from', MIN_ZOOM_DAYS, 'to', MAX_ZOOM_DAYS, 'days');
+    // Add window resize handler for responsive slot width recalculation
+    let resizeTimeout;
+    window.addEventListener('resize', function() {
+        clearTimeout(resizeTimeout);
+        resizeTimeout = setTimeout(() => {
+            if (calendar && calendar.view.type === 'resourceTimelineCustom') {
+                console.log('Window resized - recalculating responsive slot widths');
+                applyZoomLevel(); // Recalculate with new container width
+            }
+        }, 250); // Debounce resize events
+    });
+    
+    console.log('Responsive zoom system initialized - auto-fits viewport without horizontal scroll');
 }
 
 // Update zoom button states to reflect current zoom level
