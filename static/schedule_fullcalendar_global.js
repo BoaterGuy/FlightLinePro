@@ -1799,7 +1799,9 @@ function setViewMode(mode) {
     }
 }
 
-// Standard calendar implementation (fallback)
+// Standard calendar implementation 
+let standardCalendarDate = new Date();
+
 function initializeStandardCalendar() {
     const calendarContainer = document.getElementById('standard-calendar');
     if (!calendarContainer) {
@@ -1809,16 +1811,36 @@ function initializeStandardCalendar() {
     
     console.log('Initializing standard calendar view...');
     
+    standardCalendarDate = new Date(); // Reset to current month
+    
     calendarContainer.innerHTML = `
         <div style="background: var(--glass-bg); border-radius: 16px; padding: 1.5rem; border: 1px solid var(--glass-border);">
-            <h4 style="color: #e2e8f0; text-align: center; margin-bottom: 1rem;">
-                <i class="fas fa-calendar-alt me-2"></i>Standard Calendar View
-                <small style="display: block; font-size: 14px; opacity: 0.7; margin-top: 0.5rem;">
-                    Traditional month calendar with crew schedules
-                </small>
-            </h4>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <button id="cal-prev-btn" class="view-btn" style="padding: 0.5rem 1rem;" onclick="navigateCalendar(-1)">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                <h4 style="color: #e2e8f0; text-align: center; margin: 0;">
+                    <i class="fas fa-calendar-alt me-2"></i><span id="calendar-month-year"></span>
+                </h4>
+                <button id="cal-next-btn" class="view-btn" style="padding: 0.5rem 1rem;" onclick="navigateCalendar(1)">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+            <div style="text-align: center; margin-bottom: 1rem;">
+                <button class="view-btn" style="padding: 0.25rem 0.75rem; font-size: 12px;" onclick="goToToday()">
+                    <i class="fas fa-calendar-day me-1"></i>Today
+                </button>
+            </div>
             <div id="calendar-grid" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; background: rgba(255,255,255,0.1); border-radius: 8px; overflow: hidden;">
                 <!-- Calendar will be populated here -->
+            </div>
+            <div style="margin-top: 1rem; font-size: 12px; color: #94a3b8; text-align: center;">
+                <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center;">
+                    ${Object.entries(ROLE_NAMES).map(([code, name]) => {
+                        const color = ROLE_COLORS[code];
+                        return `<span style="background: ${color.bg}; color: ${color.text}; padding: 2px 6px; border-radius: 3px; font-size: 10px;">${name}</span>`;
+                    }).join('')}
+                </div>
             </div>
         </div>
     `;
@@ -1827,9 +1849,22 @@ function initializeStandardCalendar() {
     generateCalendarGrid();
 }
 
+// Navigation functions for standard calendar
+function navigateCalendar(direction) {
+    standardCalendarDate.setMonth(standardCalendarDate.getMonth() + direction);
+    generateCalendarGrid();
+}
+
+function goToToday() {
+    standardCalendarDate = new Date();
+    generateCalendarGrid();
+}
+
 // Generate calendar grid function
 function generateCalendarGrid() {
     const calendarGrid = document.getElementById('calendar-grid');
+    const monthYearElement = document.getElementById('calendar-month-year');
+    
     if (!calendarGrid) {
         console.error('Calendar grid element not found');
         return;
@@ -1837,13 +1872,22 @@ function generateCalendarGrid() {
     
     console.log('Generating calendar grid with pilot data:', pilotsData.length, 'pilots');
     
-    const today = new Date();
-    const currentMonth = today.getMonth();
-    const currentYear = today.getFullYear();
+    const currentMonth = standardCalendarDate.getMonth();
+    const currentYear = standardCalendarDate.getFullYear();
     const firstDay = new Date(currentYear, currentMonth, 1);
     const lastDay = new Date(currentYear, currentMonth + 1, 0);
     const daysInMonth = lastDay.getDate();
     const startingDayOfWeek = firstDay.getDay();
+    
+    // Update month/year header
+    if (monthYearElement) {
+        const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+                           'July', 'August', 'September', 'October', 'November', 'December'];
+        monthYearElement.textContent = `${monthNames[currentMonth]} ${currentYear}`;
+    }
+    
+    // Clear existing grid
+    calendarGrid.innerHTML = '';
     
     // Day headers
     const dayHeaders = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -1862,13 +1906,24 @@ function generateCalendarGrid() {
     }
     
     // Days of the month
+    const today = new Date();
+    const isCurrentMonth = (currentMonth === today.getMonth() && currentYear === today.getFullYear());
+    const todayDate = today.getDate();
+    
     for (let day = 1; day <= daysInMonth; day++) {
         const dayCell = document.createElement('div');
-        dayCell.style.cssText = 'padding: 0.5rem; background: rgba(255,255,255,0.05); min-height: 80px; border: 1px solid rgba(255,255,255,0.1); position: relative;';
+        
+        // Highlight today
+        const isToday = isCurrentMonth && day === todayDate;
+        const bgColor = isToday ? 'rgba(96, 165, 250, 0.2)' : 'rgba(255,255,255,0.05)';
+        const borderColor = isToday ? 'rgba(96, 165, 250, 0.5)' : 'rgba(255,255,255,0.1)';
+        
+        dayCell.style.cssText = `padding: 0.5rem; background: ${bgColor}; min-height: 80px; border: 1px solid ${borderColor}; position: relative; cursor: pointer; transition: all 0.2s ease;`;
         
         // Day number
         const dayNumber = document.createElement('div');
-        dayNumber.style.cssText = 'color: #e2e8f0; font-weight: 500; margin-bottom: 0.25rem; font-size: 12px;';
+        const dayNumberColor = isToday ? '#60a5fa' : '#e2e8f0';
+        dayNumber.style.cssText = `color: ${dayNumberColor}; font-weight: ${isToday ? '700' : '500'}; margin-bottom: 0.25rem; font-size: 12px;`;
         dayNumber.textContent = day;
         dayCell.appendChild(dayNumber);
         
@@ -1893,10 +1948,24 @@ function generateCalendarGrid() {
                     text-overflow: ellipsis;
                     overflow: hidden;
                     white-space: nowrap;
+                    cursor: pointer;
                 `;
                 assignmentDiv.textContent = `${pilot.name.split(' ')[0]}: ${roleName}`;
                 assignmentDiv.title = `${pilot.name}: ${roleName}`;
                 dayCell.appendChild(assignmentDiv);
+            }
+        });
+        
+        // Add hover effect
+        dayCell.addEventListener('mouseenter', function() {
+            if (!isToday) {
+                this.style.background = 'rgba(255,255,255,0.1)';
+            }
+        });
+        
+        dayCell.addEventListener('mouseleave', function() {
+            if (!isToday) {
+                this.style.background = 'rgba(255,255,255,0.05)';
             }
         });
         

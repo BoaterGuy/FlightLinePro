@@ -419,21 +419,21 @@ strong {
     padding: 0 !important;
     z-index: auto !important;
     transition: none !important;
-/* Responsive Timeline - no horizontal scrolling ever */
+/* Responsive Timeline - enable horizontal scrolling when needed */
 .fc-view-harness {
-    overflow-x: hidden !important;
+    overflow-x: auto !important;
 }
 
 .fc-scroller-harness {
-    overflow-x: hidden !important;
+    overflow-x: auto !important;
 }
 
 .fc-timeline-body .fc-scroller {
-    overflow-x: hidden !important;
+    overflow-x: auto !important;
 }
 
 .fc-timeline-header .fc-scroller {
-    overflow-x: hidden !important;
+    overflow-x: auto !important;
 }
 
 /* Force timeline to fit exactly to container width like a Gantt chart */
