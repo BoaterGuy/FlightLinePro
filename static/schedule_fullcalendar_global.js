@@ -75,8 +75,9 @@ async function initializeFullCalendar() {
                     duration: { weeks: 1 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'long', year: 'numeric' }, // Top row: July 2025
-                        { day: 'numeric', weekday: 'narrow' } // Bottom row: 1 M, 2 T
+                        { month: 'long', year: 'numeric' }, // Top row: July 2025 (spans month)
+                        { day: 'numeric' },                 // Middle row: 1, 2, 3
+                        { weekday: 'narrow' }               // Bottom row: M, T, W
                     ],
                     slotLabelClassNames: function(arg) {
                         const day = arg.date.getDay();
@@ -89,8 +90,9 @@ async function initializeFullCalendar() {
                     duration: { months: 1 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'long', year: 'numeric' }, // Top row: July 2025
-                        { day: 'numeric', weekday: 'narrow' } // Bottom row: 1 M, 2 T
+                        { month: 'long', year: 'numeric' }, // Top row: July 2025 (spans month)
+                        { day: 'numeric' },                 // Middle row: 1, 2, 3
+                        { weekday: 'narrow' }               // Bottom row: M, T, W
                     ],
                     slotLabelClassNames: function(arg) {
                         const day = arg.date.getDay();
@@ -104,8 +106,9 @@ async function initializeFullCalendar() {
                     duration: { months: 2 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'short', year: 'numeric' }, // Top row: Jul 2025
-                        { day: 'numeric', weekday: 'narrow' } // Bottom row: 1 M, 2 T
+                        { month: 'short', year: 'numeric' }, // Top row: Jul 2025 (spans month)
+                        { day: 'numeric' },                  // Middle row: 1, 2, 3
+                        { weekday: 'narrow' }                // Bottom row: M, T, W
                     ],
                     slotLabelClassNames: function(arg) {
                         const day = arg.date.getDay();
@@ -119,8 +122,9 @@ async function initializeFullCalendar() {
                     duration: { months: 3 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'short', year: 'numeric' }, // Top row: Jul 2025
-                        { day: 'numeric', weekday: 'narrow' } // Bottom row: 1 M, 2 T
+                        { month: 'short', year: 'numeric' }, // Top row: Jul 2025 (spans month)
+                        { day: 'numeric' },                  // Middle row: 1, 2, 3
+                        { weekday: 'narrow' }                // Bottom row: M, T, W
                     ],
                     slotLabelClassNames: function(arg) {
                         const day = arg.date.getDay();
@@ -134,8 +138,9 @@ async function initializeFullCalendar() {
                     duration: { months: 12 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'short', year: 'numeric' }, // Top row: Jul 2025
-                        { day: 'numeric', weekday: 'narrow' } // Bottom row: 1 M, 2 T
+                        { month: 'short', year: 'numeric' }, // Top row: Jul 2025 (spans month)
+                        { day: 'numeric' },                  // Middle row: 1, 2, 3
+                        { weekday: 'narrow' }                // Bottom row: M, T, W
                     ],
                     slotLabelClassNames: function(arg) {
                         const day = arg.date.getDay();
@@ -890,10 +895,22 @@ function customizeSlotLabels() {
             background-color: rgba(255, 255, 255, 0.02);
         }
         
-        /* Bold top header row (month) */
+        /* Month header styling - spans across month days */
         .fc .fc-col-header-cell:first-child {
             font-weight: bold;
             color: #ccc;
+            background-color: rgba(100, 150, 200, 0.1);
+            border-bottom: 2px solid rgba(100, 150, 200, 0.3);
+        }
+        
+        /* Three-row header structure styling */
+        .fc .fc-col-header-cell {
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        /* Weekend grid shading throughout timeline */
+        .fc .fc-timeline-slot.fc-weekend {
+            background-color: rgba(255, 255, 255, 0.02) !important;
         }
     `;
     document.head.appendChild(style);
