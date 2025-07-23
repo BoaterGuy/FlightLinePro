@@ -190,8 +190,9 @@
             padding: 4px 8px !important;
             min-height: 24px !important;
             box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2) !important;
-            cursor: move !important;
+            cursor: pointer !important;
             user-select: none !important;
+            position: relative !important;
         }
         
         .vis-item:hover:not(.vis-selected) {
@@ -205,11 +206,32 @@
             z-index: 999 !important;
         }
         
-        /* Remove transitions during drag for immediate feedback */
-        .vis-item.vis-range.vis-editable.vis-moving,
-        .vis-item.vis-range.vis-editable.vis-resizing {
+        /* Cursor and visual feedback during drag/resize */
+        .vis-item.vis-range.vis-editable {
+            cursor: grab !important;
+        }
+        
+        .vis-item.vis-range.vis-editable.vis-moving {
+            cursor: grabbing !important;
             transition: none !important;
-            opacity: 0.8 !important;
+            opacity: 0.9 !important;
+            z-index: 1000 !important;
+        }
+        
+        .vis-item.vis-range.vis-editable.vis-resizing {
+            cursor: ew-resize !important;
+            transition: none !important;
+            opacity: 0.9 !important;
+            z-index: 1000 !important;
+        }
+        
+        /* Prevent automatic position changes on hover */
+        .vis-timeline {
+            pointer-events: auto !important;
+        }
+        
+        .vis-item:not(.vis-moving):not(.vis-resizing) {
+            position: static !important;
         }
         
         .vis-item.vis-selected {

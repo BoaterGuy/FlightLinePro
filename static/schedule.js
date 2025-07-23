@@ -138,12 +138,8 @@ function initializeTimeline() {
             scale: 'day',
             step: 1
         },
-        // Precise single-day snapping
-        snap: (date) => {
-            const snapDate = new Date(date);
-            snapDate.setHours(12, 0, 0, 0); // Snap to noon for better visual centering
-            return snapDate;
-        },
+        // Disable automatic snapping during hover/approach - only snap on actual move
+        snap: null,
         // Minimal zoom constraints for day-level precision
         zoomMin: 1000 * 60 * 60 * 24,        // 1 day minimum
         zoomMax: 1000 * 60 * 60 * 24 * 365,  // 1 year maximum
@@ -172,15 +168,17 @@ function initializeTimeline() {
             overflowMethod: 'cap',
             delay: 500
         },
-        // Optimized drag settings
+        // Optimized drag settings to prevent jumping
         moveable: true,
         zoomable: true,
         horizontalScroll: true,
         verticalScroll: false,
-        // Prevent unwanted item clustering
-        itemsAlwaysDraggable: true,
+        // Prevent unwanted item clustering and jumping
+        itemsAlwaysDraggable: false, // Only draggable when explicitly grabbed
         // Real-time updates during drag
-        throttleRedraw: 0
+        throttleRedraw: 0,
+        // Prevent automatic repositioning on hover
+        dragOverItems: false
     };
     
     // Ensure we have valid data before creating timeline
@@ -306,86 +304,110 @@ function getRoleDisplayName(role) {
 
 
 
-// Handle item move events with real-time updates
+// Handle item move events - only snap AFTER move is complete
 async function onItemMove(properties) {
-    console.log('Item moved (real-time):', properties);
+    console.log('Item moved:', properties);
     
-    // Get the moved item and ensure proper single-day snapping
+    // Get the moved item
     if (properties.items && properties.items.length > 0) {
         const itemId = properties.items[0];
         const item = items.get(itemId);
         
         if (item) {
-            // Snap to single-day boundaries at midnight
+            // Only snap to day boundaries AFTER the move is complete
             const startDate = new Date(item.start);
             const endDate = new Date(item.end);
             
-            // Calculate duration in days
+            // Calculate original duration in days
             const durationMs = endDate.getTime() - startDate.getTime();
             const durationDays = Math.max(1, Math.round(durationMs / (1000 * 60 * 60 * 24)));
             
-            // Snap start to midnight
-            startDate.setHours(0, 0, 0, 0);
+            // Snap start to nearest midnight
+            const dayStart = new Date(startDate);
+            dayStart.setHours(0, 0, 0, 0);
             
-            // Set end to start + duration (exclusive end date for vis-timeline)
-            const newEndDate = new Date(startDate);
-            newEndDate.setDate(newEndDate.getDate() + durationDays);
+            // If closer to next day, snap to next day
+            if (startDate.getHours() >= 12) {
+                dayStart.setDate(dayStart.getDate() + 1);
+            }
             
-            // Update item immediately for smooth visual feedback
+            // Set end date based on duration
+            const dayEnd = new Date(dayStart);
+            dayEnd.setDate(dayEnd.getDate() + durationDays);
+            
+            // Update with snapped values
             const updatedItem = {
                 ...item,
-                start: startDate,
-                end: newEndDate
+                start: dayStart,
+                end: dayEnd
             };
             
+            // Update timeline immediately
             items.update([updatedItem]);
             
-            // Update backend asynchronously without blocking UI
-            updateScheduleBlock(properties, 'move').then(() => {
+            // Update backend
+            try {
+                await updateScheduleBlock(properties, 'move');
                 updateInMemoryData(properties);
                 renderPerformanceTables();
-            }).catch(err => console.error('Move update failed:', err));
+            } catch (err) {
+                console.error('Move update failed:', err);
+            }
         }
     }
 }
 
-// Handle item resize events with real-time updates
+// Handle item resize events - only snap AFTER resize is complete  
 async function onItemResize(properties) {
-    console.log('Item resized (real-time):', properties);
+    console.log('Item resized:', properties);
     
-    // Get the resized item and ensure proper single-day snapping
+    // Get the resized item
     if (properties.items && properties.items.length > 0) {
         const itemId = properties.items[0];
         const item = items.get(itemId);
         
         if (item) {
-            // Snap to single-day boundaries
+            // Only snap to day boundaries AFTER resize is complete
             const startDate = new Date(item.start);
             const endDate = new Date(item.end);
             
-            // Snap both dates to midnight
-            startDate.setHours(0, 0, 0, 0);
-            endDate.setHours(0, 0, 0, 0);
-            
-            // Ensure minimum 1-day duration
-            if (endDate <= startDate) {
-                endDate.setDate(startDate.getDate() + 1);
+            // Snap start to nearest midnight
+            const dayStart = new Date(startDate);
+            dayStart.setHours(0, 0, 0, 0);
+            if (startDate.getHours() >= 12) {
+                dayStart.setDate(dayStart.getDate() + 1);
             }
             
-            // Update item immediately for smooth visual feedback
+            // Snap end to nearest midnight
+            const dayEnd = new Date(endDate);
+            dayEnd.setHours(0, 0, 0, 0);
+            if (endDate.getHours() >= 12) {
+                dayEnd.setDate(dayEnd.getDate() + 1);
+            }
+            
+            // Ensure minimum 1-day duration
+            if (dayEnd <= dayStart) {
+                dayEnd.setDate(dayStart.getDate() + 1);
+            }
+            
+            // Update with snapped values
             const updatedItem = {
                 ...item,
-                start: startDate,
-                end: endDate
+                start: dayStart,
+                end: dayEnd
             };
             
+            // Update timeline immediately
             items.update([updatedItem]);
             
-            // Update backend asynchronously without blocking UI
-            updateScheduleBlock(properties, 'resize').then(() => {
+            // Update backend
+            try {
+                await updateScheduleBlock(properties, 'resize');
                 updateInMemoryData(properties);
                 renderPerformanceTables();
-            }).catch(err => console.error('Resize update failed:', err));
+            } catch (err) {
+                console.error('Resize update failed:', err);
+            }
         }
     }
 }
