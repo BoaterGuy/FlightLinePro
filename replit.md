@@ -118,17 +118,17 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
-### July 23, 2025 - Granular Zoom System Implementation (7-Day Incremental Control)
-- **11-Level Granular Zoom**: Smooth transitions from 6 months → 3 months → 8 weeks → 6 weeks → 4 weeks → 3 weeks → 2 weeks → 1 week → 4 days → 2 days → 1 day
-- **7-Day Step Increments**: Each zoom level provides approximately 7-day granularity changes for precise timeline control
-- **Custom Duration Views**: Dynamic resourceTimelineCustom view configurations for non-standard durations (21 days, 28 days, 42 days)
-- **Adaptive Slot Formatting**: Smart slot label format adaptation based on time scale (monthly/weekly/daily/hourly display modes)
-- **Mouse Wheel + Ctrl Zoom**: Native scroll-to-zoom functionality with Ctrl/Cmd modifier keys for precise control
-- **Touch/Pinch Zoom Support**: Two-finger pinch gestures for mobile and trackpad zoom operations
-- **Manual Zoom Buttons**: Stylized +/- buttons in FullCalendar toolbar with hover effects and visual feedback
-- **Performance Optimized**: Minimum width constraints scale appropriately for each zoom level
-- **Weekend/Month Detection**: Consistent weekend and month boundary detection across all custom zoom levels
-- **Smooth Transitions**: Toast notifications and seamless view switching between granular levels
+### July 23, 2025 - Smooth 7-Day Increment Zoom System (Gantt-like Timeline Control)
+- **Dynamic Day-Based Zoom**: Eliminated fixed zoom levels for continuous 1-365 day range with 7-day increments
+- **Gantt-like Experience**: Smooth zoom in/out exactly like professional project management tools
+- **Forced View Refreshing**: Calendar.changeView() with full re-render ensures timeline visually expands/contracts on each zoom
+- **Adaptive Slot Configuration**: Auto-calculates slot width and duration based on current day range for optimal viewing
+- **Smart Header Formatting**: Dynamic slot label format switching (hourly for 1-2 days, daily for 3-365 days, weekly for 180+ days)
+- **Multi-Input Zoom Control**: Works with +/- buttons, Ctrl+scroll wheel, touch/pinch gestures, and keyboard shortcuts
+- **Intelligent Toast Notifications**: Shows meaningful zoom level labels ("4 Weeks", "2 Months", "1 Day") with boundary warnings
+- **Preserved Styling**: Maintains existing three-row headers, weekend detection, and month boundary styling
+- **Performance Optimized**: Mathematical slot width calculations ensure smooth performance across all zoom levels
+- **Visual Feedback**: Each zoom step provides immediate visible timeline expansion or contraction
 
 ### July 23, 2025 - FullCalendar Premium Native Date Formatting Implementation
 - **Native slotLabelFormat Implementation**: Proper two-row timeline headers using FullCalendar's built-in formatting

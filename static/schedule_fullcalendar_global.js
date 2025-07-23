@@ -1441,6 +1441,9 @@ function applyZoomLevel() {
     console.log('Applying zoom:', currentZoomDays, 'days ->', zoomConfig);
     
     try {
+        // Store current date before view change
+        const currentDate = calendar.getDate();
+        
         // Update the resourceTimelineCustom view with new configuration
         calendar.setOption('views', {
             ...calendar.getOption('views'),
@@ -1471,15 +1474,21 @@ function applyZoomLevel() {
             }
         });
         
-        // Force refresh of the current view
-        calendar.changeView('resourceTimelineCustom');
-        
-        // Update month grouping after zoom
+        // Force a complete view refresh by switching views and back
+        calendar.changeView('resourceTimelineMonth');
         setTimeout(() => {
-            addMonthGrouping('resourceTimelineCustom');
-        }, 200);
+            calendar.changeView('resourceTimelineCustom', currentDate);
+            
+            // Force a full re-render to ensure visibility changes
+            calendar.render();
+            
+            // Update month grouping after zoom
+            setTimeout(() => {
+                addMonthGrouping('resourceTimelineCustom');
+            }, 300);
+        }, 50);
         
-        console.log('Zoom applied successfully');
+        console.log('Zoom applied successfully - timeline should now be visibly updated');
     } catch (error) {
         console.error('Error applying zoom:', error);
         showNotification('Error changing zoom level', 'error');
