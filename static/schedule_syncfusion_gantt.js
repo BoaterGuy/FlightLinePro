@@ -577,11 +577,76 @@ function getRolesByGroup(groupName) {
 function onTaskbarEdited(args) {
     console.log('Taskbar edited:', args);
     
-    // Update the underlying pilot data
-    updatePilotDataFromGantt(args.data);
+    // Prevent cascading updates during batch operations
+    if (syncfusionGantt.isUpdating) {
+        return;
+    }
     
-    // Show notification
-    showNotification(`${args.data.TaskName} updated successfully`, 'success');
+    try {
+        // Mark as updating to prevent cascading
+        syncfusionGantt.isUpdating = true;
+        
+        // Simple data sync without triggering additional events
+        if (args.data && args.data.Role) {
+            console.log(`Updated ${args.data.TaskName}: Start=${args.data.StartDate}, End=${args.data.EndDate}, Duration=${args.data.Duration}`);
+            
+            // Update the underlying data structure (simplified)
+            updatePilotScheduleData(args.data);
+            
+            // Show success notification
+            showNotification(`${args.data.TaskName} updated`, 'success');
+        }
+        
+    } catch (error) {
+        console.error('Error in onTaskbarEdited:', error);
+        showNotification('Update failed', 'error');
+    } finally {
+        // Always clear the updating flag
+        setTimeout(() => {
+            syncfusionGantt.isUpdating = false;
+        }, 100);
+    }
+}
+
+// Simplified data update function to prevent cascading updates
+function updatePilotScheduleData(taskData) {
+    if (!taskData || !taskData.Role || !taskData.Pilot) {
+        return;
+    }
+    
+    try {
+        // Find the pilot in our data structure
+        const pilot = syncfusionPilotsData.find(p => p.name === taskData.Pilot);
+        if (!pilot) {
+            console.warn('Pilot not found:', taskData.Pilot);
+            return;
+        }
+        
+        // Calculate day indices from dates
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        
+        const startDate = new Date(taskData.StartDate);
+        startDate.setHours(0, 0, 0, 0);
+        
+        const endDate = new Date(taskData.EndDate);
+        endDate.setHours(0, 0, 0, 0);
+        
+        const startDayIndex = Math.floor((startDate - today) / (24 * 60 * 60 * 1000));
+        const endDayIndex = Math.floor((endDate - today) / (24 * 60 * 60 * 1000));
+        
+        // Update the pilot's schedule for the affected days
+        for (let dayIndex = startDayIndex; dayIndex <= endDayIndex; dayIndex++) {
+            if (dayIndex >= 0 && dayIndex < pilot.schedule.length) {
+                pilot.schedule[dayIndex] = taskData.Role;
+            }
+        }
+        
+        console.log(`Updated pilot ${pilot.name} schedule from day ${startDayIndex} to ${endDayIndex} with role ${taskData.Role}`);
+        
+    } catch (error) {
+        console.error('Error updating pilot schedule data:', error);
+    }
 }
 
 function onContextMenuClick(args) {
@@ -744,18 +809,19 @@ function getRoleFromTaskName(taskName) {
     return match ? match[1] : null;
 }
 
-// Action complete handler
+// Action complete handler - simplified to prevent infinite loops
 function onActionComplete(args) {
-    console.log('Action complete:', args);
+    console.log('Action complete:', args.requestType);
     
-    if (args.requestType === 'save' || args.requestType === 'add' || args.requestType === 'edit') {
-        // Update underlying data and refresh performance tables
-        updatePilotDataFromGantt(args.data);
-        
-        // Refresh any dependent UI components
-        if (typeof refreshPerformanceTables === 'function') {
-            refreshPerformanceTables();
-        }
+    // Prevent cascading updates during batch operations
+    if (syncfusionGantt.isUpdating) {
+        return;
+    }
+    
+    // Only handle specific action types without triggering refreshes
+    if (args.requestType === 'save' || args.requestType === 'taskbarEdited') {
+        console.log('Task update completed successfully');
+        // Don't trigger additional updates that could cause loops
     }
 }
 
@@ -764,20 +830,14 @@ function generateUniqueId() {
     return 'task_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
 }
 
-// Update pilot data from Gantt changes
+// Lightweight pilot data update to prevent infinite loops
 function updatePilotDataFromGantt(taskData) {
-    console.log('Updating pilot data from Gantt:', taskData);
+    console.log('Logging pilot data change:', taskData?.TaskName);
     
-    if (!taskData || !taskData.Role) {
-        return; // Only update assignment tasks
+    // Simplified logging without triggering cascading updates
+    if (taskData && taskData.Role) {
+        console.log(`Task updated: ${taskData.TaskName} - Duration: ${taskData.Duration} days`);
     }
-    
-    // Find the pilot and update their schedule data
-    // This would integrate with your existing pilot data structure
-    // Implementation depends on your current data model
-    
-    // For now, just log the change
-    console.log(`Updated ${taskData.TaskName} - Start: ${taskData.StartDate}, Duration: ${taskData.Duration}`);
 }
 
 // Setup keyboard shortcuts for enhanced interaction
