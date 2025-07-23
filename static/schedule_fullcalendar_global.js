@@ -75,8 +75,8 @@ async function initializeFullCalendar() {
                     duration: { weeks: 1 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'long' }, // Top header row
-                        { weekday: 'narrow', day: 'numeric' } // Second row: M 1, T 2, etc.
+                        { month: 'long', year: 'numeric' }, // Top tier: "July 2025" 
+                        { weekday: 'narrow', day: 'numeric' } // Lower tier: "M 1", "T 2"
                     ],
                     slotLabelClassNames: function(arg) {
                         const day = arg.date.getDay();
@@ -89,8 +89,8 @@ async function initializeFullCalendar() {
                     duration: { months: 1 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'long' }, // Top header row
-                        { weekday: 'narrow', day: 'numeric' } // Second row: M 1, T 2, etc.
+                        { month: 'long', year: 'numeric' }, // Top tier: "July 2025"
+                        { weekday: 'narrow', day: 'numeric' } // Lower tier: "M 1", "T 2"
                     ],
                     slotLabelClassNames: function(arg) {
                         const day = arg.date.getDay();
@@ -104,8 +104,8 @@ async function initializeFullCalendar() {
                     duration: { months: 2 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'short' }, // Top header row
-                        { weekday: 'narrow', day: 'numeric' } // Second row: M 1, T 2, etc.
+                        { month: 'short', year: 'numeric' }, // Top tier: "Jul 2025"
+                        { weekday: 'narrow', day: 'numeric' } // Lower tier: "M 1", "T 2"
                     ],
                     slotLabelClassNames: function(arg) {
                         const day = arg.date.getDay();
@@ -119,8 +119,8 @@ async function initializeFullCalendar() {
                     duration: { months: 3 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'short' }, // Top header row
-                        { weekday: 'narrow', day: 'numeric' } // Second row: M 1, T 2, etc.
+                        { month: 'short', year: 'numeric' }, // Top tier: "Jul 2025"
+                        { weekday: 'narrow', day: 'numeric' } // Lower tier: "M 1", "T 2"
                     ],
                     slotLabelClassNames: function(arg) {
                         const day = arg.date.getDay();
@@ -134,8 +134,8 @@ async function initializeFullCalendar() {
                     duration: { months: 12 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'short' }, // Top header row
-                        { weekday: 'narrow', day: 'numeric' } // Second row: M 1, T 2, etc.
+                        { month: 'short', year: 'numeric' }, // Top tier: "Jul 2025"
+                        { weekday: 'narrow', day: 'numeric' } // Lower tier: "M 1", "T 2"
                     ],
                     slotLabelClassNames: function(arg) {
                         const day = arg.date.getDay();
