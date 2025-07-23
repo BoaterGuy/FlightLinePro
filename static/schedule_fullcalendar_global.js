@@ -75,8 +75,8 @@ async function initializeFullCalendar() {
                     duration: { weeks: 1 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'long' },                        // Top row: "July"
-                        { weekday: 'short', day: 'numeric' }      // Bottom row: "Mon 1", "Tue 2", etc.
+                        { month: 'long' },                 
+                        { weekday: 'narrow', day: 'numeric' } // "M 1", "T 2", etc.
                     ]
                 },
                 resourceTimelineMonth: {
@@ -84,8 +84,8 @@ async function initializeFullCalendar() {
                     duration: { months: 1 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'long' },                        // Top row: "July"
-                        { weekday: 'short', day: 'numeric' }      // Bottom row: "Mon 1", "Tue 2", etc.
+                        { month: 'long' },                 
+                        { weekday: 'narrow', day: 'numeric' } // "M 1", "T 2", etc.
                     ],
                     slotLabelClassNames: function(arg) {
                         const day = arg.date.getDate();
@@ -99,8 +99,8 @@ async function initializeFullCalendar() {
                     duration: { months: 2 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'short' },                       // Top row: "Jul"
-                        { weekday: 'short', day: 'numeric' }      // Bottom row: "Mon 1", "Tue 2", etc.
+                        { month: 'short' },                 
+                        { weekday: 'narrow', day: 'numeric' } // "M 1", "T 2", etc.
                     ],
                     slotLabelClassNames: function(arg) {
                         const day = arg.date.getDate();
@@ -114,8 +114,8 @@ async function initializeFullCalendar() {
                     duration: { months: 3 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'short' },                       // Top row: "Jul"
-                        { weekday: 'short', day: 'numeric' }      // Bottom row: "Mon 1", "Tue 2", etc.
+                        { month: 'short' },                 
+                        { weekday: 'narrow', day: 'numeric' } // "M 1", "T 2", etc.
                     ],
                     slotLabelClassNames: function(arg) {
                         const day = arg.date.getDate();
@@ -129,8 +129,8 @@ async function initializeFullCalendar() {
                     duration: { months: 12 },
                     slotDuration: { days: 1 },
                     slotLabelFormat: [
-                        { month: 'short' },                       // Top row: "Jul"
-                        { weekday: 'short', day: 'numeric' }      // Bottom row: "Mon 1", "Tue 2", etc.
+                        { month: 'short' },                 
+                        { weekday: 'narrow', day: 'numeric' } // "M 1", "T 2", etc.
                     ],
                     slotLabelClassNames: function(arg) {
                         const day = arg.date.getDate();
