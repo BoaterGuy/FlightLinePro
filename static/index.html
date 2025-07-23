@@ -12,8 +12,8 @@
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     
-    <!-- vis-timeline CSS -->
-    <link href="https://unpkg.com/vis-timeline/styles/vis-timeline-graph2d.min.css" rel="stylesheet" />
+    <!-- FullCalendar CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.css" rel="stylesheet" />
     
     <style>
         :root {
@@ -153,35 +153,73 @@
             margin-bottom: 2rem;
         }
 
-        /* vis-timeline optimized styling */
-        .vis-timeline {
+        /* FullCalendar dark theme styling */
+        .fc {
             background: transparent !important;
             border: none !important;
         }
         
-        .vis-panel.vis-center,
-        .vis-panel.vis-left,
-        .vis-panel.vis-right {
-            border: none !important;
+        .fc-toolbar {
+            background: rgba(255, 255, 255, 0.05) !important;
+            border-radius: 12px !important;
+            padding: 1rem !important;
+            margin-bottom: 1rem !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
         }
         
-        .vis-labelset .vis-label {
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05)) !important;
+        .fc-button {
+            background: var(--glass-bg) !important;
             border: 1px solid rgba(255, 255, 255, 0.2) !important;
-            border-radius: 8px !important;
             color: #e2e8f0 !important;
             font-weight: 600;
-            font-size: 13px !important;
-            padding: 8px 12px !important;
-            margin: 2px !important;
+            border-radius: 8px !important;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
         }
         
-        .vis-time-axis {
+        .fc-button:hover {
+            background: rgba(255, 255, 255, 0.1) !important;
+            border-color: #60a5fa !important;
+            transform: translateY(-1px);
+        }
+        
+        .fc-button:focus {
+            box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.5) !important;
+        }
+        
+        .fc-toolbar-title {
+            color: #e2e8f0 !important;
+            font-weight: 600;
+        }
+        
+        .fc-daygrid-day {
+            background: rgba(255, 255, 255, 0.02) !important;
+            border-color: rgba(255, 255, 255, 0.1) !important;
+        }
+        
+        .fc-daygrid-day:hover {
             background: rgba(255, 255, 255, 0.05) !important;
         }
         
-        .vis-time-axis .vis-text {
+        .fc-col-header-cell {
+            background: rgba(255, 255, 255, 0.05) !important;
+            border-color: rgba(255, 255, 255, 0.1) !important;
             color: #e2e8f0 !important;
+            font-weight: 600;
+        }
+        
+        .fc-daygrid-day-number {
+            color: #e2e8f0 !important;
+            font-weight: 500;
+        }
+        
+        .fc-event {
+            border-radius: 6px !important;
+            border-width: 1px !important;
+            font-size: 12px !important;
+            font-weight: 500 !important;
+            padding: 2px 6px !important;
+            margin: 1px 0 !important;
         }
         
         /* FullCalendar timeline and event styling */
@@ -550,10 +588,10 @@
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     
-    <!-- vis-timeline JS -->
-    <script src="https://unpkg.com/vis-timeline/standalone/umd/vis-timeline-graph2d.min.js"></script>
+    <!-- FullCalendar JS -->
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
     
-    <!-- Our schedule script -->
-    <script src="/static/schedule.js"></script>
+    <!-- Our simplified FullCalendar script -->
+    <script src="/static/schedule_simple.js"></script>
 </body>
 </html>
