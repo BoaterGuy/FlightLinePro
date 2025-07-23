@@ -109,8 +109,21 @@ async function initializeFullCalendar() {
                         { weekday: 'narrow' }               // Bottom row: M, T, W
                     ],
                     slotLabelClassNames: function(arg) {
+                        const classes = [];
                         const day = arg.date.getDay();
-                        return (day === 0 || day === 6) ? ['fc-weekend'] : [];
+                        const date = arg.date.getDate();
+                        
+                        // Weekend detection
+                        if (day === 0 || day === 6) {
+                            classes.push('fc-weekend');
+                        }
+                        
+                        // Month start detection
+                        if (date === 1) {
+                            classes.push('month-start');
+                        }
+                        
+                        return classes;
                     },
                     dayHeaders: true
                 },
@@ -124,8 +137,21 @@ async function initializeFullCalendar() {
                         { weekday: 'narrow' }               // Bottom row: M, T, W
                     ],
                     slotLabelClassNames: function(arg) {
+                        const classes = [];
                         const day = arg.date.getDay();
-                        return (day === 0 || day === 6) ? ['fc-weekend'] : [];
+                        const date = arg.date.getDate();
+                        
+                        // Weekend detection
+                        if (day === 0 || day === 6) {
+                            classes.push('fc-weekend');
+                        }
+                        
+                        // Month start detection
+                        if (date === 1) {
+                            classes.push('month-start');
+                        }
+                        
+                        return classes;
                     },
                     dayHeaders: true,
                     slotMinWidth: 50
@@ -140,8 +166,21 @@ async function initializeFullCalendar() {
                         { weekday: 'narrow' }                // Bottom row: M, T, W
                     ],
                     slotLabelClassNames: function(arg) {
+                        const classes = [];
                         const day = arg.date.getDay();
-                        return (day === 0 || day === 6) ? ['fc-weekend'] : [];
+                        const date = arg.date.getDate();
+                        
+                        // Weekend detection
+                        if (day === 0 || day === 6) {
+                            classes.push('fc-weekend');
+                        }
+                        
+                        // Month start detection
+                        if (date === 1) {
+                            classes.push('month-start');
+                        }
+                        
+                        return classes;
                     },
                     dayHeaders: true,
                     slotMinWidth: 25
@@ -156,8 +195,21 @@ async function initializeFullCalendar() {
                         { weekday: 'narrow' }                // Bottom row: M, T, W
                     ],
                     slotLabelClassNames: function(arg) {
+                        const classes = [];
                         const day = arg.date.getDay();
-                        return (day === 0 || day === 6) ? ['fc-weekend'] : [];
+                        const date = arg.date.getDate();
+                        
+                        // Weekend detection
+                        if (day === 0 || day === 6) {
+                            classes.push('fc-weekend');
+                        }
+                        
+                        // Month start detection
+                        if (date === 1) {
+                            classes.push('month-start');
+                        }
+                        
+                        return classes;
                     },
                     dayHeaders: true,
                     slotMinWidth: 18
@@ -172,8 +224,21 @@ async function initializeFullCalendar() {
                         { weekday: 'narrow' }                // Bottom row: M, T, W
                     ],
                     slotLabelClassNames: function(arg) {
+                        const classes = [];
                         const day = arg.date.getDay();
-                        return (day === 0 || day === 6) ? ['fc-weekend'] : [];
+                        const date = arg.date.getDate();
+                        
+                        // Weekend detection
+                        if (day === 0 || day === 6) {
+                            classes.push('fc-weekend');
+                        }
+                        
+                        // Month start detection
+                        if (date === 1) {
+                            classes.push('month-start');
+                        }
+                        
+                        return classes;
                     },
                     dayHeaders: true,
                     slotMinWidth: 8
@@ -915,32 +980,54 @@ function customizeSlotLabels() {
             z-index: 5 !important;
         }
         
-        /* Style weekend headers */
+        /* Strong weekend header styling */
         .fc .fc-col-header-cell.fc-weekend {
-            background-color: rgba(255, 255, 255, 0.05);
+            background-color: rgba(255, 200, 100, 0.15) !important;
+            border-left: 1px solid rgba(255, 200, 100, 0.3) !important;
+            border-right: 1px solid rgba(255, 200, 100, 0.3) !important;
         }
         
-        /* Shade entire timeline lane for weekends */
-        .fc .fc-resource-timeline .fc-timeline-slot.fc-weekend {
-            background-color: rgba(255, 255, 255, 0.02);
+        /* Weekend grid slots - stronger visibility */
+        .fc .fc-timeline-slot.fc-weekend {
+            background-color: rgba(255, 200, 100, 0.08) !important;
+            border-left: 1px solid rgba(255, 200, 100, 0.2) !important;
+            border-right: 1px solid rgba(255, 200, 100, 0.2) !important;
         }
         
-        /* Month header styling - spans across month days */
+        /* Month boundary styling - first day of each month */
+        .fc .fc-col-header-cell.month-start {
+            border-left: 4px solid rgba(59, 130, 246, 0.8) !important;
+            background: linear-gradient(90deg, rgba(59, 130, 246, 0.2), transparent 50%) !important;
+        }
+        
+        .fc .fc-timeline-slot.month-start {
+            border-left: 4px solid rgba(59, 130, 246, 0.8) !important;
+            background: linear-gradient(90deg, rgba(59, 130, 246, 0.1), transparent 50%) !important;
+        }
+        
+        /* Month header styling - top row spans */
         .fc .fc-col-header-cell:first-child {
             font-weight: bold;
-            color: #ccc;
-            background-color: rgba(100, 150, 200, 0.1);
-            border-bottom: 2px solid rgba(100, 150, 200, 0.3);
+            color: #e5e7eb !important;
+            background-color: rgba(100, 150, 200, 0.15) !important;
+            border-bottom: 2px solid rgba(100, 150, 200, 0.4) !important;
         }
         
-        /* Three-row header structure styling */
+        /* Three-row header structure */
         .fc .fc-col-header-cell {
             border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #d1d5db !important;
         }
         
-        /* Weekend grid shading throughout timeline */
-        .fc .fc-timeline-slot.fc-weekend {
-            background-color: rgba(255, 255, 255, 0.02) !important;
+        /* Weekend + Month start combination */
+        .fc .fc-col-header-cell.fc-weekend.month-start {
+            background: linear-gradient(90deg, rgba(59, 130, 246, 0.3), rgba(255, 200, 100, 0.15)) !important;
+            border-left: 4px solid rgba(59, 130, 246, 1) !important;
+        }
+        
+        .fc .fc-timeline-slot.fc-weekend.month-start {
+            background: linear-gradient(90deg, rgba(59, 130, 246, 0.15), rgba(255, 200, 100, 0.08)) !important;
+            border-left: 4px solid rgba(59, 130, 246, 1) !important;
         }
         
         /* Zoom button styling */
