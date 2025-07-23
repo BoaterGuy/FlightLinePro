@@ -7,6 +7,17 @@ let pilotsData = [];
 let copiedEvent = null;
 let currentViewMode = 'timeline'; // 'timeline' or 'calendar'
 
+// Zoom system variables
+let currentZoomLevel = 2; // Default to 'month' view
+const zoomLevels = [
+    { name: 'year', view: 'resourceTimelineYear', slotDuration: { months: 1 }, slotMinWidth: 8, label: 'Year' },
+    { name: 'quarter', view: 'resourceTimelineQuarter', slotDuration: { weeks: 1 }, slotMinWidth: 18, label: 'Quarter' },
+    { name: 'month', view: 'resourceTimelineMonth', slotDuration: { days: 1 }, slotMinWidth: 50, label: 'Month' },
+    { name: 'week', view: 'resourceTimelineWeek', slotDuration: { days: 1 }, slotMinWidth: 100, label: 'Week' },
+    { name: 'day', view: 'resourceTimelineDay', slotDuration: { hours: 2 }, slotMinWidth: 60, label: 'Day' },
+    { name: 'hour', view: 'resourceTimelineDay', slotDuration: { hours: 1 }, slotMinWidth: 120, label: 'Hour' }
+];
+
 // Aviation role colors and names
 const ROLE_COLORS = {
     'P': { bg: '#1e40af', border: '#1d4ed8', text: 'white' }, // PIC - Dark blue
@@ -57,11 +68,29 @@ async function initializeFullCalendar() {
             // Initial view with daily granularity
             initialView: 'resourceTimelineMonth',
             
-            // Header toolbar
+            // Header toolbar with zoom controls
             headerToolbar: {
-                left: 'prev,next today',
+                left: 'prev,next today zoomOut,zoomIn',
                 center: 'title',
                 right: 'resourceTimelineDay,resourceTimelineWeek,resourceTimelineMonth'
+            },
+            
+            // Custom zoom buttons
+            customButtons: {
+                zoomOut: {
+                    text: '−',
+                    hint: 'Zoom out (Ctrl+Scroll)',
+                    click: function() {
+                        zoomOut();
+                    }
+                },
+                zoomIn: {
+                    text: '+',
+                    hint: 'Zoom in (Ctrl+Scroll)',
+                    click: function() {
+                        zoomIn();
+                    }
+                }
             },
             
             // View-specific settings for daily granularity
@@ -278,8 +307,9 @@ async function initializeFullCalendar() {
         calendar.render();
         console.log('FullCalendar Premium Timeline initialized successfully');
         
-        // Set initial zoom to current month with daily granularity
+        // Initialize zoom controls and set initial view
         setTimeout(() => {
+            initializeZoomControls();
             setMonthlyView();
             // Ensure month grouping is applied after initial render
             setTimeout(() => {
@@ -912,6 +942,34 @@ function customizeSlotLabels() {
         .fc .fc-timeline-slot.fc-weekend {
             background-color: rgba(255, 255, 255, 0.02) !important;
         }
+        
+        /* Zoom button styling */
+        .fc-toolbar .fc-button-group .fc-zoomOut-button,
+        .fc-toolbar .fc-button-group .fc-zoomIn-button {
+            min-width: 32px !important;
+            font-size: 18px !important;
+            font-weight: bold !important;
+            padding: 4px 8px !important;
+            margin: 0 2px !important;
+            background: rgba(100, 150, 200, 0.2) !important;
+            border: 1px solid rgba(100, 150, 200, 0.4) !important;
+            color: #ccc !important;
+            transition: all 0.2s ease !important;
+        }
+        
+        .fc-toolbar .fc-button-group .fc-zoomOut-button:hover,
+        .fc-toolbar .fc-button-group .fc-zoomIn-button:hover {
+            background: rgba(100, 150, 200, 0.4) !important;
+            border-color: rgba(100, 150, 200, 0.6) !important;
+            color: white !important;
+            transform: scale(1.05);
+        }
+        
+        .fc-toolbar .fc-button-group .fc-zoomOut-button:active,
+        .fc-toolbar .fc-button-group .fc-zoomIn-button:active {
+            background: rgba(100, 150, 200, 0.6) !important;
+            transform: scale(0.95);
+        }
     `;
     document.head.appendChild(style);
     
@@ -951,6 +1009,207 @@ function generateMonthBackgroundEvents(startDate, endDate) {
 
 // Function to update slot labels to show only day numbers
 // REMOVED: updateSlotLabels function - now using native FullCalendar slotLabelFormat
+
+// Zoom Control System
+function initializeZoomControls() {
+    const timelineContainer = document.getElementById('timeline');
+    if (!timelineContainer) return;
+    
+    // Add mouse wheel zoom support
+    timelineContainer.addEventListener('wheel', function(e) {
+        if (e.ctrlKey || e.metaKey) {
+            e.preventDefault();
+            
+            if (e.deltaY < 0) {
+                zoomIn();
+            } else {
+                zoomOut();
+            }
+        }
+    }, { passive: false });
+    
+    // Add touch zoom support for mobile/trackpad
+    let initialDistance = 0;
+    let isZooming = false;
+    
+    timelineContainer.addEventListener('touchstart', function(e) {
+        if (e.touches.length === 2) {
+            e.preventDefault();
+            isZooming = true;
+            const touch1 = e.touches[0];
+            const touch2 = e.touches[1];
+            initialDistance = Math.hypot(
+                touch1.clientX - touch2.clientX,
+                touch1.clientY - touch2.clientY
+            );
+        }
+    }, { passive: false });
+    
+    timelineContainer.addEventListener('touchmove', function(e) {
+        if (isZooming && e.touches.length === 2) {
+            e.preventDefault();
+            const touch1 = e.touches[0];
+            const touch2 = e.touches[1];
+            const currentDistance = Math.hypot(
+                touch1.clientX - touch2.clientX,
+                touch1.clientY - touch2.clientY
+            );
+            
+            const deltaDistance = currentDistance - initialDistance;
+            if (Math.abs(deltaDistance) > 20) { // Threshold for zoom action
+                if (deltaDistance > 0) {
+                    zoomIn();
+                } else {
+                    zoomOut();
+                }
+                initialDistance = currentDistance;
+            }
+        }
+    }, { passive: false });
+    
+    timelineContainer.addEventListener('touchend', function(e) {
+        if (e.touches.length < 2) {
+            isZooming = false;
+        }
+    });
+    
+    console.log('Zoom controls initialized');
+}
+
+function zoomIn() {
+    if (currentZoomLevel < zoomLevels.length - 1) {
+        currentZoomLevel++;
+        applyZoomLevel();
+        showNotification(`Zoomed in to ${zoomLevels[currentZoomLevel].label} view`, 'info');
+    }
+}
+
+function zoomOut() {
+    if (currentZoomLevel > 0) {
+        currentZoomLevel--;
+        applyZoomLevel();
+        showNotification(`Zoomed out to ${zoomLevels[currentZoomLevel].label} view`, 'info');
+    }
+}
+
+function applyZoomLevel() {
+    if (!calendar) return;
+    
+    const zoomConfig = zoomLevels[currentZoomLevel];
+    console.log('Applying zoom level:', zoomConfig.name, zoomConfig);
+    
+    // Change view based on zoom level
+    calendar.changeView(zoomConfig.view);
+    
+    // Update slot duration and minimum width
+    calendar.setOption('slotDuration', zoomConfig.slotDuration);
+    calendar.setOption('slotMinWidth', zoomConfig.slotMinWidth);
+    
+    // Update view-specific configurations for current zoom
+    updateViewConfigForZoom(zoomConfig);
+    
+    // Refresh the calendar to apply changes
+    calendar.render();
+    
+    // Update month grouping after zoom
+    setTimeout(() => {
+        addMonthGrouping(zoomConfig.view);
+    }, 200);
+}
+
+function updateViewConfigForZoom(zoomConfig) {
+    // Dynamically update view configurations based on zoom level
+    const viewConfigs = {};
+    
+    switch (zoomConfig.name) {
+        case 'year':
+            viewConfigs.resourceTimelineYear = {
+                duration: { months: 12 },
+                slotDuration: zoomConfig.slotDuration,
+                slotMinWidth: zoomConfig.slotMinWidth,
+                slotLabelFormat: [
+                    { month: 'short', year: 'numeric' },
+                    { month: 'narrow' }
+                ]
+            };
+            break;
+            
+        case 'quarter':
+            viewConfigs.resourceTimelineQuarter = {
+                duration: { months: 3 },
+                slotDuration: zoomConfig.slotDuration,
+                slotMinWidth: zoomConfig.slotMinWidth,
+                slotLabelFormat: [
+                    { month: 'short', year: 'numeric' },
+                    { weekday: 'narrow' }
+                ]
+            };
+            break;
+            
+        case 'month':
+            viewConfigs.resourceTimelineMonth = {
+                duration: { months: 1 },
+                slotDuration: zoomConfig.slotDuration,
+                slotMinWidth: zoomConfig.slotMinWidth,
+                slotLabelFormat: [
+                    { month: 'long', year: 'numeric' },
+                    { day: 'numeric' },
+                    { weekday: 'narrow' }
+                ]
+            };
+            break;
+            
+        case 'week':
+            viewConfigs.resourceTimelineWeek = {
+                duration: { weeks: 1 },
+                slotDuration: zoomConfig.slotDuration,
+                slotMinWidth: zoomConfig.slotMinWidth,
+                slotLabelFormat: [
+                    { month: 'long', year: 'numeric' },
+                    { day: 'numeric' },
+                    { weekday: 'narrow' }
+                ]
+            };
+            break;
+            
+        case 'day':
+        case 'hour':
+            viewConfigs.resourceTimelineDay = {
+                duration: { days: 1 },
+                slotDuration: zoomConfig.slotDuration,
+                slotMinWidth: zoomConfig.slotMinWidth,
+                slotLabelFormat: zoomConfig.name === 'hour' 
+                    ? [
+                        { weekday: 'long', day: 'numeric', month: 'short' },
+                        { hour: 'numeric', minute: '2-digit' }
+                      ]
+                    : [
+                        { weekday: 'long', day: 'numeric', month: 'short' },
+                        { hour: 'numeric' }
+                      ]
+            };
+            break;
+    }
+    
+    // Apply view configurations
+    Object.keys(viewConfigs).forEach(viewType => {
+        calendar.setOption('views', {
+            ...calendar.getOption('views'),
+            [viewType]: viewConfigs[viewType]
+        });
+    });
+}
+
+// Keyboard shortcuts for zoom
+document.addEventListener('keydown', function(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === '=') {
+        e.preventDefault();
+        zoomIn();
+    } else if ((e.ctrlKey || e.metaKey) && e.key === '-') {
+        e.preventDefault();
+        zoomOut();
+    }
+});
 
 // View mode switching between timeline and standard calendar
 function setViewMode(mode) {
