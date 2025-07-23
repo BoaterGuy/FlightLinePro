@@ -138,7 +138,7 @@ function initializeTimeline() {
             scale: 'day',
             step: 1
         },
-        // Snap function for precise day-level alignment
+        // Snap function for smooth day-level alignment during drag
         snap: function(date, scale, step) {
             const snapped = new Date(date);
             snapped.setHours(0, 0, 0, 0);
@@ -166,11 +166,19 @@ function initializeTimeline() {
         selectable: true,
         multiselect: false,
         stack: false,
-        // Valid vis-timeline options only
+        // Valid vis-timeline options for smooth drag experience
         moveable: true,
         zoomable: true,
         horizontalScroll: true,
-        verticalScroll: false
+        verticalScroll: false,
+        // Optimize for responsive dragging
+        rtl: false,
+        rollingMode: {
+            follow: false,
+            offset: 0
+        },
+        // Ensure immediate visual feedback during drag
+        dataAttributes: ['id']
     };
     
     // Ensure we have valid data before creating timeline

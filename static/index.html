@@ -206,23 +206,26 @@
             z-index: 999 !important;
         }
         
-        /* Cursor and visual feedback during drag/resize */
+        /* Enhanced cursor and visual feedback for smooth dragging */
         .vis-item.vis-range.vis-editable {
             cursor: grab !important;
+            transition: none !important;
         }
         
         .vis-item.vis-range.vis-editable.vis-moving {
             cursor: grabbing !important;
             transition: none !important;
-            opacity: 0.9 !important;
+            opacity: 0.95 !important;
             z-index: 1000 !important;
+            transform: none !important;
         }
         
         .vis-item.vis-range.vis-editable.vis-resizing {
             cursor: ew-resize !important;
             transition: none !important;
-            opacity: 0.9 !important;
+            opacity: 0.95 !important;
             z-index: 1000 !important;
+            transform: none !important;
         }
         
         /* Prevent automatic position changes on hover */
