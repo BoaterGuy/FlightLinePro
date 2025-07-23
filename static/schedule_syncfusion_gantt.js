@@ -7,13 +7,43 @@
 (function() {
     'use strict';
     
-    // Set Syncfusion license key - Essential Studio license
-    if (typeof ej !== 'undefined' && ej.base && ej.base.registerLicense) {
-        ej.base.registerLicense('Ngo9BigBOggjHTQxAR8/V1JEaF5cXmRCeUx1RXxbf1x1ZFBMZV9bR3FPIiBoS35Rc0VkW3xfd3FWRWdaUkN1VEFd');
-        console.log('Syncfusion license registered successfully');
-    } else {
-        console.warn('Syncfusion library not fully loaded for license registration');
+    // Wait for Syncfusion library to load completely, then register license
+    function registerSyncfusionLicense() {
+        const licenseKey = 'Ngo9BigBOggjHTQxAR8/V1JEaF5cXmRCeUx1RXxbf1x1ZFBMZV9bR3FPIiBoS35Rc0VkW3xfd3FWRWdaUkN1VEFd';
+        
+        if (typeof ej !== 'undefined' && ej.base && ej.base.registerLicense) {
+            try {
+                ej.base.registerLicense(licenseKey);
+                console.log('✓ Syncfusion license registered successfully');
+                return true;
+            } catch (error) {
+                console.error('✗ License registration failed:', error);
+                return false;
+            }
+        } else {
+            console.warn('⚠ Syncfusion library not ready, retrying...');
+            return false;
+        }
     }
+    
+    // Try to register license immediately, with retries if needed
+    let licenseAttempts = 0;
+    const maxLicenseAttempts = 5;
+    
+    function attemptLicenseRegistration() {
+        licenseAttempts++;
+        if (registerSyncfusionLicense()) {
+            return; // Success
+        }
+        
+        if (licenseAttempts < maxLicenseAttempts) {
+            setTimeout(attemptLicenseRegistration, 500);
+        } else {
+            console.error('✗ Failed to register Syncfusion license after', maxLicenseAttempts, 'attempts');
+        }
+    }
+    
+    attemptLicenseRegistration();
     
     // Module-scoped variables
 let syncfusionGantt = null;
@@ -264,11 +294,27 @@ function createGanttTask(taskId, block, pilotName, groupName) {
 
 // Initialize Syncfusion Gantt Chart
 function initializeSyncfusionGantt() {
-    console.log('Initializing Syncfusion Gantt...');
+    console.log('🚀 Initializing Syncfusion Gantt...');
+    console.log('🔍 Checking Syncfusion availability:', {
+        ej: typeof ej,
+        ejGantt: typeof ej?.gantt?.Gantt,
+        ejBase: typeof ej?.base,
+        licenseKey: 'Ngo9BigBOggjHTQxAR8/V1JEaF5cXmRCeUx1RXxbf1x1ZFBMZV9bR3FPIiBoS35Rc0VkW3xfd3FWRWdaUkN1VEFd'
+    });
     
     const ganttContainer = document.getElementById('syncfusion-gantt');
     if (!ganttContainer) {
-        console.error('Syncfusion Gantt container not found');
+        console.error('❌ Syncfusion Gantt container not found');
+        return;
+    }
+    
+    if (typeof ej === 'undefined') {
+        console.error('❌ Syncfusion library not loaded - ej is undefined');
+        return;
+    }
+    
+    if (!ej.gantt || !ej.gantt.Gantt) {
+        console.error('❌ Syncfusion Gantt component not available');
         return;
     }
     
