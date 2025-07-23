@@ -132,9 +132,9 @@ function convertPilotsToGanttData(pilots) {
     
     const today = new Date();
     
-    // Role grouping patterns
+    // Role grouping patterns - Step 1: Days Worked line restricted
     const roleGroups = {
-        'Line 1 (P, S, I, H)': ['P', 'S', 'I', 'H'],
+        'Days Worked (P, S, I)': ['P', 'S', 'I'],
         'Line 2 (T, R)': ['T', 'R'],
         'Line 3 (X, V)': ['X', 'V']
     };
@@ -293,21 +293,12 @@ function initializeSyncfusionGantt() {
             allowResizing: true,
             allowReordering: true,
             enableContextMenu: true,
-            contextMenuItems: [
-                'AutoFitAll', 'AutoFit', 'TaskInformation', 'DeleteTask', 
-                { text: 'Change to PIC', target: '.e-content', id: 'change-to-P' },
-                { text: 'Change to SIC', target: '.e-content', id: 'change-to-S' },
-                { text: 'Change to Cabin Server', target: '.e-content', id: 'change-to-H' },
-                { text: 'Change to Vacation', target: '.e-content', id: 'change-to-V' },
-                { text: 'Change to Off Duty', target: '.e-content', id: 'change-to-X' },
-                { text: 'Change to Training', target: '.e-content', id: 'change-to-T' },
-                { text: 'Change to Recurrent', target: '.e-content', id: 'change-to-R' },
-                { text: 'Change to Incentive', target: '.e-content', id: 'change-to-I' }
-            ],
+            contextMenuItems: [],
             enableUndoRedo: true,
             showColumnMenu: false,
             allowFiltering: false,
             allowSorting: false,
+            allowRowDragAndDrop: false, // Disable row drag to prevent cross-line moves
             projectStartDate: new Date(),
             projectEndDate: new Date(new Date().getTime() + (365 * 24 * 60 * 60 * 1000)),
             includeWeekend: true,
@@ -335,6 +326,7 @@ function initializeSyncfusionGantt() {
         // Apply additional text readability enhancements after render
         setTimeout(() => {
             enhanceTextReadability();
+            setupKeyboardShortcuts();
         }, 500);
         
         console.log('Syncfusion Gantt initialized successfully');
@@ -348,14 +340,33 @@ function initializeSyncfusionGantt() {
 // Event handlers
 function onTaskbarEditing(args) {
     console.log('Taskbar editing:', args);
-    // Allow editing for assignment tasks, prevent for pilot parent tasks
-    if (!args.data.subtasks || args.data.subtasks.length === 0) {
-        // This is an assignment task, allow editing
-        return;
-    } else {
-        // This is a pilot parent task, prevent editing
+    
+    // Prevent editing of pilot parent tasks and line group tasks
+    if (args.data.subtasks && args.data.subtasks.length > 0) {
         args.cancel = true;
+        return;
     }
+    
+    // For assignment tasks, validate they stay within their designated line
+    if (args.data.Role && args.data.GroupName) {
+        // Allow position and duration changes, but validate role restrictions
+        const allowedRoles = getRolesByGroup(args.data.GroupName);
+        if (!allowedRoles.includes(args.data.Role)) {
+            args.cancel = true;
+            showNotification(`${args.data.Role} not allowed in ${args.data.GroupName}`, 'error');
+            return;
+        }
+    }
+}
+
+// Get allowed roles for a specific group
+function getRolesByGroup(groupName) {
+    const groupRoles = {
+        'Days Worked (P, S, I)': ['P', 'S', 'I'],
+        'Line 2 (T, R)': ['T', 'R'],
+        'Line 3 (X, V)': ['X', 'V']
+    };
+    return groupRoles[groupName] || [];
 }
 
 function onTaskbarEdited(args) {
@@ -376,12 +387,97 @@ function onContextMenuClick(args) {
     if (args.item.id && args.item.id.startsWith('change-to-') && selectedTask) {
         const newRole = args.item.id.replace('change-to-', '');
         changeTaskRole(selectedTask, newRole);
+    } else if (args.item.id === 'copy-assignment' && selectedTask) {
+        copyAssignment(selectedTask);
+    } else if (args.item.id === 'delete-assignment' && selectedTask) {
+        deleteAssignment(selectedTask);
+    } else if (args.item.id === 'paste-assignment') {
+        pasteAssignment(selectedTask);
     }
+}
+
+// Copy assignment functionality
+function copyAssignment(task) {
+    if (!task || !task.Role) {
+        showNotification('Cannot copy - not a valid assignment', 'warning');
+        return;
+    }
+    
+    // Store assignment in global clipboard
+    window.assignmentClipboard = {
+        role: task.Role,
+        duration: task.Duration,
+        groupName: task.GroupName,
+        taskName: task.TaskName
+    };
+    
+    showNotification(`Copied ${task.TaskName} assignment`, 'success');
+}
+
+// Delete assignment functionality
+function deleteAssignment(task) {
+    if (!task || !task.Role) {
+        showNotification('Cannot delete - not a valid assignment', 'warning');
+        return;
+    }
+    
+    if (confirm(`Delete ${task.TaskName} assignment?`)) {
+        syncfusionGantt.deleteRecord(task);
+        showNotification(`Deleted ${task.TaskName} assignment`, 'success');
+    }
+}
+
+// Paste assignment functionality
+function pasteAssignment(targetTask) {
+    if (!window.assignmentClipboard) {
+        showNotification('No assignment copied', 'warning');
+        return;
+    }
+    
+    const clipboard = window.assignmentClipboard;
+    const today = new Date();
+    
+    // Create new assignment based on clipboard data
+    const newAssignment = {
+        TaskID: Date.now(), // Generate unique ID
+        TaskName: clipboard.taskName,
+        StartDate: new Date(today),
+        EndDate: new Date(today.getTime() + (clipboard.duration * 24 * 60 * 60 * 1000)),
+        Duration: clipboard.duration,
+        Progress: 100,
+        Role: clipboard.role,
+        GroupName: clipboard.groupName,
+        BaselineStartDate: new Date(today),
+        BaselineEndDate: new Date(today.getTime() + (clipboard.duration * 24 * 60 * 60 * 1000))
+    };
+    
+    // Add to the appropriate group
+    const ganttData = syncfusionGantt.dataSource;
+    for (let pilot of ganttData) {
+        for (let group of pilot.subtasks) {
+            if (group.TaskName === clipboard.groupName) {
+                group.subtasks.push(newAssignment);
+                break;
+            }
+        }
+    }
+    
+    // Refresh the Gantt chart
+    syncfusionGantt.refresh();
+    
+    showNotification(`Pasted ${clipboard.taskName} assignment`, 'success');
 }
 
 function changeTaskRole(task, newRole) {
     if (!task || !task.Role) {
         console.log('Cannot change role - not a role task');
+        return;
+    }
+    
+    // Validate that the new role is allowed in this line
+    const allowedRoles = getRolesByGroup(task.GroupName);
+    if (!allowedRoles.includes(newRole)) {
+        showNotification(`${newRole} not allowed in ${task.GroupName}`, 'error');
         return;
     }
     
@@ -404,14 +500,76 @@ function changeTaskRole(task, newRole) {
 }
 
 function onContextMenuOpen(args) {
-    // Customize context menu based on selected task
-    if (args.rowData && !args.rowData.subtasks) {
-        // Add custom menu items for assignment tasks
-        args.contextMenuItems.push({
-            text: 'Change Role',
-            id: 'change-role',
-            iconCss: 'e-icons e-edit'
+    // Clear existing custom items
+    args.contextMenuItems = args.contextMenuItems.filter(item => 
+        !item.id || !item.id.startsWith('change-to-')
+    );
+    
+    // Customize context menu based on selected task and its line
+    if (args.rowData && args.rowData.Role) {
+        const groupName = args.rowData.GroupName;
+        let allowedRoles = [];
+        
+        // Determine allowed roles based on the line
+        if (groupName === 'Days Worked (P, S, I)') {
+            allowedRoles = [
+                { role: 'P', name: 'PIC (Pilot in Command)', color: '#1f2937' },
+                { role: 'S', name: 'SIC (Second in Command)', color: '#3b82f6' },
+                { role: 'I', name: 'Incentive Day', color: '#059669' }
+            ];
+        } else if (groupName === 'Line 2 (T, R)') {
+            allowedRoles = [
+                { role: 'T', name: 'Training', color: '#059669' },
+                { role: 'R', name: 'Recurrent Training', color: '#7c3aed' }
+            ];
+        } else if (groupName === 'Line 3 (X, V)') {
+            allowedRoles = [
+                { role: 'X', name: 'Off Duty', color: '#6b7280' },
+                { role: 'V', name: 'Vacation', color: '#eab308' }
+            ];
+        }
+        
+        // Add menu items for allowed roles
+        allowedRoles.forEach(roleInfo => {
+            if (roleInfo.role !== args.rowData.Role) { // Don't show current role
+                args.contextMenuItems.push({
+                    text: `Change to ${roleInfo.name}`,
+                    id: `change-to-${roleInfo.role}`,
+                    iconCss: 'e-icons e-edit'
+                });
+            }
         });
+        
+        // Add separator and utility options
+        if (allowedRoles.length > 0) {
+            args.contextMenuItems.push({ separator: true });
+        }
+        
+        args.contextMenuItems.push(
+            { text: 'Copy Assignment', id: 'copy-assignment', iconCss: 'e-icons e-copy' },
+            { text: 'Delete Assignment', id: 'delete-assignment', iconCss: 'e-icons e-delete' }
+        );
+        
+        // Add paste option if clipboard has compatible assignment
+        if (window.assignmentClipboard && 
+            window.assignmentClipboard.groupName === groupName) {
+            args.contextMenuItems.push(
+                { text: `Paste ${window.assignmentClipboard.taskName}`, 
+                  id: 'paste-assignment', 
+                  iconCss: 'e-icons e-paste' }
+            );
+        }
+    } else if (args.rowData && args.rowData.subtasks && args.rowData.GroupName) {
+        // Right-clicked on a line group - show paste option if compatible
+        const groupName = args.rowData.TaskName;
+        if (window.assignmentClipboard && 
+            window.assignmentClipboard.groupName === groupName) {
+            args.contextMenuItems.push(
+                { text: `Paste ${window.assignmentClipboard.taskName}`, 
+                  id: 'paste-assignment', 
+                  iconCss: 'e-icons e-paste' }
+            );
+        }
     }
 }
 
@@ -873,6 +1031,31 @@ function enhanceTextReadability() {
         leftColumn.style.width = '380px';
         leftColumn.style.minWidth = '380px';
     }
+}
+
+// Setup keyboard shortcuts
+function setupKeyboardShortcuts() {
+    document.addEventListener('keydown', function(e) {
+        if (e.ctrlKey && e.key === 'c') {
+            const selected = syncfusionGantt.getSelectedRecords()[0];
+            if (selected && selected.Role) {
+                e.preventDefault();
+                copyAssignment(selected);
+            }
+        } else if (e.ctrlKey && e.key === 'v') {
+            const selected = syncfusionGantt.getSelectedRecords()[0];
+            if (window.assignmentClipboard) {
+                e.preventDefault();
+                pasteAssignment(selected);
+            }
+        } else if (e.key === 'Delete') {
+            const selected = syncfusionGantt.getSelectedRecords()[0];
+            if (selected && selected.Role) {
+                e.preventDefault();
+                deleteAssignment(selected);
+            }
+        }
+    });
 }
 
 // Expose global functions for HTML onclick handlers

@@ -118,6 +118,16 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
+### July 23, 2025 - Step 1 Multi-Line Crew Structure with Role Validation
+- **Three-Line Crew Structure**: Implemented hierarchical crew member structure with P,S,I,H on line 1; T,R on line 2; X,V on line 3
+- **Step 1 "Days Worked" Restriction**: First line limited to only P (PIC), S (SIC), and I (Incentive) roles with complete validation
+- **Dynamic Context Menus**: Right-click menus show only valid role options based on which line is clicked
+- **Role Validation System**: Prevents assignments from being moved to incorrect lines with comprehensive error handling
+- **Enhanced Text Readability**: 18px pilot names with gradient backgrounds, text shadows, and improved contrast
+- **Full Interactive Features**: Drag/drop, copy/paste, keyboard shortcuts (Ctrl+C, Ctrl+V, Delete key)
+- **Cross-Line Prevention**: Disabled row drag-and-drop to prevent assignments from moving between incompatible lines
+- **Professional UX**: Contextual paste options, confirmation dialogs, and real-time validation feedback
+
 ### July 23, 2025 - Syncfusion Gantt Chart Integration & Timeline Migration
 - **Major Timeline Architecture Change**: Migrated from FullCalendar to Syncfusion Gantt Chart for enhanced project timeline functionality
 - **Professional Gantt Implementation**: Full Syncfusion EJ2 Gantt Chart with hierarchical pilot/assignment structure
