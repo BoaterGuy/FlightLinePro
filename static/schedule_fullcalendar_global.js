@@ -1022,15 +1022,38 @@ function customizeSlotLabels() {
             z-index: 1;
         }
         
-        /* Month boundary styling - first day of each month */
+        /* Bold month boundary styling - first day of each month */
         .fc .fc-col-header-cell.month-start {
-            border-left: 4px solid rgba(59, 130, 246, 0.8) !important;
-            background: linear-gradient(90deg, rgba(59, 130, 246, 0.2), transparent 50%) !important;
+            border-left: 5px solid rgba(59, 130, 246, 1) !important;
+            background: linear-gradient(90deg, rgba(59, 130, 246, 0.3), rgba(59, 130, 246, 0.1) 70%, transparent) !important;
+            box-shadow: inset 5px 0 15px rgba(59, 130, 246, 0.2) !important;
         }
         
+        /* Month boundary in timeline grid - bold column shading */
         .fc .fc-timeline-slot.month-start {
-            border-left: 4px solid rgba(59, 130, 246, 0.8) !important;
-            background: linear-gradient(90deg, rgba(59, 130, 246, 0.1), transparent 50%) !important;
+            border-left: 5px solid rgba(59, 130, 246, 1) !important;
+            background: linear-gradient(90deg, rgba(59, 130, 246, 0.2), rgba(59, 130, 246, 0.08) 70%, transparent) !important;
+            box-shadow: inset 5px 0 12px rgba(59, 130, 246, 0.15) !important;
+        }
+        
+        /* Month boundary - resource timeline area */
+        .fc .fc-resource-timeline .fc-timeline-slot.month-start {
+            border-left: 5px solid rgba(59, 130, 246, 1) !important;
+            background: linear-gradient(90deg, rgba(59, 130, 246, 0.18), rgba(59, 130, 246, 0.06) 70%, transparent) !important;
+            box-shadow: inset 5px 0 10px rgba(59, 130, 246, 0.12) !important;
+        }
+        
+        /* Month boundary full column effect */
+        .fc .fc-timeline-slot.month-start::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, rgba(59, 130, 246, 0.1), transparent 80%);
+            pointer-events: none;
+            z-index: 1;
         }
         
         /* Month header styling - top row spans */
@@ -1075,6 +1098,35 @@ function customizeSlotLabels() {
             background: rgba(255, 200, 100, 0.06);
             pointer-events: none;
             z-index: 0;
+        }
+        
+        /* Enhanced month start column visibility - full height coverage */
+        .fc .fc-scrollgrid-section .fc-timeline-slot.month-start {
+            position: relative;
+        }
+        
+        .fc .fc-scrollgrid-section .fc-timeline-slot.month-start::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(90deg, rgba(59, 130, 246, 0.08), transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        /* Ensure both weekend and month styling work together in timeline body */
+        .fc .fc-timeline-body .fc-timeline-slot.fc-weekend {
+            background: linear-gradient(180deg, rgba(255, 200, 100, 0.15), rgba(255, 200, 100, 0.10)) !important;
+            border-left: 2px solid rgba(255, 180, 80, 0.4) !important;
+            border-right: 2px solid rgba(255, 180, 80, 0.4) !important;
+        }
+        
+        .fc .fc-timeline-body .fc-timeline-slot.month-start {
+            border-left: 5px solid rgba(59, 130, 246, 1) !important;
+            background: linear-gradient(90deg, rgba(59, 130, 246, 0.2), rgba(59, 130, 246, 0.05) 70%, transparent) !important;
         }
         
         /* Zoom button styling */
