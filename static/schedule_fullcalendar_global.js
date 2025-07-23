@@ -3,7 +3,7 @@
 // Uses global FullCalendar objects loaded via CDN
 
 let calendar;
-let pilotsData = [];
+let fullcalendarPilotsData = [];
 let copiedEvent = null;
 let currentViewMode = 'timeline'; // 'timeline' or 'calendar'
 
@@ -548,8 +548,8 @@ async function loadPilotsData() {
         if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
-        pilotsData = await response.json();
-        console.log('Loaded pilots data:', pilotsData.length, 'pilots');
+        fullcalendarPilotsData = await response.json();
+        console.log('Loaded pilots data:', fullcalendarPilotsData.length, 'pilots');
     } catch (error) {
         console.error('Error loading pilots data:', error);
         throw error;
@@ -563,7 +563,7 @@ function convertToFullCalendarData() {
     const processedBlocks = new Set(); // Track processed consecutive blocks
     
     // Create resources (pilots)
-    pilotsData.forEach(pilot => {
+    fullcalendarPilotsData.forEach(pilot => {
         resources.push({
             id: pilot.id.toString(),
             title: pilot.name,
@@ -578,7 +578,7 @@ function convertToFullCalendarData() {
     const today = new Date();
     const startOfYear = new Date(today.getFullYear(), 0, 1);
     
-    pilotsData.forEach(pilot => {
+    fullcalendarPilotsData.forEach(pilot => {
         for (let dayIndex = 0; dayIndex < pilot.schedule.length; dayIndex++) {
             const roleCode = pilot.schedule[dayIndex];
             
@@ -1784,7 +1784,7 @@ function setViewMode(mode) {
         if (timelineControls) timelineControls.style.display = 'none';
         
         // Initialize standard calendar with pilot data
-        if (pilotsData.length > 0) {
+        if (fullcalendarPilotsData.length > 0) {
             initializeStandardCalendar();
         } else {
             // Load pilot data first if not available
@@ -1913,7 +1913,7 @@ function generateCalendarView() {
         return;
     }
     
-    console.log(`Generating ${currentCalendarView} calendar view with pilot data:`, pilotsData.length, 'pilots');
+    console.log(`Generating ${currentCalendarView} calendar view with pilot data:`, fullcalendarPilotsData.length, 'pilots');
     
     if (currentCalendarView === 'month') {
         generateMonthView(calendarContent, periodDisplay);
@@ -2102,7 +2102,7 @@ function generateDaysForMonth(container, year, month, daysInMonth, isMini = fals
             const dayOfYear = Math.floor((currentDate - new Date(year, 0, 1)) / (24 * 60 * 60 * 1000));
             
             let hasAssignments = false;
-            pilotsData.forEach(pilot => {
+            fullcalendarPilotsData.forEach(pilot => {
                 const scheduleCode = pilot.schedule[dayOfYear];
                 if (scheduleCode && scheduleCode !== '') {
                     hasAssignments = true;
@@ -2150,7 +2150,7 @@ function generateDaysForMonth(container, year, month, daysInMonth, isMini = fals
             const currentDate = new Date(year, month, day);
             const dayOfYear = Math.floor((currentDate - new Date(year, 0, 1)) / (24 * 60 * 60 * 1000));
             
-            pilotsData.forEach(pilot => {
+            fullcalendarPilotsData.forEach(pilot => {
                 const scheduleCode = pilot.schedule[dayOfYear];
                 if (scheduleCode && scheduleCode !== '') {
                     const roleColor = ROLE_COLORS[scheduleCode] || ROLE_COLORS['X'];
@@ -2246,7 +2246,7 @@ function showNotification(message, type = 'info') {
 
 // CSV Export function
 function exportToCSV() {
-    if (!calendar || !pilotsData.length) {
+    if (!calendar || !fullcalendarPilotsData.length) {
         showNotification('No data to export', 'warning');
         return;
     }

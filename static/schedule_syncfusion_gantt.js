@@ -3,10 +3,10 @@
  * Timeline scheduling system using Syncfusion Gantt Chart library
  */
 
-// Global variables
+// Global variables for Syncfusion module
 let syncfusionGantt = null;
-let pilotsData = [];
-let ganttData = [];
+let syncfusionPilotsData = [];
+let syncfusionGanttData = [];
 let currentViewMode = 'timeline'; // 'timeline' or 'calendar'
 
 // Role configuration matching FLAPS system
@@ -111,13 +111,13 @@ async function loadPilotsData() {
         }
         
         const data = await response.json();
-        pilotsData = data;
+        syncfusionPilotsData = data;
         
         // Convert pilot schedule data to Gantt format
-        ganttData = convertPilotsToGanttData(pilotsData);
+        syncfusionGanttData = convertPilotsToGanttData(syncfusionPilotsData);
         
-        console.log('Pilots data loaded:', pilotsData.length, 'pilots');
-        console.log('Gantt data converted:', ganttData.length, 'tasks');
+        console.log('Pilots data loaded:', syncfusionPilotsData.length, 'pilots');
+        console.log('Gantt data converted:', syncfusionGanttData.length, 'tasks');
         
     } catch (error) {
         console.error('Error loading pilots data:', error);
@@ -265,7 +265,7 @@ function initializeSyncfusionGantt() {
     
     try {
         syncfusionGantt = new ej.gantt.Gantt({
-            dataSource: ganttData,
+            dataSource: syncfusionGanttData,
             height: '600px',
             width: '100%',
             taskFields: {
@@ -452,8 +452,8 @@ function pasteAssignment(targetTask) {
     };
     
     // Add to the appropriate group
-    const ganttData = syncfusionGantt.dataSource;
-    for (let pilot of ganttData) {
+    const syncfusionGanttData = syncfusionGantt.dataSource;
+    for (let pilot of syncfusionGanttData) {
         for (let group of pilot.subtasks) {
             if (group.TaskName === clipboard.groupName) {
                 group.subtasks.push(newAssignment);
@@ -644,7 +644,7 @@ function onQueryTaskbarInfo(args) {
 function updatePilotDataFromGantt(taskData) {
     // Find the pilot and update their schedule
     const pilotName = taskData.Pilot;
-    const pilot = pilotsData.find(p => p.name === pilotName);
+    const pilot = syncfusionPilotsData.find(p => p.name === pilotName);
     
     if (!pilot) {
         console.error('Pilot not found:', pilotName);
@@ -764,7 +764,7 @@ function setViewMode(mode) {
         if (timelineControls) timelineControls.style.display = 'none';
         
         // Initialize standard calendar if needed
-        if (pilotsData.length > 0) {
+        if (syncfusionPilotsData.length > 0) {
             initializeStandardCalendar();
         }
     }
@@ -772,7 +772,7 @@ function setViewMode(mode) {
 
 // Performance tables (reuse from existing system)
 function updatePerformanceTables() {
-    if (pilotsData.length === 0) return;
+    if (syncfusionPilotsData.length === 0) return;
     
     // Update crew performance table
     updateCrewPerformanceTable();
@@ -787,7 +787,7 @@ function updateCrewPerformanceTable() {
     
     tbody.innerHTML = '';
     
-    pilotsData.forEach(pilot => {
+    syncfusionPilotsData.forEach(pilot => {
         const stats = calculatePilotStats(pilot);
         const row = document.createElement('tr');
         
@@ -810,7 +810,7 @@ function updatePTOBalanceTable() {
     
     tbody.innerHTML = '';
     
-    pilotsData.forEach(pilot => {
+    syncfusionPilotsData.forEach(pilot => {
         const ptoStats = calculatePTOStats(pilot);
         const row = document.createElement('tr');
         
@@ -927,7 +927,7 @@ function showNotification(message, type = 'info') {
 
 // CSV Export function
 function exportToCSV() {
-    if (!syncfusionGantt || !pilotsData.length) {
+    if (!syncfusionGantt || !syncfusionPilotsData.length) {
         showNotification('No data to export', 'warning');
         return;
     }
