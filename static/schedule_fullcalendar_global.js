@@ -53,7 +53,14 @@ function getZoomConfig(days) {
     let isHourlyView = false;
     
     if (days >= 180) {
-        // 6+ months: Weekly slots with month grouping
+        // 6+ months: Weekly slots with month grouping (FullCalendar may limit this)
+        slotDuration = { weeks: 1 };
+        slotLabelFormat = [
+            { month: 'short', year: 'numeric' },
+            { day: 'numeric' }
+        ];
+    } else if (days >= 90) {
+        // 3+ months: Use weekly slots to work around FullCalendar limits
         slotDuration = { weeks: 1 };
         slotLabelFormat = [
             { month: 'short', year: 'numeric' },
@@ -1666,8 +1673,19 @@ function applyZoomLevel() {
             calendar.updateSize();
         }
         
-        // Update month grouping after zoom with shorter delay
+        // Debug: Check what FullCalendar actually set for the view
         setTimeout(() => {
+            const actualView = calendar.view;
+            const actualStart = actualView.activeStart;
+            const actualEnd = actualView.activeEnd;
+            const actualDays = Math.ceil((actualEnd - actualStart) / (1000 * 60 * 60 * 24));
+            console.log(`FullCalendar actual view: ${actualStart.toDateString()} to ${actualEnd.toDateString()} (${actualDays} days)`);
+            console.log(`Requested: ${currentZoomDays} days, Actual: ${actualDays} days`);
+            
+            if (actualDays !== currentZoomDays) {
+                console.warn(`FullCalendar modified duration! Requested ${currentZoomDays} days but got ${actualDays} days`);
+            }
+            
             addMonthGrouping('resourceTimelineCustom');
         }, 100);
         
