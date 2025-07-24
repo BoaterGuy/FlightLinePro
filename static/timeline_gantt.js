@@ -398,14 +398,14 @@ function adjustTimelineHeight() {
     if (!timelineContainer || !pilotsData) return;
     
     // Calculate height: base height + (number of pilots * row height) + header space
-    const baseHeight = 150; // Header and controls
-    const rowHeight = 60;   // Height per pilot row
-    const headerHeight = 80; // Timeline header height
-    const padding = 40;     // Extra padding
+    const baseHeight = 120; // Header and controls (reduced)
+    const rowHeight = 50;   // Height per pilot row (reduced)
+    const headerHeight = 70; // Timeline header height (reduced)
+    const padding = 30;     // Extra padding (reduced)
     
     const calculatedHeight = baseHeight + (pilotsData.length * rowHeight) + headerHeight + padding;
-    const minHeight = 400;  // Minimum height
-    const maxHeight = 800;  // Maximum height to prevent excessive scrolling
+    const minHeight = 350;  // Minimum height (reduced)
+    const maxHeight = 650;  // Maximum height (reduced)
     
     const finalHeight = Math.max(minHeight, Math.min(maxHeight, calculatedHeight));
     

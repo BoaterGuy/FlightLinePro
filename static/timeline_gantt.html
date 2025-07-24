@@ -102,7 +102,24 @@
             padding: 1rem;
             min-height: 400px;
             overflow: visible;
+            margin-bottom: 0.5rem;
+        }
+
+        .compact-metrics-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 1rem;
             margin-bottom: 1rem;
+        }
+
+        .compact-metrics-panel h6 {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
         }
 
 
@@ -695,16 +712,14 @@
             </div>
         </div>
 
-        <!-- Hidden Crew Metrics Overview (accessible via Crew Metrics button) -->
-        <div id="crewMetricsOverview" style="display: none;">
-            <!-- Dynamically populated with crew metrics table when needed -->
-        </div>
-        
-        <!-- Compact Footer -->
-        <div class="text-center mt-2 mb-3">
-            <small class="text-muted">
-                <i class="fas fa-plane me-1"></i>FLAPS - Flight Line Assignment & Pairing System
-            </small>
+        <!-- Compact Crew Metrics Overview -->
+        <div class="compact-metrics-panel mt-3">
+            <h6 class="mb-2 text-muted">
+                <i class="fas fa-chart-bar me-2"></i>Crew Activity Summary
+            </h6>
+            <div id="crewMetricsOverview">
+                <!-- Dynamically populated with crew metrics table -->
+            </div>
         </div>
     </div>
 
