@@ -14,15 +14,25 @@ app.register_blueprint(auth_bp, url_prefix='/auth')
 @app.route('/')
 @login_required
 def index():
-    """Redirect to appropriate interface based on role"""
+    """Main FLAPS scheduling interface - always show the Gantt chart"""
+    logging.info(f"FLAPS main page access - User: {current_user.username}, Role: {current_user.role}, Tail: {current_user.assigned_tail}")
+    
+    # Check permissions based on role
     if current_user.role == 'admin':
-        return redirect(url_for('admin_dashboard'))
+        has_permission = True
     elif current_user.role == 'commander':
-        return redirect(url_for('settings_page'))
-    elif current_user.role in ['scheduler', 'crew_scheduler']:
-        return redirect(url_for('scheduler_dashboard'))  # Future development
+        has_permission = current_user.has_permission('view_team', current_user.assigned_tail)
+    elif current_user.role in ['pilot', 'cabin_server']:
+        has_permission = current_user.has_permission('view_team_readonly', current_user.assigned_tail)
     else:
-        return redirect(url_for('timeline_gantt'))
+        has_permission = False
+    
+    if not has_permission:
+        logging.warning(f"User {current_user.username} denied FLAPS access - no tail assignment or insufficient permissions")
+        return redirect(url_for('auth.login'))
+    
+    logging.info(f"FLAPS access granted to user {current_user.username}")
+    return send_from_directory('static', 'timeline_gantt.html')
 
 
 @app.route('/calendar')

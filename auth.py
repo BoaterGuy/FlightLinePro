@@ -37,18 +37,12 @@ def login():
                 logging.info(f"User {user.username} ({user.role}) logged in successfully")
                 logging.info(f"Session data: role={session.get('user_role')}, permissions={session.get('user_permissions')}")
                 
-                # Redirect based on role
+                # Redirect to main FLAPS interface (always the scheduling chart)
                 next_page = request.args.get('next')
                 if next_page:
                     return redirect(next_page)
-                elif user.role == 'admin':
-                    return redirect(url_for('admin_dashboard'))
-                elif user.role == 'commander':
-                    return redirect(url_for('settings_page'))
-                elif user.role in ['crew_scheduler', 'scheduler']:
-                    return redirect(url_for('timeline_gantt'))
                 else:
-                    return redirect(url_for('timeline_gantt'))  # Default to timeline
+                    return redirect(url_for('index'))  # Always go to main FLAPS scheduling interface
             else:
                 flash('Your account has been deactivated. Please contact your administrator.', 'error')
         else:

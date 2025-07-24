@@ -121,6 +121,13 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
+### July 24, 2025 - FLAPS Main Interface Redesign & Multi-Tenant Architecture
+- **Main Interface Consolidation**: Professional Gantt scheduling chart is now the homepage for all users - FLAPS scheduling is the heartbeat of the application
+- **Unified Access Point**: All users (Admin, Commander, Pilot, Cabin Server) access the same core FLAPS scheduling interface with role-based permissions
+- **Enhanced Page Branding**: Timeline interface renamed to emphasize "FLAPS - Flight Line Assignment & Pairing System" as the primary application identity
+- **Streamlined Authentication Flow**: All roles redirect to main FLAPS interface after login, with appropriate permission levels applied
+- **Multi-Tenant Security**: Team-based access control ensures users only see data for their assigned tail number while admins have system-wide access
+
 ### July 24, 2025 - Complete Multi-User Authentication System with Role-Based Access Control
 - **Five-Role User System**: Implemented complete authentication with Commander, Crew Scheduler, Scheduler, Pilot, and Cabin Server roles
 - **Comprehensive Permission Model**: Role-based access control with specific permissions (view_all, edit_all, schedule, manage_crew, admin)
