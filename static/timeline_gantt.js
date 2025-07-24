@@ -263,6 +263,25 @@ function initializeTimeline() {
     timeline.on('select', debouncedCustomization);
     timeline.on('itemupdate', debouncedCustomization);
     
+    // Critical editing events that cause immediate DOM changes
+    timeline.on('itemMoving', () => {
+        // During active dragging, schedule immediate re-customization
+        setTimeout(() => {
+            customizeTimelineHeaders();
+            addWeekendStyling();
+            addWeekendColumnIndicators();
+        }, 10);
+    });
+    
+    timeline.on('itemResizing', () => {
+        // During active resizing, schedule immediate re-customization
+        setTimeout(() => {
+            customizeTimelineHeaders();
+            addWeekendStyling();
+            addWeekendColumnIndicators();
+        }, 10);
+    });
+    
     // Add weekend styling and custom headers after timeline is rendered
     setTimeout(() => {
         console.log('Initial timeline setup - adding headers and styling');
@@ -958,10 +977,24 @@ function addDOWToDateLabels() {
     
     minorLabels.forEach((label, index) => {
         const text = label.textContent.trim();
+        const currentInnerHTML = label.innerHTML;
         
-        // Check if this is a day number (skip already processed labels)
-        if (/^\d+$/.test(text)) {
-            const day = parseInt(text);
+        // Check if this is a day number OR if it already has DOW but needs refresh
+        if (/^\d+$/.test(text) || currentInnerHTML.includes('dow-indicator')) {
+            let day;
+            
+            // Extract day number from either text content or existing HTML
+            if (/^\d+$/.test(text)) {
+                day = parseInt(text);
+            } else {
+                // Extract from existing HTML structure
+                const dayMatch = currentInnerHTML.match(/>(\d+)</);
+                if (dayMatch) {
+                    day = parseInt(dayMatch[1]);
+                } else {
+                    return; // Skip if we can't determine the day
+                }
+            }
             
             // Calculate the actual date for this day based on timeline range
             const currentDate = new Date(startDate);
@@ -974,12 +1007,18 @@ function addDOWToDateLabels() {
             const dowColor = isWeekend ? '#ff8e8e' : '#94a3b8';
             
             // Always replace content to ensure consistency
-            label.innerHTML = `
+            const newHTML = `
                 <div class="date-with-dow" style="text-align: center; line-height: 1.1; padding: 4px; height: 80px; display: flex; flex-direction: column; justify-content: center;">
                     <div style="font-size: 16px; font-weight: 700; color: ${dayColor}; margin-bottom: 2px;">${day}</div>
                     <div class="dow-indicator" style="font-size: 10px; font-weight: 600; color: ${dowColor}; text-transform: uppercase; background: ${isWeekend ? 'rgba(255, 107, 107, 0.2)' : 'rgba(148, 163, 184, 0.1)'}; border-radius: 3px; padding: 1px 3px;">${dayOfWeek}</div>
                 </div>
             `;
+            
+            // Only update if content has actually changed
+            if (label.innerHTML !== newHTML) {
+                label.innerHTML = newHTML;
+                updatedCount++;
+            }
             
             // Add weekend class for additional CSS styling
             if (isWeekend) {
@@ -987,8 +1026,6 @@ function addDOWToDateLabels() {
             } else {
                 label.classList.remove('weekend-date');
             }
-            
-            updatedCount++;
         }
     });
     
@@ -1101,22 +1138,63 @@ function startDOMObserver() {
         
         if (needsUpdate) {
             console.log('DOM change detected, refreshing customizations');
-            // Use debounced function to avoid excessive updates
+            // Immediate refresh for DOM changes
             setTimeout(() => {
                 customizeTimelineHeaders();
                 addWeekendStyling();
                 addWeekendColumnIndicators();
-            }, 50);
+            }, 5);
         }
     });
     
-    // Start observing
+    // Start observing with more aggressive settings
     observer.observe(timeAxis, {
         childList: true,
         subtree: true,
         characterData: true,
-        attributes: false
+        attributes: true,
+        attributeOldValue: true,
+        characterDataOldValue: true
     });
     
-    console.log('DOM observer started for timeline customizations');
+    // Also observe the entire timeline container for broader changes
+    const contentObserver = new MutationObserver(() => {
+        setTimeout(() => {
+            customizeTimelineHeaders();
+            addWeekendStyling();
+            addWeekendColumnIndicators();
+        }, 20);
+    });
+    
+    contentObserver.observe(timelineContainer, {
+        childList: true,
+        subtree: true
+    });
+    
+    // Set up continuous monitoring during editing sessions
+    startContinuousMonitoring();
+    
+    console.log('Enhanced DOM observer started for timeline customizations');
+}
+
+/**
+ * Start continuous monitoring to catch vis-timeline editing states
+ */
+function startContinuousMonitoring() {
+    // Monitor for active editing states every 100ms
+    setInterval(() => {
+        const timelineContainer = document.getElementById('timelineContainer');
+        if (!timelineContainer) return;
+        
+        // Check if timeline is in an editing state
+        const isDragging = timelineContainer.querySelector('.vis-item.vis-selected');
+        const hasDateLabelsWithoutDOW = timelineContainer.querySelectorAll('.vis-time-axis .vis-text.vis-minor:not(:has(.dow-indicator))').length > 0;
+        
+        if (isDragging || hasDateLabelsWithoutDOW) {
+            // Immediately restore formatting during editing
+            customizeTimelineHeaders();
+            addWeekendStyling();
+            addWeekendColumnIndicators();
+        }
+    }, 100);
 }

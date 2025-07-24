@@ -118,6 +118,16 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
+### July 24, 2025 - Advanced DOW Stability System for Timeline Editing
+- **Aggressive DOM Monitoring**: Implemented multi-layered observer system with MutationObserver, continuous monitoring, and editing-state detection
+- **Real-Time Recovery**: Added immediate formatting restoration during active drag/resize operations with 5-10ms response times
+- **Enhanced Event Handling**: Extended timeline event listeners to include itemMoving, itemResizing for instant DOM change detection
+- **Continuous Background Monitoring**: 100ms interval checking for missing DOW indicators and active editing states
+- **Smart Content Comparison**: DOW update logic now compares existing HTML content to prevent unnecessary DOM manipulation
+- **Multiple Observer Layers**: Time axis observer, content observer, and continuous polling ensure comprehensive coverage
+- **Editing State Detection**: System detects when items are being dragged/resized and immediately restores formatting
+- **Resilient DOW Logic**: Enhanced DOW extraction from both plain text and existing HTML structures for maximum compatibility
+
 ### July 24, 2025 - DOW Integration Workaround for vis-timeline Limitations
 - **vis-timeline DOM Limitation Identified**: Confirmed vis-timeline tightly controls header DOM structure preventing custom header row additions
 - **Alternative DOW Solution**: Implemented DOW indicators directly within existing date labels using enhanced HTML structure
