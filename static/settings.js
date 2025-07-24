@@ -113,6 +113,60 @@ function calculateTrainingStatus(completedDate, trainingType) {
 }
 
 /**
+ * Get training status badge for crew member name display
+ */
+function getTrainingStatusBadge(member) {
+    const trainings = ['135299', '135297', '135293'];
+    let worstStatus = null;
+    let worstPriority = 0;
+    
+    // Priority: expired=5, grace-late=4, base-month=3, early-warning=2, grace-early=1, current=0
+    const statusPriority = {
+        'expired': 5,
+        'grace-late': 4,
+        'base-month': 3,
+        'early-warning': 2,
+        'grace-early': 1,
+        'current': 0
+    };
+    
+    trainings.forEach(trainingType => {
+        const dateField = `training_${trainingType}`;
+        if (member[dateField]) {
+            const status = calculateTrainingStatus(member[dateField], trainingType);
+            const priority = statusPriority[status.status] || 0;
+            
+            if (priority > worstPriority) {
+                worstPriority = priority;
+                worstStatus = status;
+            }
+        }
+    });
+    
+    if (!worstStatus || worstStatus.status === 'current') {
+        return '';
+    }
+    
+    const badgeColors = {
+        'early-warning': 'bg-info',
+        'grace-early': 'bg-success',
+        'base-month': 'bg-warning text-dark',
+        'grace-late': 'bg-danger',
+        'expired': 'bg-dark'
+    };
+    
+    const badgeText = {
+        'early-warning': '39d',
+        'grace-early': 'GE',
+        'base-month': 'BM',
+        'grace-late': 'GL',
+        'expired': 'EXP'
+    };
+    
+    return `<span class="badge ${badgeColors[worstStatus.status]} ms-2" style="font-size: 0.6rem; padding: 0.2rem 0.4rem;" title="${worstStatus.statusText}">${badgeText[worstStatus.status]}</span>`;
+}
+
+/**
  * Format training dates with status indicators
  */
 function renderTrainingDates(member) {
@@ -261,7 +315,7 @@ function createCrewMemberCard(member) {
         <div class="d-flex justify-content-between align-items-start">
             <div class="flex-grow-1">
                 <div class="d-flex align-items-center mb-2">
-                    <h5 class="mb-0 me-3">${fullName}</h5>
+                    <h5 class="mb-0 me-3">${fullName}${getTrainingStatusBadge(member)}</h5>
                     ${statusBadge}
                 </div>
                 <div class="contact-info">
@@ -409,7 +463,7 @@ function createContactCard(member) {
         <div class="row">
             <div class="col-md-6">
                 <div class="d-flex align-items-center mb-3">
-                    <h5 class="mb-0 me-3">${fullName}</h5>
+                    <h5 class="mb-0 me-3">${fullName}${getTrainingStatusBadge(member)}</h5>
                     ${statusBadge}
                 </div>
                 <div class="contact-info">

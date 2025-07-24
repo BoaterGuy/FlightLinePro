@@ -24,6 +24,97 @@ const DUTY_TYPES = {
 };
 
 /**
+ * Get training status badge for crew member name display
+ */
+function getTrainingStatusBadge(member) {
+    if (!member) return '';
+    
+    const trainings = ['135299', '135297', '135293'];
+    let worstStatus = null;
+    let worstPriority = 0;
+    
+    // Priority: expired=5, grace-late=4, base-month=3, early-warning=2, grace-early=1, current=0
+    const statusPriority = {
+        'expired': 5,
+        'grace-late': 4,
+        'base-month': 3,
+        'early-warning': 2,
+        'grace-early': 1,
+        'current': 0
+    };
+    
+    trainings.forEach(trainingType => {
+        const dateField = `training_${trainingType}`;
+        if (member[dateField]) {
+            const status = calculateTrainingStatus(member[dateField], trainingType);
+            const priority = statusPriority[status.status] || 0;
+            
+            if (priority > worstPriority) {
+                worstPriority = priority;
+                worstStatus = status;
+            }
+        }
+    });
+    
+    if (!worstStatus || worstStatus.status === 'current') {
+        return '';
+    }
+    
+    const badgeColors = {
+        'early-warning': 'bg-info',
+        'grace-early': 'bg-success',
+        'base-month': 'bg-warning text-dark',
+        'grace-late': 'bg-danger',
+        'expired': 'bg-dark'
+    };
+    
+    const badgeText = {
+        'early-warning': '39d',
+        'grace-early': 'GE',
+        'base-month': 'BM',
+        'grace-late': 'GL',
+        'expired': 'EXP'
+    };
+    
+    return `<span class="badge ${badgeColors[worstStatus.status]} ms-2" style="font-size: 0.6rem; padding: 0.2rem 0.4rem;" title="${worstStatus.statusText}">${badgeText[worstStatus.status]}</span>`;
+}
+
+/**
+ * Calculate training status and next due date (for timeline badges)
+ */
+function calculateTrainingStatus(completedDate, trainingType) {
+    if (!completedDate) {
+        return { status: 'not-completed' };
+    }
+    
+    const completed = new Date(completedDate);
+    const today = new Date();
+    
+    const validityMonths = { '135299': 12, '135297': 6, '135293': 12 };
+    const validity = validityMonths[trainingType] || 12;
+    
+    const baseExpiration = new Date(completed.getFullYear(), completed.getMonth() + validity + 1, 0);
+    const graceEarly = new Date(baseExpiration.getFullYear(), baseExpiration.getMonth() - 1, 1);
+    const graceLate = new Date(baseExpiration.getFullYear(), baseExpiration.getMonth() + 2, 0);
+    const earlyWarning = new Date(baseExpiration);
+    earlyWarning.setDate(earlyWarning.getDate() - 39);
+    
+    if (today < earlyWarning) {
+        return { status: 'current' };
+    } else if (today >= earlyWarning && today < graceEarly) {
+        return { status: 'early-warning' };
+    } else if (today >= graceEarly && today < baseExpiration) {
+        return { status: 'grace-early' };
+    } else if (today.getFullYear() === baseExpiration.getFullYear() && today.getMonth() === baseExpiration.getMonth()) {
+        return { status: 'base-month' };
+    } else if (today > baseExpiration && today <= graceLate) {
+        return { status: 'grace-late' };
+    } else {
+        return { status: 'expired' };
+    }
+}
+
+/**
  * Initialize the timeline gantt chart
  */
 document.addEventListener('DOMContentLoaded', function() {
@@ -2641,7 +2732,7 @@ function displayMetricsTable(metrics) {
     Object.values(metrics).forEach(pilot => {
         tableHTML += `
             <tr>
-                <td class="pilot-name">${pilot.name}</td>
+                <td class="pilot-name">${pilot.name}${getTrainingStatusBadge(pilot)}</td>
                 <td class="metric-value ${pilot.daysAvailable === 0 ? 'zero' : pilot.daysAvailable > 20 ? 'high' : ''}">${pilot.daysAvailable}</td>
                 <td class="metric-value ${pilot.daysWorked === 0 ? 'zero' : pilot.daysWorked > 20 ? 'high' : ''}">${pilot.daysWorked}</td>
                 <td class="metric-value ${pilot.incentiveDays === 0 ? 'zero' : pilot.incentiveDays > 5 ? 'high' : ''}">${pilot.incentiveDays}</td>
