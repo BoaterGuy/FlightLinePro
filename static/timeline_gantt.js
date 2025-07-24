@@ -905,7 +905,7 @@ function customizeTimelineHeaders() {
         const timelineContainer = document.getElementById('timelineContainer');
         if (!timelineContainer) return;
         
-        // Add DOW header row if it doesn't exist
+        // Add DOW header overlay (positioned outside vis-timeline's control)
         addDOWHeaderRow();
         
         // Enhance major labels (months)
@@ -941,14 +941,8 @@ function addDOWHeaderRow() {
         return;
     }
     
-    const timeAxis = timelineContainer.querySelector('.vis-time-axis');
-    if (!timeAxis) {
-        console.log('Time axis not found for DOW');
-        return;
-    }
-    
-    // Remove existing DOW row before creating new one
-    const existingDowRow = timelineContainer.querySelector('.dow-header-row');
+    // Remove existing DOW row
+    const existingDowRow = document.querySelector('.dow-header-overlay');
     if (existingDowRow) {
         existingDowRow.remove();
         console.log('Removed existing DOW row');
@@ -960,19 +954,30 @@ function addDOWHeaderRow() {
     
     console.log('DOW range:', startDate, 'to', endDate);
     
-    // Create DOW header row
-    const dowRow = document.createElement('div');
-    dowRow.className = 'dow-header-row';
-    dowRow.style.cssText = `
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        right: 0;
+    // Get timeline bounds to position our overlay correctly
+    const timelineRect = timelineContainer.getBoundingClientRect();
+    const timeAxis = timelineContainer.querySelector('.vis-time-axis');
+    const timeAxisRect = timeAxis ? timeAxis.getBoundingClientRect() : null;
+    
+    if (!timeAxisRect) {
+        console.log('Cannot get time axis bounds');
+        return;
+    }
+    
+    // Create DOW overlay positioned outside vis-timeline's control
+    const dowOverlay = document.createElement('div');
+    dowOverlay.className = 'dow-header-overlay';
+    dowOverlay.style.cssText = `
+        position: fixed;
+        top: ${timeAxisRect.bottom - 25}px;
+        left: ${timeAxisRect.left}px;
+        width: ${timeAxisRect.width}px;
         height: 25px;
         background-color: rgba(30, 41, 59, 0.98);
         border-top: 1px solid rgba(100, 116, 139, 0.5);
-        z-index: 30;
+        z-index: 1000;
         overflow: hidden;
+        pointer-events: none;
     `;
     
     // Calculate each day's DOW
@@ -991,14 +996,18 @@ function addDOWHeaderRow() {
         
         const startX = timeline.timeAxis.toScreen(dayStart);
         const endX = timeline.timeAxis.toScreen(dayEnd);
-        const width = Math.max(endX - startX, 20); // Minimum width
+        const width = Math.max(endX - startX, 20);
+        
+        // Adjust for the overlay's positioning relative to timeline container
+        const containerRect = timelineContainer.getBoundingClientRect();
+        const relativeStartX = startX - (timeAxisRect.left - containerRect.left);
         
         // Create DOW cell
         const dowCell = document.createElement('div');
         dowCell.className = 'dow-cell';
         dowCell.style.cssText = `
             position: absolute;
-            left: ${startX}px;
+            left: ${relativeStartX}px;
             width: ${width}px;
             height: 25px;
             display: flex;
@@ -1017,11 +1026,11 @@ function addDOWHeaderRow() {
         `;
         dowCell.textContent = dayOfWeek;
         
-        dowRow.appendChild(dowCell);
+        dowOverlay.appendChild(dowCell);
         dowCount++;
         currentDate.setDate(currentDate.getDate() + 1);
     }
     
-    timeAxis.appendChild(dowRow);
-    console.log('Added DOW row with', dowCount, 'cells');
+    document.body.appendChild(dowOverlay);
+    console.log('Added DOW overlay with', dowCount, 'cells');
 }
