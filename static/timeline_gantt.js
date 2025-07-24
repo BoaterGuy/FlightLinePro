@@ -244,23 +244,26 @@ function initializeTimeline() {
     // Add timeline event listeners for dynamic updates
     timeline.on('rangechange', function() {
         setTimeout(() => {
+            console.log('Timeline rangechange event - updating headers and styling');
             customizeTimelineHeaders();
             addWeekendStyling();
-        }, 100);
+        }, 200);
     });
     
     timeline.on('changed', function() {
         setTimeout(() => {
+            console.log('Timeline changed event - updating headers and styling');
             customizeTimelineHeaders();
             addWeekendStyling();
-        }, 100);
+        }, 200);
     });
     
     // Add weekend styling and custom headers after timeline is rendered
     setTimeout(() => {
+        console.log('Initial timeline setup - adding headers and styling');
         customizeTimelineHeaders();
         addWeekendStyling();
-    }, 500);
+    }, 1000);
     
     console.log('✅ Timeline initialized successfully');
 }
@@ -801,26 +804,39 @@ document.addEventListener('click', function(event) {
  * Add weekend styling to timeline columns
  */
 function addWeekendStyling() {
-    if (!timeline) return;
+    if (!timeline) {
+        console.log('Timeline not available for weekend styling');
+        return;
+    }
     
     try {
+        console.log('Adding weekend styling...');
         const timelineContainer = document.getElementById('timelineContainer');
-        if (!timelineContainer) return;
+        if (!timelineContainer) {
+            console.log('Timeline container not found');
+            return;
+        }
         
         // Remove existing weekend backgrounds
         timelineContainer.querySelectorAll('.weekend-background').forEach(bg => bg.remove());
         
-        // Create weekend column overlays that align with the timeline grid
+        // Get the content area where we'll add weekend overlays
+        const contentArea = timelineContainer.querySelector('.vis-content');
+        if (!contentArea) {
+            console.log('Content area not found');
+            return;
+        }
+        
         const range = timeline.getWindow();
         const startDate = new Date(range.start);
         const endDate = new Date(range.end);
         
-        const contentPanel = timelineContainer.querySelector('.vis-content .vis-panel');
-        if (!contentPanel) return;
+        console.log('Weekend styling range:', startDate, 'to', endDate);
         
         // Calculate each day and add weekend styling
         let currentDate = new Date(startDate);
-        currentDate.setHours(0, 0, 0, 0); // Normalize to start of day
+        currentDate.setHours(0, 0, 0, 0);
+        let weekendCount = 0;
         
         while (currentDate <= endDate) {
             const dayOfWeek = currentDate.getDay();
@@ -845,21 +861,24 @@ function addWeekendStyling() {
                     width: ${width}px;
                     top: 0;
                     bottom: 0;
-                    background-color: rgba(255, 107, 107, 0.08);
-                    border-left: 1px solid rgba(255, 107, 107, 0.15);
-                    border-right: 1px solid rgba(255, 107, 107, 0.15);
+                    background-color: rgba(255, 107, 107, 0.12);
+                    border-left: 1px solid rgba(255, 107, 107, 0.2);
+                    border-right: 1px solid rgba(255, 107, 107, 0.2);
                     pointer-events: none;
                     z-index: 1;
                 `;
                 
-                contentPanel.appendChild(weekendOverlay);
+                contentArea.appendChild(weekendOverlay);
+                weekendCount++;
             }
             
             currentDate.setDate(currentDate.getDate() + 1);
         }
         
+        console.log('Added', weekendCount, 'weekend overlays');
+        
     } catch (error) {
-        console.warn('Error applying weekend styling:', error);
+        console.error('Error applying weekend styling:', error);
     }
 }
 
@@ -915,21 +934,31 @@ function customizeTimelineHeaders() {
  * Add a separate DOW header row below the date row
  */
 function addDOWHeaderRow() {
+    console.log('Adding DOW header row...');
     const timelineContainer = document.getElementById('timelineContainer');
-    if (!timelineContainer) return;
+    if (!timelineContainer) {
+        console.log('Timeline container not found for DOW');
+        return;
+    }
     
     const timeAxis = timelineContainer.querySelector('.vis-time-axis');
-    if (!timeAxis) return;
+    if (!timeAxis) {
+        console.log('Time axis not found for DOW');
+        return;
+    }
     
     // Remove existing DOW row before creating new one
     const existingDowRow = timelineContainer.querySelector('.dow-header-row');
     if (existingDowRow) {
         existingDowRow.remove();
+        console.log('Removed existing DOW row');
     }
     
     const range = timeline.getWindow();
     const startDate = new Date(range.start);
     const endDate = new Date(range.end);
+    
+    console.log('DOW range:', startDate, 'to', endDate);
     
     // Create DOW header row
     const dowRow = document.createElement('div');
@@ -940,15 +969,16 @@ function addDOWHeaderRow() {
         left: 0;
         right: 0;
         height: 25px;
-        background-color: rgba(30, 41, 59, 0.95);
-        border-top: 1px solid rgba(100, 116, 139, 0.3);
-        z-index: 20;
+        background-color: rgba(30, 41, 59, 0.98);
+        border-top: 1px solid rgba(100, 116, 139, 0.5);
+        z-index: 30;
         overflow: hidden;
     `;
     
     // Calculate each day's DOW
     let currentDate = new Date(startDate);
     currentDate.setHours(0, 0, 0, 0);
+    let dowCount = 0;
     
     while (currentDate <= endDate) {
         const dayOfWeek = ['S', 'M', 'T', 'W', 'T', 'F', 'S'][currentDate.getDay()];
@@ -961,7 +991,7 @@ function addDOWHeaderRow() {
         
         const startX = timeline.timeAxis.toScreen(dayStart);
         const endX = timeline.timeAxis.toScreen(dayEnd);
-        const width = endX - startX;
+        const width = Math.max(endX - startX, 20); // Minimum width
         
         // Create DOW cell
         const dowCell = document.createElement('div');
@@ -974,20 +1004,24 @@ function addDOWHeaderRow() {
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 12px;
-            font-weight: 700;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-size: 13px;
+            font-weight: 800;
             text-transform: uppercase;
-            color: ${isWeekend ? '#ff6b6b' : '#e2e8f0'} !important;
-            background-color: ${isWeekend ? 'rgba(255, 107, 107, 0.1)' : 'transparent'};
-            border-right: 1px solid rgba(100, 116, 139, 0.2);
-            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+            color: ${isWeekend ? '#ff4444' : '#ffffff'};
+            background-color: ${isWeekend ? 'rgba(255, 68, 68, 0.15)' : 'transparent'};
+            border-right: 1px solid rgba(100, 116, 139, 0.3);
+            text-shadow: 0 1px 3px rgba(0,0,0,0.8);
             line-height: 1;
+            letter-spacing: 0.5px;
         `;
         dowCell.textContent = dayOfWeek;
         
         dowRow.appendChild(dowCell);
+        dowCount++;
         currentDate.setDate(currentDate.getDate() + 1);
     }
     
     timeAxis.appendChild(dowRow);
+    console.log('Added DOW row with', dowCount, 'cells');
 }

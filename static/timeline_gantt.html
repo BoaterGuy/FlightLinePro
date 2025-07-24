@@ -213,7 +213,13 @@
         .vis-content .vis-grid.vis-major {
             border-left: 3px solid var(--primary-blue) !important;
             box-shadow: 2px 0 8px rgba(59, 130, 246, 0.2) !important;
-            background: linear-gradient(to right, rgba(59, 130, 246, 0.1) 0px, transparent 3px) !important;
+            background: linear-gradient(to right, rgba(59, 130, 246, 0.15) 0px, transparent 4px) !important;
+        }
+
+        /* Force month dividers to be visible */
+        .vis-panel .vis-grid.vis-major {
+            border-left: 3px solid var(--primary-blue) !important;
+            z-index: 5 !important;
         }
 
         /* Weekend Column Styling - make it more visible */
@@ -259,17 +265,20 @@
         }
 
         .dow-cell {
-            font-size: 12px !important;
-            font-weight: 700 !important;
-            color: #e2e8f0 !important;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+            font-size: 13px !important;
+            font-weight: 800 !important;
+            color: #ffffff !important;
             text-transform: uppercase !important;
-            text-shadow: 0 1px 2px rgba(0,0,0,0.5) !important;
-            border-right: 1px solid rgba(100, 116, 139, 0.2) !important;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.8) !important;
+            border-right: 1px solid rgba(100, 116, 139, 0.3) !important;
+            letter-spacing: 0.5px !important;
         }
 
-        .dow-cell:nth-child(7n), .dow-cell:nth-child(7n+1) {
-            color: #ff6b6b !important;
-            background-color: rgba(255, 107, 107, 0.1) !important;
+        /* Weekend DOW cells */
+        .dow-cell[data-weekend="true"] {
+            color: #ff4444 !important;
+            background-color: rgba(255, 68, 68, 0.15) !important;
         }
 
         /* Context Menu */
