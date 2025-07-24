@@ -343,16 +343,6 @@ function initializeTimeline() {
                 callback(item); // Allow the update
             }
         },
-        onMoving: function(item, callback) {
-            const overlappingItem = checkCriticalCodeOverlap(item, items.get());
-            if (overlappingItem) {
-                // Only show warning on first violation in a drag sequence
-                showOverlapWarning(item, overlappingItem);
-                callback(null); // Prevent the move
-            } else {
-                callback(item); // Allow the move
-            }
-        },
         onAdd: function(item, callback) {
             const overlappingItem = checkCriticalCodeOverlap(item, items.get());
             if (overlappingItem) {
@@ -378,51 +368,20 @@ function initializeTimeline() {
     const debouncedCustomization = () => {
         if (customizationTimeout) clearTimeout(customizationTimeout);
         customizationTimeout = setTimeout(() => {
-            console.log('Applying timeline customizations...');
             customizeTimelineHeaders();
             addWeekendStyling();
             addWeekendColumnIndicators();
-        }, 100);
+        }, 1000);
     };
 
-    // Add timeline event listeners for dynamic updates
+    // Add only essential timeline event listeners for dynamic updates
     timeline.on('rangechange', debouncedCustomization);
-    timeline.on('changed', debouncedCustomization);
-    
-    // Additional events that may cause DOM redraw
-    timeline.on('itemover', debouncedCustomization);
-    timeline.on('itemout', debouncedCustomization);
-    timeline.on('select', debouncedCustomization);
-    timeline.on('itemupdate', debouncedCustomization);
-    
-    // Critical editing events that cause immediate DOM changes
-    timeline.on('itemMoving', () => {
-        // During active dragging, schedule immediate re-customization
-        setTimeout(() => {
-            customizeTimelineHeaders();
-            addWeekendStyling();
-            addWeekendColumnIndicators();
-        }, 10);
-    });
-    
-    timeline.on('itemResizing', () => {
-        // During active resizing, schedule immediate re-customization
-        setTimeout(() => {
-            customizeTimelineHeaders();
-            addWeekendStyling();
-            addWeekendColumnIndicators();
-        }, 10);
-    });
     
     // Add weekend styling and custom headers after timeline is rendered
     setTimeout(() => {
-        console.log('Initial timeline setup - adding headers and styling');
         customizeTimelineHeaders();
         addWeekendStyling();
         addWeekendColumnIndicators();
-        
-        // Set up continuous monitoring for DOM changes
-        startDOMObserver();
     }, 1000);
     
     console.log('✅ Timeline initialized successfully with selective overlap prevention');
@@ -1499,7 +1458,8 @@ function setTimelineView(view) {
     setTimeout(() => {
         customizeTimelineHeaders();
         addWeekendStyling();
-    }, 300);
+        addWeekendColumnIndicators();
+    }, 500);
     
     showToast(`Switched to ${view} view`, 'success');
 }
@@ -2187,68 +2147,8 @@ function addWeekendColumnIndicators() {
  * Set up DOM observer to detect when vis-timeline redraws headers
  */
 function startDOMObserver() {
-    const timelineContainer = document.getElementById('timelineContainer');
-    if (!timelineContainer) return;
-    
-    const timeAxis = timelineContainer.querySelector('.vis-time-axis');
-    if (!timeAxis) return;
-    
-    // Create observer to watch for changes in the time axis
-    const observer = new MutationObserver((mutations) => {
-        let needsUpdate = false;
-        
-        mutations.forEach((mutation) => {
-            // Check if any date labels were modified
-            if (mutation.type === 'childList' || mutation.type === 'characterData') {
-                const target = mutation.target;
-                if (target.classList && target.classList.contains('vis-text')) {
-                    needsUpdate = true;
-                } else if (target.closest && target.closest('.vis-time-axis')) {
-                    needsUpdate = true;
-                }
-            }
-        });
-        
-        if (needsUpdate) {
-            // Debounced refresh to prevent spam
-            clearTimeout(window.dowUpdateTimeout);
-            window.dowUpdateTimeout = setTimeout(() => {
-                customizeTimelineHeaders();
-                addWeekendStyling();
-                addWeekendColumnIndicators();
-            }, 800); // Increased delay to reduce frequency
-        }
-    });
-    
-    // Start observing with more aggressive settings
-    observer.observe(timeAxis, {
-        childList: true,
-        subtree: true,
-        characterData: true,
-        attributes: true,
-        attributeOldValue: true,
-        characterDataOldValue: true
-    });
-    
-    // Reduce frequency of content observer
-    const contentObserver = new MutationObserver(() => {
-        clearTimeout(window.contentUpdateTimeout);
-        window.contentUpdateTimeout = setTimeout(() => {
-            customizeTimelineHeaders();
-            addWeekendStyling();
-            addWeekendColumnIndicators();
-        }, 1000); // Much longer delay
-    });
-    
-    contentObserver.observe(timelineContainer, {
-        childList: true,
-        subtree: true
-    });
-    
-    // Set up continuous monitoring during editing sessions
-    startContinuousMonitoring();
-    
-    // Observer started - reduced logging
+    // DOM observer disabled to prevent performance issues and console spam
+    // Timeline customizations now only applied on initial load and view changes
 }
 
 /**
@@ -2578,25 +2478,11 @@ function showCrossRowMoveConfirmation(dragInfo) {
 }
 
 /**
- * Start continuous monitoring to catch vis-timeline editing states
+ * Continuous monitoring disabled for performance
  */
 function startContinuousMonitoring() {
-    // Monitor for active editing states every 100ms
-    setInterval(() => {
-        const timelineContainer = document.getElementById('timelineContainer');
-        if (!timelineContainer) return;
-        
-        // Check if timeline is in an editing state
-        const isDragging = timelineContainer.querySelector('.vis-item.vis-selected');
-        const hasDateLabelsWithoutDOW = timelineContainer.querySelectorAll('.vis-time-axis .vis-text.vis-minor:not(:has(.dow-indicator))').length > 0;
-        
-        if (isDragging || hasDateLabelsWithoutDOW) {
-            // Immediately restore formatting during editing
-            customizeTimelineHeaders();
-            addWeekendStyling();
-            addWeekendColumnIndicators();
-        }
-    }, 100);
+    // Continuous monitoring disabled to prevent performance issues
+    // DOW indicators and styling only applied on initial load and manual refresh
 }
 
 /**
