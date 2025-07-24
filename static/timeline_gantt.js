@@ -169,9 +169,9 @@ function initializeTimeline() {
                 group: assignment.pilotId,
                 start: startDate,
                 end: inclusiveEndDate,
-                content: createWingletBar(dutyCode, dutyType),
+                content: `<span style="font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,0.3); letter-spacing: 0.5px;">${dutyCode}</span>`,
                 title: createTooltipContent(assignment, dutyCode),
-                className: 'custom-timeline-item',
+                style: `background: linear-gradient(135deg, ${dutyType.color} 0%, ${adjustBrightness(dutyType.color, -15)} 100%); color: ${dutyType.textColor}; border: 1px solid ${adjustBrightness(dutyType.color, -20)}; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.15);`,
                 duty_code: dutyCode,
                 block_id: assignment.blockId || assignment.block_id,
                 pilotId: assignment.pilotId,
@@ -292,136 +292,73 @@ function initializeTimeline() {
         console.log('✅ Winglet bars should now be visible without DOM conflicts');
     }, 100);
     
-    // Add custom CSS for winglet bars
-    addWingletBarStyles();
+    // Add custom CSS for enhanced data bars
+    addEnhancedBarStyles();
     
-    console.log('✅ Timeline initialized successfully with selective overlap prevention and winglet bars');
+    console.log('✅ Timeline initialized successfully with selective overlap prevention and enhanced data bars');
 }
 
 /**
- * Create winglet bar HTML for timeline items
+ * Utility function to adjust color brightness
  */
-function createWingletBar(dutyCode, dutyType) {
-    return `
-        <div class="winglet-container">
-            <div class="winglet-left" style="border-right-color: ${dutyType.color};"></div>
-            <div class="winglet-bar" style="background-color: ${dutyType.color}; color: ${dutyType.textColor};">
-                <span class="duty-code">${dutyCode}</span>
-            </div>
-            <div class="winglet-right" style="border-left-color: ${dutyType.color};"></div>
-        </div>
-    `;
+function adjustBrightness(hex, percent) {
+    // Remove # if present
+    hex = hex.replace('#', '');
+    
+    // Convert to RGB
+    const r = parseInt(hex.substring(0, 2), 16);
+    const g = parseInt(hex.substring(2, 4), 16);
+    const b = parseInt(hex.substring(4, 6), 16);
+    
+    // Adjust brightness
+    const newR = Math.max(0, Math.min(255, r + (r * percent / 100)));
+    const newG = Math.max(0, Math.min(255, g + (g * percent / 100)));
+    const newB = Math.max(0, Math.min(255, b + (b * percent / 100)));
+    
+    // Convert back to hex
+    return `#${Math.round(newR).toString(16).padStart(2, '0')}${Math.round(newG).toString(16).padStart(2, '0')}${Math.round(newB).toString(16).padStart(2, '0')}`;
 }
 
 /**
- * Add custom CSS styles for winglet bars
+ * Add enhanced bar styling
  */
-function addWingletBarStyles() {
-    const existingStyle = document.getElementById('winglet-styles');
-    if (existingStyle) return; // Already added
+function addEnhancedBarStyles() {
+    const existingStyle = document.getElementById('enhanced-bar-styles');
+    if (existingStyle) return;
     
     const style = document.createElement('style');
-    style.id = 'winglet-styles';
+    style.id = 'enhanced-bar-styles';
     style.textContent = `
-        /* Custom timeline item styling */
-        .vis-item.custom-timeline-item {
+        /* Enhanced timeline items */
+        .vis-item {
+            transition: all 0.2s ease !important;
+            font-family: 'Inter', sans-serif !important;
+        }
+        
+        .vis-item:hover {
+            transform: translateY(-1px) !important;
+            filter: brightness(1.1) saturate(1.1) !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25) !important;
+        }
+        
+        .vis-item.vis-selected {
+            transform: translateY(-2px) scale(1.02) !important;
+            filter: brightness(1.15) saturate(1.2) !important;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3) !important;
+            border-width: 2px !important;
+        }
+        
+        /* Timeline styling */
+        .vis-timeline {
             background: transparent !important;
-            border: none !important;
-            box-shadow: none !important;
-            padding: 0 !important;
-            overflow: visible !important;
-            height: 12px !important;
         }
         
-        /* Winglet container */
-        .winglet-container {
-            display: flex;
-            align-items: center;
-            height: 12px;
-            width: 100%;
-            position: relative;
+        .vis-panel.vis-background {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.3) 0%, rgba(51, 65, 85, 0.3) 100%) !important;
         }
         
-        /* Left winglet - angled end */
-        .winglet-left {
-            width: 0;
-            height: 0;
-            border-top: 6px solid transparent;
-            border-bottom: 6px solid transparent;
-            border-right: 8px solid #3b82f6; /* Default color, overridden inline */
-            flex-shrink: 0;
-        }
-        
-        /* Center bar */
-        .winglet-bar {
-            flex: 1;
-            height: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 10px;
-            font-weight: 600;
-            letter-spacing: 0.5px;
-            position: relative;
-            min-width: 20px;
-        }
-        
-        /* Right winglet - angled end */
-        .winglet-right {
-            width: 0;
-            height: 0;
-            border-top: 6px solid transparent;
-            border-bottom: 6px solid transparent;
-            border-left: 8px solid #3b82f6; /* Default color, overridden inline */
-            flex-shrink: 0;
-        }
-        
-        /* Duty code text */
-        .duty-code {
-            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-            font-family: 'Inter', sans-serif;
-        }
-        
-        /* Hover effects */
-        .vis-item.custom-timeline-item:hover .winglet-container {
-            filter: brightness(1.1);
-            transform: scale(1.02);
-            transition: all 0.2s ease;
-        }
-        
-        /* Selection effects */
-        .vis-item.custom-timeline-item.vis-selected .winglet-container {
-            filter: brightness(1.2) saturate(1.3);
-            transform: scale(1.05);
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-        }
-        
-        /* Alternative SVG-based winglet design */
-        .winglet-svg {
-            height: 12px;
-            width: 100%;
-            overflow: visible;
-        }
-        
-        .winglet-svg-path {
-            filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.2));
-        }
-        
-        /* Compact styling for short duration items */
-        .vis-item.custom-timeline-item[style*="width: 1"] .winglet-left,
-        .vis-item.custom-timeline-item[style*="width: 2"] .winglet-left {
-            border-right-width: 4px;
-        }
-        
-        .vis-item.custom-timeline-item[style*="width: 1"] .winglet-right,
-        .vis-item.custom-timeline-item[style*="width: 2"] .winglet-right {
-            border-left-width: 4px;
-        }
-        
-        .vis-item.custom-timeline-item[style*="width: 1"] .winglet-left,
-        .vis-item.custom-timeline-item[style*="width: 1"] .winglet-right {
-            border-top-width: 4px;
-            border-bottom-width: 4px;
+        .vis-panel.vis-center {
+            background: transparent !important;
         }
     `;
     
@@ -826,11 +763,11 @@ function changeAssignmentCode(itemId, newCode) {
     const dutyType = DUTY_TYPES[newCode];
     if (!dutyType) return;
     
-    // Update the item visually with new winglet bar
+    // Update the item visually with enhanced styling
     const updatedItem = {
         ...item,
-        content: createWingletBar(newCode, dutyType),
-        className: 'custom-timeline-item',
+        content: `<span style="font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,0.3); letter-spacing: 0.5px;">${newCode}</span>`,
+        style: `background: linear-gradient(135deg, ${dutyType.color} 0%, ${adjustBrightness(dutyType.color, -15)} 100%); color: ${dutyType.textColor}; border: 1px solid ${adjustBrightness(dutyType.color, -20)}; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.15);`,
         duty_code: newCode,
         title: createTooltipContent({
             ...item,
