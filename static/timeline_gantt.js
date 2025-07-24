@@ -9,6 +9,7 @@ let scheduleData = [];
 let filteredCodes = new Set();
 let currentView = 'month';
 let pilotsData = [];
+let crewMetricsVisible = false;
 
 // Duty type configurations
 const DUTY_TYPES = {
@@ -2433,4 +2434,184 @@ function startContinuousMonitoring() {
             addWeekendColumnIndicators();
         }
     }, 100);
+}
+
+/**
+ * Toggle crew metrics panel visibility
+ */
+function toggleCrewMetrics() {
+    const panel = document.getElementById('crewMetricsPanel');
+    if (!panel) return;
+    
+    crewMetricsVisible = !crewMetricsVisible;
+    
+    if (crewMetricsVisible) {
+        panel.style.display = 'block';
+        calculateAndDisplayCrewMetrics();
+    } else {
+        panel.style.display = 'none';
+    }
+}
+
+/**
+ * Calculate comprehensive crew metrics from schedule data
+ */
+function calculateAndDisplayCrewMetrics() {
+    if (!scheduleData || scheduleData.length === 0) {
+        console.log('No schedule data available for metrics calculation');
+        return;
+    }
+    
+    const metrics = {};
+    const fleetTotals = {
+        daysAvailable: 0,
+        daysWorked: 0,
+        incentiveDays: 0,
+        requestedOff: 0,
+        scheduleChanges: 0 // Will be implemented later
+    };
+    
+    // Group assignments by pilot
+    const pilotAssignments = {};
+    scheduleData.forEach(assignment => {
+        const pilotId = assignment.pilot_id || assignment.user_id;
+        if (!pilotAssignments[pilotId]) {
+            pilotAssignments[pilotId] = [];
+        }
+        pilotAssignments[pilotId].push(assignment);
+    });
+    
+    // Calculate metrics for each pilot
+    Object.keys(pilotAssignments).forEach(pilotId => {
+        const pilot = pilotsData.find(p => p.id == pilotId);
+        const pilotName = pilot ? pilot.name : `Pilot ${pilotId}`;
+        
+        const assignments = pilotAssignments[pilotId];
+        
+        metrics[pilotId] = {
+            name: pilotName,
+            daysAvailable: 0,
+            daysWorked: 0,
+            incentiveDays: 0,
+            requestedOff: 0,
+            scheduleChanges: 0
+        };
+        
+        assignments.forEach(assignment => {
+            const duration = calculateAssignmentDuration(assignment.start_date, assignment.end_date);
+            const code = assignment.duty_code;
+            
+            // Days Available: P, S, H, T, R
+            if (['P', 'S', 'H', 'T', 'R'].includes(code)) {
+                metrics[pilotId].daysAvailable += duration;
+                fleetTotals.daysAvailable += duration;
+            }
+            
+            // Days Worked: P, S, H, T, R, V
+            if (['P', 'S', 'H', 'T', 'R', 'V'].includes(code)) {
+                metrics[pilotId].daysWorked += duration;
+                fleetTotals.daysWorked += duration;
+            }
+            
+            // Incentive Days: I
+            if (code === 'I') {
+                metrics[pilotId].incentiveDays += duration;
+                fleetTotals.incentiveDays += duration;
+            }
+            
+            // Requested Off: X
+            if (code === 'X') {
+                metrics[pilotId].requestedOff += duration;
+                fleetTotals.requestedOff += duration;
+            }
+        });
+    });
+    
+    displayMetricsTable(metrics);
+    displayFleetSummary(fleetTotals);
+}
+
+/**
+ * Calculate assignment duration in days
+ */
+function calculateAssignmentDuration(startDate, endDate) {
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    const diffTime = end - start;
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1; // +1 to include both start and end dates
+    return diffDays;
+}
+
+/**
+ * Display metrics table
+ */
+function displayMetricsTable(metrics) {
+    const container = document.getElementById('metricsTableContainer');
+    if (!container) return;
+    
+    let tableHTML = `
+        <table class="metrics-table">
+            <thead>
+                <tr>
+                    <th>Pilot</th>
+                    <th>Days Available<br><small>P,S,H,T,R</small></th>
+                    <th>Days Worked<br><small>P,S,H,T,R,V</small></th>
+                    <th>Incentive Days<br><small>I</small></th>
+                    <th>Requested Off<br><small>X</small></th>
+                    <th>Schedule Changes<br><small>Coming Soon</small></th>
+                </tr>
+            </thead>
+            <tbody>
+    `;
+    
+    Object.values(metrics).forEach(pilot => {
+        tableHTML += `
+            <tr>
+                <td class="pilot-name">${pilot.name}</td>
+                <td class="metric-value ${pilot.daysAvailable === 0 ? 'zero' : pilot.daysAvailable > 20 ? 'high' : ''}">${pilot.daysAvailable}</td>
+                <td class="metric-value ${pilot.daysWorked === 0 ? 'zero' : pilot.daysWorked > 20 ? 'high' : ''}">${pilot.daysWorked}</td>
+                <td class="metric-value ${pilot.incentiveDays === 0 ? 'zero' : pilot.incentiveDays > 5 ? 'high' : ''}">${pilot.incentiveDays}</td>
+                <td class="metric-value ${pilot.requestedOff === 0 ? 'zero' : pilot.requestedOff > 10 ? 'warning' : ''}">${pilot.requestedOff}</td>
+                <td class="metric-value zero">-</td>
+            </tr>
+        `;
+    });
+    
+    tableHTML += `
+            </tbody>
+        </table>
+    `;
+    
+    container.innerHTML = tableHTML;
+}
+
+/**
+ * Display fleet summary
+ */
+function displayFleetSummary(fleetTotals) {
+    const container = document.getElementById('fleetSummary');
+    if (!container) return;
+    
+    container.innerHTML = `
+        <div class="summary-stat">
+            <span class="summary-stat-value">${fleetTotals.daysAvailable}</span>
+            <span class="summary-stat-label">Days Available</span>
+        </div>
+        <div class="summary-stat">
+            <span class="summary-stat-value">${fleetTotals.daysWorked}</span>
+            <span class="summary-stat-label">Days Worked</span>
+        </div>
+        <div class="summary-stat">
+            <span class="summary-stat-value">${fleetTotals.incentiveDays}</span>
+            <span class="summary-stat-label">Incentive Days</span>
+        </div>
+        <div class="summary-stat">
+            <span class="summary-stat-value">${fleetTotals.requestedOff}</span>
+            <span class="summary-stat-label">Requested Off</span>
+        </div>
+        <div class="summary-stat">
+            <span class="summary-stat-value">-</span>
+            <span class="summary-stat-label">Schedule Changes</span>
+        </div>
+    `;
 }

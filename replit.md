@@ -118,6 +118,17 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
+### July 24, 2025 - Comprehensive Crew Metrics Analytics Dashboard
+- **Complete Statistics System**: Added "Crew Metrics" panel with comprehensive pilot scheduling analytics
+- **Five Key Metrics**: Days Available (P,S,H,T,R), Days Worked (P,S,H,T,R,V), Incentive Days (I), Requested Off (X), Schedule Changes (coming soon)
+- **Individual Pilot Tracking**: Per-pilot breakdown with color-coded values (zero=gray, high=green, warning=orange)
+- **Fleet Summary Dashboard**: Total fleet statistics with real-time calculations from database assignments
+- **Professional UI Panel**: Fixed-position sliding panel with glassmorphism styling and tabular data presentation
+- **Real-Time Calculations**: Metrics update automatically from live schedule data with assignment duration calculations
+- **Smart Color Coding**: Visual indicators for performance levels - zero values grayed out, high performers highlighted
+- **Cross-Row Drag Integration**: Crew metrics recalculate when assignments are moved between pilots
+- **Toggle Button Access**: One-click access via "Crew Metrics" button in timeline controls section
+
 ### July 24, 2025 - Advanced DOW Stability System for Timeline Editing
 - **Aggressive DOM Monitoring**: Implemented multi-layered observer system with MutationObserver, continuous monitoring, and editing-state detection
 - **Real-Time Recovery**: Added immediate formatting restoration during active drag/resize operations with 5-10ms response times

@@ -439,6 +439,132 @@
             color: #e2e8f0;
             box-shadow: 0 0 0 0.2rem rgba(59, 130, 246, 0.25);
         }
+
+        /* Crew Metrics Panel */
+        .crew-metrics-panel {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            width: 600px;
+            max-height: 80vh;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            z-index: 1000;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .metrics-header {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .metrics-header h3 {
+            margin: 0;
+            color: var(--primary-blue);
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .metrics-content {
+            padding: 1.5rem;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+
+        .metrics-table {
+            width: 100%;
+            margin-bottom: 1.5rem;
+        }
+
+        .metrics-table th {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--primary-blue);
+            font-weight: 600;
+            padding: 0.75rem 0.5rem;
+            font-size: 0.875rem;
+            text-align: center;
+            border: 1px solid var(--glass-border);
+        }
+
+        .metrics-table td {
+            padding: 0.5rem;
+            text-align: center;
+            border: 1px solid var(--glass-border);
+            font-size: 0.875rem;
+        }
+
+        .metrics-table tr:nth-child(even) {
+            background: rgba(100, 116, 139, 0.1);
+        }
+
+        .pilot-name {
+            text-align: left !important;
+            font-weight: 500;
+            color: #e2e8f0;
+        }
+
+        .metric-value {
+            font-weight: 600;
+            color: #3b82f6;
+        }
+
+        .metric-value.zero {
+            color: #64748b;
+        }
+
+        .metric-value.high {
+            color: #22c55e;
+        }
+
+        .metric-value.warning {
+            color: #f59e0b;
+        }
+
+        .summary-card {
+            background: rgba(59, 130, 246, 0.05);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .summary-card h4 {
+            color: var(--primary-blue);
+            font-size: 1rem;
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+        }
+
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 0.75rem;
+        }
+
+        .summary-stat {
+            text-align: center;
+        }
+
+        .summary-stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-blue);
+            display: block;
+        }
+
+        .summary-stat-label {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
     </style>
 </head>
 <body>
@@ -492,6 +618,9 @@
                         <button type="button" class="btn btn-sm" onclick="exportToCSV()">
                             <i class="fas fa-download me-1"></i>Export CSV
                         </button>
+                        <button type="button" class="btn btn-sm" onclick="toggleCrewMetrics()">
+                            <i class="fas fa-chart-bar me-1"></i>Crew Metrics
+                        </button>
                         <button type="button" class="btn btn-sm" onclick="refreshData()">
                             <i class="fas fa-sync-alt me-1"></i>Refresh
                         </button>
@@ -517,6 +646,27 @@
             </h5>
             <div class="row" id="statsContainer">
                 <!-- Dynamically populated -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Crew Metrics Panel -->
+    <div id="crewMetricsPanel" class="crew-metrics-panel" style="display: none;">
+        <div class="metrics-header">
+            <h3><i class="fas fa-chart-bar me-2"></i>Crew Metrics</h3>
+            <button class="btn btn-sm btn-outline-light" onclick="toggleCrewMetrics()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="metrics-content">
+            <div id="metricsTableContainer">
+                <!-- Metrics table will be populated here -->
+            </div>
+            <div class="summary-card">
+                <h4>Fleet Summary</h4>
+                <div id="fleetSummary" class="summary-stats">
+                    <!-- Fleet totals will be populated here -->
+                </div>
             </div>
         </div>
     </div>
