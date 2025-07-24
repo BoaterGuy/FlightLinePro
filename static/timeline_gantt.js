@@ -171,7 +171,7 @@ function initializeTimeline() {
                 end: inclusiveEndDate,
                 content: `<span style="font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,0.3); letter-spacing: 0.5px;">${dutyCode}</span>`,
                 title: createTooltipContent(assignment, dutyCode),
-                style: `background: linear-gradient(135deg, ${dutyType.color} 0%, ${adjustBrightness(dutyType.color, -15)} 100%); color: ${dutyType.textColor}; border: 1px solid ${adjustBrightness(dutyType.color, -20)}; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.15);`,
+                style: `background: linear-gradient(135deg, ${dutyType.color} 0%, ${adjustBrightness(dutyType.color, -10)} 50%, ${adjustBrightness(dutyType.color, -25)} 100%); color: ${dutyType.textColor}; border: 2px solid ${adjustBrightness(dutyType.color, 20)}; border-radius: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.3);`,
                 duty_code: dutyCode,
                 block_id: assignment.blockId || assignment.block_id,
                 pilotId: assignment.pilotId,
@@ -329,23 +329,25 @@ function addEnhancedBarStyles() {
     const style = document.createElement('style');
     style.id = 'enhanced-bar-styles';
     style.textContent = `
-        /* Enhanced timeline items */
+        /* Enhanced bubble timeline items */
         .vis-item {
-            transition: all 0.2s ease !important;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
             font-family: 'Inter', sans-serif !important;
+            min-height: 24px !important;
+            padding: 4px 12px !important;
         }
         
         .vis-item:hover {
-            transform: translateY(-1px) !important;
-            filter: brightness(1.1) saturate(1.1) !important;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25) !important;
+            transform: translateY(-2px) scale(1.05) !important;
+            filter: brightness(1.15) saturate(1.2) !important;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3), inset 0 2px 0 rgba(255,255,255,0.4) !important;
         }
         
         .vis-item.vis-selected {
-            transform: translateY(-2px) scale(1.02) !important;
-            filter: brightness(1.15) saturate(1.2) !important;
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3) !important;
-            border-width: 2px !important;
+            transform: translateY(-3px) scale(1.08) !important;
+            filter: brightness(1.2) saturate(1.3) !important;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4), inset 0 2px 0 rgba(255,255,255,0.5) !important;
+            border-width: 3px !important;
         }
         
         /* Timeline styling */
@@ -767,7 +769,7 @@ function changeAssignmentCode(itemId, newCode) {
     const updatedItem = {
         ...item,
         content: `<span style="font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,0.3); letter-spacing: 0.5px;">${newCode}</span>`,
-        style: `background: linear-gradient(135deg, ${dutyType.color} 0%, ${adjustBrightness(dutyType.color, -15)} 100%); color: ${dutyType.textColor}; border: 1px solid ${adjustBrightness(dutyType.color, -20)}; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.15);`,
+        style: `background: linear-gradient(135deg, ${dutyType.color} 0%, ${adjustBrightness(dutyType.color, -10)} 50%, ${adjustBrightness(dutyType.color, -25)} 100%); color: ${dutyType.textColor}; border: 2px solid ${adjustBrightness(dutyType.color, 20)}; border-radius: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.3);`,
         duty_code: newCode,
         title: createTooltipContent({
             ...item,
