@@ -170,13 +170,13 @@ function initializeTimeline() {
                 start: startDate,
                 end: inclusiveEndDate,
                 content: `<span style="font-weight: 500;">${dutyCode}</span>`,
-                title: createTooltipContent(assignment, dutyCode),
+                title: '', // Disable native tooltip in favor of custom one
                 style: `background-color: ${dutyType.color}; color: ${dutyType.textColor}; border: 1px solid ${dutyType.color};`,
                 duty_code: dutyCode,
                 block_id: assignment.blockId || assignment.block_id,
                 pilotId: assignment.pilotId,
-                flight_number: assignment.flightNumber,
-                aircraft_tail: assignment.aircraftTail,
+                flight_number: assignment.flightNumber || assignment.flight_number,
+                aircraft_tail: assignment.aircraftTail || assignment.aircraft_tail,
                 notes: assignment.notes
             };
         })
@@ -296,15 +296,78 @@ function initializeTimeline() {
     console.log('✅ Timeline initialized successfully');
 }
 
+// State tracking for editing
+let isEditing = false;
+let currentlyEditingItem = null;
+let customTooltip = null;
+
 /**
  * Setup timeline event handlers
  */
 function setupEventHandlers() {
-    // Item moved/updated
+    // Custom tooltip handling
     timeline.on('itemover', function(properties) {
+        if (isEditing) {
+            // Hide native tooltip during editing and highlight the row
+            hideNativeTooltip();
+            highlightActiveRow(properties.group);
+            return;
+        }
+        
         const item = timeline.itemsData.get(properties.item);
-        if (item && item.title) {
-            // Enhanced tooltip is already set in title
+        if (item) {
+            showCustomTooltip(properties.event, item);
+        }
+    });
+    
+    timeline.on('itemout', function(properties) {
+        if (!isEditing) {
+            hideCustomTooltip();
+        }
+        clearRowHighlight();
+    });
+    
+    // Track editing states
+    timeline.on('itemMoving', function(properties) {
+        isEditing = true;
+        currentlyEditingItem = properties.item;
+        hideCustomTooltip();
+        hideNativeTooltip();
+        
+        // Highlight the active row
+        const item = timeline.itemsData.get(properties.item);
+        if (item) {
+            highlightActiveRow(item.group);
+        }
+    });
+    
+    timeline.on('itemResizing', function(properties) {
+        isEditing = true;
+        currentlyEditingItem = properties.item;
+        hideCustomTooltip();
+        hideNativeTooltip();
+        
+        // Highlight the active row
+        const item = timeline.itemsData.get(properties.item);
+        if (item) {
+            highlightActiveRow(item.group);
+        }
+    });
+    
+    // End editing state
+    timeline.on('changed', function(properties) {
+        if (properties.items && properties.items.length > 0) {
+            // Update database
+            properties.items.forEach(itemId => {
+                updateAssignmentInDatabase(itemId);
+            });
+            
+            // Reset editing state
+            setTimeout(() => {
+                isEditing = false;
+                currentlyEditingItem = null;
+                clearRowHighlight();
+            }, 100);
         }
     });
     
@@ -313,29 +376,14 @@ function setupEventHandlers() {
         if (properties.item) {
             editAssignment(properties.item);
         } else if (properties.group !== undefined) {
-            // Double-click on group area to add assignment
             showAddAssignmentModal(properties.group, properties.time);
         }
-    });
-    
-    // Item moved
-    timeline.on('itemover', function(properties) {
-        // This will be handled by the existing drag handlers
     });
     
     // Context menu
     timeline.on('contextmenu', function(properties) {
         properties.event.preventDefault();
         showContextMenu(properties.event, properties);
-    });
-    
-    // Item drag/resize
-    timeline.on('changed', function(properties) {
-        if (properties.items && properties.items.length > 0) {
-            properties.items.forEach(itemId => {
-                updateAssignmentInDatabase(itemId);
-            });
-        }
     });
 }
 
@@ -1175,6 +1223,127 @@ function startDOMObserver() {
     startContinuousMonitoring();
     
     console.log('Enhanced DOM observer started for timeline customizations');
+}
+
+/**
+ * Show custom tooltip
+ */
+function showCustomTooltip(event, item) {
+    hideCustomTooltip();
+    
+    const code = item.content || item.duty_code;
+    const dutyType = DUTY_TYPES[code] || { name: 'Unknown' };
+    const startDate = item.start.toLocaleDateString();
+    const endDate = item.end.toLocaleDateString();
+    const duration = Math.ceil((item.end - item.start) / (1000 * 60 * 60 * 24)) + 1;
+    
+    let tooltipContent = `<div class="custom-tooltip-header"><strong>${dutyType.name}</strong></div>`;
+    tooltipContent += `<div class="custom-tooltip-dates">${startDate} - ${endDate}</div>`;
+    tooltipContent += `<div class="custom-tooltip-duration">Duration: ${duration} day${duration > 1 ? 's' : ''}</div>`;
+    
+    if (item.flightNumber || item.flight_number) {
+        tooltipContent += `<div class="custom-tooltip-flight">Flight: ${item.flightNumber || item.flight_number}</div>`;
+    }
+    
+    if (item.aircraftTail || item.aircraft_tail) {
+        tooltipContent += `<div class="custom-tooltip-aircraft">Aircraft: ${item.aircraftTail || item.aircraft_tail}</div>`;
+    }
+    
+    if (item.notes) {
+        tooltipContent += `<div class="custom-tooltip-notes">Notes: ${item.notes}</div>`;
+    }
+    
+    customTooltip = document.createElement('div');
+    customTooltip.className = 'custom-timeline-tooltip';
+    customTooltip.innerHTML = tooltipContent;
+    customTooltip.style.cssText = `
+        position: fixed;
+        top: ${event.pageY - 10}px;
+        left: ${event.pageX + 15}px;
+        background: rgba(30, 41, 59, 0.95);
+        color: white;
+        padding: 12px;
+        border-radius: 8px;
+        border: 1px solid rgba(100, 116, 139, 0.5);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(10px);
+        z-index: 10000;
+        font-size: 13px;
+        line-height: 1.4;
+        max-width: 300px;
+        pointer-events: none;
+    `;
+    
+    document.body.appendChild(customTooltip);
+}
+
+/**
+ * Hide custom tooltip
+ */
+function hideCustomTooltip() {
+    if (customTooltip) {
+        customTooltip.remove();
+        customTooltip = null;
+    }
+}
+
+/**
+ * Hide native vis-timeline tooltip
+ */
+function hideNativeTooltip() {
+    const nativeTooltips = document.querySelectorAll('.vis-tooltip');
+    nativeTooltips.forEach(tooltip => {
+        tooltip.style.display = 'none';
+    });
+}
+
+/**
+ * Highlight active row during editing
+ */
+function highlightActiveRow(groupId) {
+    clearRowHighlight();
+    
+    const timelineContainer = document.getElementById('timelineContainer');
+    if (!timelineContainer) return;
+    
+    // Find the group label for this row
+    const groupLabels = timelineContainer.querySelectorAll('.vis-labelset .vis-label');
+    groupLabels.forEach((label, index) => {
+        if (index === groupId) {
+            label.style.cssText += `
+                background-color: rgba(59, 130, 246, 0.2) !important;
+                border-left: 4px solid #3b82f6 !important;
+                font-weight: 700 !important;
+                color: #3b82f6 !important;
+            `;
+            label.classList.add('active-editing-row');
+        }
+    });
+    
+    // Also highlight the corresponding content row
+    const contentRows = timelineContainer.querySelectorAll('.vis-itemset .vis-group');
+    if (contentRows[groupId]) {
+        contentRows[groupId].style.cssText += `
+            background-color: rgba(59, 130, 246, 0.08) !important;
+            border-left: 4px solid #3b82f6 !important;
+        `;
+        contentRows[groupId].classList.add('active-editing-row');
+    }
+}
+
+/**
+ * Clear row highlighting
+ */
+function clearRowHighlight() {
+    const activeRows = document.querySelectorAll('.active-editing-row');
+    activeRows.forEach(row => {
+        row.classList.remove('active-editing-row');
+        // Reset styles
+        row.style.backgroundColor = '';
+        row.style.borderLeft = '';
+        row.style.fontWeight = '';
+        row.style.color = '';
+    });
 }
 
 /**
