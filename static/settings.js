@@ -246,6 +246,15 @@ function formatPhoneInput(input) {
 document.addEventListener('DOMContentLoaded', function() {
     loadCrewMembers();
     initializeEventListeners();
+    
+    // Check if we need to auto-open a specific pilot from URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const pilotId = urlParams.get('pilot');
+    if (pilotId) {
+        setTimeout(() => {
+            editCrewMember(parseInt(pilotId));
+        }, 500);
+    }
 });
 
 /**

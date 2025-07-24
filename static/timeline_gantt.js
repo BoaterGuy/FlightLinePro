@@ -2732,7 +2732,11 @@ function displayMetricsTable(metrics) {
     Object.values(metrics).forEach(pilot => {
         tableHTML += `
             <tr>
-                <td class="pilot-name">${pilot.name}${getTrainingStatusBadge(pilot)}</td>
+                <td class="pilot-name">
+                    <a href="/settings?pilot=${pilot.id}" class="pilot-link text-decoration-none" style="color: inherit;">
+                        ${pilot.name}${getTrainingStatusBadge(pilot)}
+                    </a>
+                </td>
                 <td class="metric-value ${pilot.daysAvailable === 0 ? 'zero' : pilot.daysAvailable > 20 ? 'high' : ''}">${pilot.daysAvailable}</td>
                 <td class="metric-value ${pilot.daysWorked === 0 ? 'zero' : pilot.daysWorked > 20 ? 'high' : ''}">${pilot.daysWorked}</td>
                 <td class="metric-value ${pilot.incentiveDays === 0 ? 'zero' : pilot.incentiveDays > 5 ? 'high' : ''}">${pilot.incentiveDays}</td>

@@ -123,6 +123,7 @@ Preferred communication style: Simple, everyday language.
 - **Aviation-Specific Rules**: Implemented 135.299 (12 months), 135.297 (6 months), 135.293 (12 months) validity periods with 1-month early/late grace
 - **Enhanced Status Indicators**: 39-day early warning system with color-coded badges - Current (green), 39-Day Warning (blue), Grace Early (green), Base Month (amber), Grace Late (red), Expired (dark)
 - **Universal Status Badges**: Training status badges appear next to crew member names throughout the entire system - Settings page, Contacts directory, and Timeline Gantt chart
+- **Clickable Pilot Names**: Pilot names in timeline crew metrics table are hyperlinked to automatically open their crew member data cards in settings page
 - **Professional Status Text**: Clear status messages like "In Grace EARLY Month", "BASE MONTH", "In Grace LATE Month" with precise day counts
 - **Grace Period Logic**: Training completed early/late counted as base month - maintains proper scheduling cycles
 - **Visual Status Indicators**: Enhanced cards with left border colors, hover effects, and professional badge styling
