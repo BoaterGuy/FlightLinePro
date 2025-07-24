@@ -918,11 +918,14 @@ function addDOWHeaderRow() {
     const timelineContainer = document.getElementById('timelineContainer');
     if (!timelineContainer) return;
     
-    // Check if DOW row already exists
-    if (timelineContainer.querySelector('.dow-header-row')) return;
-    
     const timeAxis = timelineContainer.querySelector('.vis-time-axis');
     if (!timeAxis) return;
+    
+    // Remove existing DOW row before creating new one
+    const existingDowRow = timelineContainer.querySelector('.dow-header-row');
+    if (existingDowRow) {
+        existingDowRow.remove();
+    }
     
     const range = timeline.getWindow();
     const startDate = new Date(range.start);
@@ -939,8 +942,8 @@ function addDOWHeaderRow() {
         height: 25px;
         background-color: rgba(30, 41, 59, 0.95);
         border-top: 1px solid rgba(100, 116, 139, 0.3);
-        display: flex;
-        z-index: 10;
+        z-index: 20;
+        overflow: hidden;
     `;
     
     // Calculate each day's DOW
@@ -962,19 +965,23 @@ function addDOWHeaderRow() {
         
         // Create DOW cell
         const dowCell = document.createElement('div');
+        dowCell.className = 'dow-cell';
         dowCell.style.cssText = `
             position: absolute;
             left: ${startX}px;
             width: ${width}px;
-            height: 100%;
+            height: 25px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 11px;
-            font-weight: 600;
+            font-size: 12px;
+            font-weight: 700;
             text-transform: uppercase;
-            color: ${isWeekend ? '#ff8e8e' : '#94a3b8'};
+            color: ${isWeekend ? '#ff6b6b' : '#e2e8f0'} !important;
+            background-color: ${isWeekend ? 'rgba(255, 107, 107, 0.1)' : 'transparent'};
             border-right: 1px solid rgba(100, 116, 139, 0.2);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+            line-height: 1;
         `;
         dowCell.textContent = dayOfWeek;
         
