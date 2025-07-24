@@ -191,6 +191,7 @@ function initializeTimeline() {
             updateGroup: true,
             remove: true
         },
+        groupEditable: true,
         selectable: true,
         multiselect: false,
         stack: false,
@@ -248,6 +249,16 @@ function initializeTimeline() {
                 callback(null); // Prevent the update
             } else {
                 callback(item); // Allow the update
+            }
+        },
+        onMoving: function(item, callback) {
+            const overlappingItem = checkCriticalCodeOverlap(item, items.get());
+            if (overlappingItem) {
+                // Only show warning on first violation in a drag sequence
+                showOverlapWarning(item, overlappingItem);
+                callback(null); // Prevent the move
+            } else {
+                callback(item); // Allow the move
             }
         },
         onAdd: function(item, callback) {
@@ -461,12 +472,48 @@ function setupEventHandlers() {
         }
     });
     
-    // End editing state
+    // Handle cross-row drag and drop
+    timeline.on('itemMoving', function(properties) {
+        if (properties && properties.item) {
+            const item = timeline.itemsData.get(properties.item);
+            const originalGroup = item.group;
+            const newGroup = properties.group;
+            
+            // Check if item is being moved to a different row
+            if (originalGroup !== newGroup && newGroup !== undefined) {
+                // Show visual feedback for cross-row move
+                highlightTargetRow(newGroup);
+                
+                // Store drag info for confirmation
+                draggedItem = {
+                    id: properties.item,
+                    originalGroup: originalGroup,
+                    targetGroup: newGroup,
+                    item: item
+                };
+            }
+        }
+    });
+
+    // End editing state and handle cross-row moves
     timeline.on('changed', function(properties) {
         if (properties && properties.items && Array.isArray(properties.items) && properties.items.length > 0) {
-            // Update database
+            // Check if this was a cross-row move
+            if (draggedItem && properties.items.includes(draggedItem.id)) {
+                const currentItem = timeline.itemsData.get(draggedItem.id);
+                
+                // If group actually changed, show confirmation
+                if (currentItem.group !== draggedItem.originalGroup) {
+                    showCrossRowMoveConfirmation(draggedItem);
+                    return; // Don't update database yet, wait for confirmation
+                }
+                
+                draggedItem = null; // Reset if no actual group change
+            }
+            
+            // Update database for normal moves
             properties.items.forEach(itemId => {
-                if (itemId) {
+                if (itemId && (!draggedItem || itemId !== draggedItem.id)) {
                     updateAssignmentInDatabase(itemId);
                 }
             });
@@ -476,6 +523,7 @@ function setupEventHandlers() {
                 isEditing = false;
                 currentlyEditingItem = null;
                 clearRowHighlight();
+                clearTargetRowHighlight();
                 
                 // Re-enable tooltips for all items
                 const timelineContainer = document.getElementById('timelineContainer');
@@ -2169,28 +2217,200 @@ function highlightActiveRow(groupId) {
     
     // Also highlight the corresponding content row
     const contentRows = timelineContainer.querySelectorAll('.vis-itemset .vis-group');
-    if (contentRows[groupId]) {
-        contentRows[groupId].style.cssText += `
-            background-color: rgba(59, 130, 246, 0.08) !important;
-            border-left: 4px solid #3b82f6 !important;
-        `;
-        contentRows[groupId].classList.add('active-editing-row');
-    }
+    contentRows.forEach((row, index) => {
+        if (index === groupId) {
+            row.style.cssText += `
+                background-color: rgba(59, 130, 246, 0.1) !important;
+                border: 1px solid rgba(59, 130, 246, 0.3) !important;
+            `;
+            row.classList.add('active-editing-content-row');
+        }
+    });
+}
+
+/**
+ * Highlight target row during cross-row drag
+ */
+function highlightTargetRow(groupId) {
+    clearTargetRowHighlight();
+    
+    const timelineContainer = document.getElementById('timelineContainer');
+    if (!timelineContainer) return;
+    
+    // Find the group label for the target row
+    const groupLabels = timelineContainer.querySelectorAll('.vis-labelset .vis-label');
+    groupLabels.forEach((label, index) => {
+        if (index === groupId) {
+            label.style.cssText += `
+                background-color: rgba(34, 197, 94, 0.2) !important;
+                border-left: 4px solid #22c55e !important;
+                font-weight: 700 !important;
+                color: #22c55e !important;
+            `;
+            label.classList.add('target-drop-row');
+        }
+    });
+    
+    // Also highlight the corresponding content row
+    const contentRows = timelineContainer.querySelectorAll('.vis-itemset .vis-group');
+    contentRows.forEach((row, index) => {
+        if (index === groupId) {
+            row.style.cssText += `
+                background-color: rgba(34, 197, 94, 0.1) !important;
+                border: 1px solid rgba(34, 197, 94, 0.3) !important;
+            `;
+            row.classList.add('target-drop-content-row');
+        }
+    });
 }
 
 /**
  * Clear row highlighting
  */
 function clearRowHighlight() {
-    const activeRows = document.querySelectorAll('.active-editing-row');
-    activeRows.forEach(row => {
-        row.classList.remove('active-editing-row');
-        // Reset styles
-        row.style.backgroundColor = '';
-        row.style.borderLeft = '';
-        row.style.fontWeight = '';
-        row.style.color = '';
+    const timelineContainer = document.getElementById('timelineContainer');
+    if (!timelineContainer) return;
+    
+    // Clear label highlighting
+    const activeLabels = timelineContainer.querySelectorAll('.vis-label.active-editing-row');
+    activeLabels.forEach(label => {
+        label.classList.remove('active-editing-row');
+        label.style.removeProperty('background-color');
+        label.style.removeProperty('border-left');
+        label.style.removeProperty('font-weight');
+        label.style.removeProperty('color');
     });
+    
+    // Clear content row highlighting  
+    const activeContentRows = timelineContainer.querySelectorAll('.vis-group.active-editing-content-row');
+    activeContentRows.forEach(row => {
+        row.classList.remove('active-editing-content-row');
+        row.style.removeProperty('background-color');
+        row.style.removeProperty('border');
+    });
+}
+
+/**
+ * Clear target row highlighting
+ */
+function clearTargetRowHighlight() {
+    const timelineContainer = document.getElementById('timelineContainer');
+    if (!timelineContainer) return;
+    
+    // Clear target drop labels
+    const targetLabels = timelineContainer.querySelectorAll('.vis-label.target-drop-row');
+    targetLabels.forEach(label => {
+        label.classList.remove('target-drop-row');
+        label.style.removeProperty('background-color');
+        label.style.removeProperty('border-left');
+        label.style.removeProperty('font-weight');
+        label.style.removeProperty('color');
+    });
+    
+    // Clear target drop content rows
+    const targetContentRows = timelineContainer.querySelectorAll('.vis-group.target-drop-content-row');
+    targetContentRows.forEach(row => {
+        row.classList.remove('target-drop-content-row');
+        row.style.removeProperty('background-color');
+        row.style.removeProperty('border');
+    });
+}
+
+/**
+ * Show confirmation dialog for cross-row moves
+ */
+function showCrossRowMoveConfirmation(dragInfo) {
+    const sourceGroup = timeline.groupsData.get(dragInfo.originalGroup);
+    const targetGroup = timeline.groupsData.get(dragInfo.targetGroup);
+    
+    const dialog = document.createElement('div');
+    dialog.id = 'cross-row-confirm';
+    dialog.style.cssText = `
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(30, 30, 30, 0.95);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 12px;
+        padding: 20px;
+        z-index: 10001;
+        min-width: 350px;
+        backdrop-filter: blur(15px);
+        box-shadow: 0 12px 48px rgba(0, 0, 0, 0.4);
+        font-family: 'Inter', sans-serif;
+        color: #e2e8f0;
+    `;
+    
+    const dutyType = DUTY_TYPES[dragInfo.item.duty_code] || { name: 'Assignment' };
+    
+    dialog.innerHTML = `
+        <h3 style="margin: 0 0 15px 0; color: #22c55e;">Confirm Row Move</h3>
+        <p style="margin: 0 0 15px 0; opacity: 0.9;">
+            Move <strong>${dutyType.name}</strong> assignment from 
+            <strong>${sourceGroup?.content || 'Unknown'}</strong> to 
+            <strong>${targetGroup?.content || 'Unknown'}</strong>?
+        </p>
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+            <button id="cancel-cross-move" style="
+                background: transparent;
+                border: 1px solid rgba(255, 255, 255, 0.3);
+                color: #e2e8f0;
+                padding: 8px 16px;
+                border-radius: 6px;
+                cursor: pointer;
+            ">Cancel</button>
+            <button id="confirm-cross-move" style="
+                background: #22c55e;
+                border: 1px solid #22c55e;
+                color: white;
+                padding: 8px 16px;
+                border-radius: 6px;
+                cursor: pointer;
+                font-weight: 500;
+            ">Confirm Move</button>
+        </div>
+    `;
+    
+    document.body.appendChild(dialog);
+    
+    // Handle confirmation
+    dialog.querySelector('#confirm-cross-move').addEventListener('click', () => {
+        // Update database with new pilot assignment
+        updateAssignmentInDatabase(dragInfo.id, { 
+            pilot_id: dragInfo.targetGroup,
+            user_id: dragInfo.targetGroup 
+        });
+        
+        const targetPilotName = targetGroup?.content || `Pilot ${dragInfo.targetGroup}`;
+        showToast(`Assignment moved to ${targetPilotName}`, 'success');
+        
+        draggedItem = null; // Clear drag state
+        dialog.remove();
+    });
+    
+    // Handle cancellation
+    dialog.querySelector('#cancel-cross-move').addEventListener('click', () => {
+        // Revert the item back to its original group
+        const revertedItem = { ...dragInfo.item, group: dragInfo.originalGroup };
+        timeline.itemsData.update(revertedItem);
+        
+        draggedItem = null; // Clear drag state
+        dialog.remove();
+    });
+    
+    // Close on outside click
+    setTimeout(() => {
+        document.addEventListener('click', (e) => {
+            if (!dialog.contains(e.target)) {
+                // Revert on outside click
+                const revertedItem = { ...dragInfo.item, group: dragInfo.originalGroup };
+                timeline.itemsData.update(revertedItem);
+                draggedItem = null;
+                dialog.remove();
+            }
+        }, { once: true });
+    }, 100);
 }
 
 /**
