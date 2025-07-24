@@ -182,7 +182,7 @@ function initializeTimeline() {
         })
     );
     
-    // Timeline options with enhanced header formatting
+    // Timeline options with enhanced header formatting and selective overlap prevention
     const options = {
         groupOrder: 'id',
         editable: {
@@ -228,6 +228,25 @@ function initializeTimeline() {
                 week: 'MMMM YYYY',
                 month: 'YYYY',
                 year: ''
+            }
+        },
+        // Selective overlap prevention for critical duty codes
+        onMoving: function(item, callback) {
+            const overlappingItem = checkCriticalCodeOverlap(item, items.get());
+            if (overlappingItem) {
+                showOverlapWarning(item, overlappingItem);
+                callback(null); // Prevent the move
+            } else {
+                callback(item); // Allow the move
+            }
+        },
+        onAdd: function(item, callback) {
+            const overlappingItem = checkCriticalCodeOverlap(item, items.get());
+            if (overlappingItem) {
+                showOverlapWarning(item, overlappingItem);
+                callback(null); // Prevent the add
+            } else {
+                callback(item); // Allow the add
             }
         }
     };
@@ -293,7 +312,64 @@ function initializeTimeline() {
         startDOMObserver();
     }, 1000);
     
-    console.log('✅ Timeline initialized successfully');
+    console.log('✅ Timeline initialized successfully with selective overlap prevention');
+}
+
+/**
+ * Check for overlaps only with critical duty codes (P, S, H)
+ */
+function checkCriticalCodeOverlap(movingItem, allItems) {
+    const CRITICAL_CODES = ['P', 'S', 'H']; // Codes that cannot overlap
+    
+    // Get the duty code of the moving item
+    const movingCode = movingItem.duty_code || movingItem.content?.replace(/<[^>]*>/g, '').trim();
+    
+    // Only check overlaps if the moving item is a critical code OR if it might overlap with critical codes
+    for (const existingItem of allItems) {
+        // Skip checking against itself
+        if (existingItem.id === movingItem.id) continue;
+        
+        // Skip if not in the same group (pilot)
+        if (existingItem.group !== movingItem.group) continue;
+        
+        const existingCode = existingItem.duty_code || existingItem.content?.replace(/<[^>]*>/g, '').trim();
+        
+        // Check if either item has a critical code
+        const movingIsCritical = CRITICAL_CODES.includes(movingCode);
+        const existingIsCritical = CRITICAL_CODES.includes(existingCode);
+        
+        // Only prevent overlap if at least one item has a critical code
+        if (!movingIsCritical && !existingIsCritical) continue;
+        
+        // Check for time overlap
+        const movingStart = new Date(movingItem.start);
+        const movingEnd = new Date(movingItem.end);
+        const existingStart = new Date(existingItem.start);
+        const existingEnd = new Date(existingItem.end);
+        
+        // Check if time ranges overlap
+        if (movingStart < existingEnd && movingEnd > existingStart) {
+            return existingItem; // Return the overlapping item
+        }
+    }
+    
+    return null; // No critical overlap found
+}
+
+/**
+ * Show overlap warning message
+ */
+function showOverlapWarning(movingItem, overlappingItem) {
+    const movingCode = movingItem.duty_code || movingItem.content?.replace(/<[^>]*>/g, '').trim();
+    const overlappingCode = overlappingItem.duty_code || overlappingItem.content?.replace(/<[^>]*>/g, '').trim();
+    
+    const movingDuty = DUTY_TYPES[movingCode]?.name || movingCode;
+    const overlappingDuty = DUTY_TYPES[overlappingCode]?.name || overlappingCode;
+    
+    showToast(
+        `Cannot overlap critical duty codes! ${movingDuty} (${movingCode}) cannot overlap with ${overlappingDuty} (${overlappingCode}).`,
+        'error'
+    );
 }
 
 // State tracking for editing
@@ -423,6 +499,67 @@ function setupEventHandlers() {
         properties.event.preventDefault();
         showContextMenu(properties.event, properties);
     });
+}
+
+/**
+ * Show toast notification
+ */
+function showToast(message, type = 'info') {
+    // Remove existing toasts
+    const existingToasts = document.querySelectorAll('.toast-notification');
+    existingToasts.forEach(toast => toast.remove());
+    
+    const toast = document.createElement('div');
+    toast.className = `toast-notification toast-${type}`;
+    toast.innerHTML = `
+        <div class="toast-content">
+            <span class="toast-icon">${type === 'error' ? '⚠️' : type === 'success' ? '✅' : 'ℹ️'}</span>
+            <span class="toast-message">${message}</span>
+        </div>
+    `;
+    
+    // Add styles
+    toast.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: ${type === 'error' ? '#dc2626' : type === 'success' ? '#16a34a' : '#2563eb'};
+        color: white;
+        padding: 12px 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        z-index: 10000;
+        max-width: 400px;
+        font-size: 14px;
+        animation: slideIn 0.3s ease-out;
+    `;
+    
+    // Add animation styles
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes slideOut {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+        .toast-content {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+    `;
+    document.head.appendChild(style);
+    
+    document.body.appendChild(toast);
+    
+    // Auto-remove after 5 seconds
+    setTimeout(() => {
+        toast.style.animation = 'slideOut 0.3s ease-in';
+        setTimeout(() => toast.remove(), 300);
+    }, 5000);
 }
 
 /**
