@@ -170,7 +170,7 @@ function initializeTimeline() {
                 start: startDate,
                 end: inclusiveEndDate,
                 content: `<span style="font-weight: 500;">${dutyCode}</span>`,
-                title: '', // Disable native tooltip in favor of custom one
+                title: createTooltipContent(assignment, dutyCode)
                 style: `background-color: ${dutyType.color}; color: ${dutyType.textColor}; border: 1px solid ${dutyType.color};`,
                 duty_code: dutyCode,
                 block_id: assignment.blockId || assignment.block_id,
@@ -305,34 +305,11 @@ let customTooltip = null;
  * Setup timeline event handlers
  */
 function setupEventHandlers() {
-    // Custom tooltip handling
-    timeline.on('itemover', function(properties) {
-        if (isEditing) {
-            // Hide native tooltip during editing and highlight the row
-            hideNativeTooltip();
-            highlightActiveRow(properties.group);
-            return;
-        }
-        
-        const item = timeline.itemsData.get(properties.item);
-        if (item) {
-            showCustomTooltip(properties.event, item);
-        }
-    });
-    
-    timeline.on('itemout', function(properties) {
-        if (!isEditing) {
-            hideCustomTooltip();
-        }
-        clearRowHighlight();
-    });
-    
-    // Track editing states
+    // Track editing states first
     timeline.on('itemMoving', function(properties) {
         isEditing = true;
         currentlyEditingItem = properties.item;
-        hideCustomTooltip();
-        hideNativeTooltip();
+        hideAllTooltips();
         
         // Highlight the active row
         const item = timeline.itemsData.get(properties.item);
@@ -344,8 +321,7 @@ function setupEventHandlers() {
     timeline.on('itemResizing', function(properties) {
         isEditing = true;
         currentlyEditingItem = properties.item;
-        hideCustomTooltip();
-        hideNativeTooltip();
+        hideAllTooltips();
         
         // Highlight the active row
         const item = timeline.itemsData.get(properties.item);
@@ -362,12 +338,27 @@ function setupEventHandlers() {
                 updateAssignmentInDatabase(itemId);
             });
             
-            // Reset editing state
+            // Reset editing state after a short delay
             setTimeout(() => {
                 isEditing = false;
                 currentlyEditingItem = null;
                 clearRowHighlight();
-            }, 100);
+            }, 200);
+        }
+    });
+    
+    // Simple hover handling - hide completely during editing
+    timeline.on('itemover', function(properties) {
+        if (isEditing) {
+            hideAllTooltips();
+            return;
+        }
+        // Let vis-timeline handle native tooltip when not editing
+    });
+    
+    timeline.on('itemout', function(properties) {
+        if (!isEditing) {
+            clearRowHighlight();
         }
     });
     
@@ -1278,22 +1269,21 @@ function showCustomTooltip(event, item) {
 }
 
 /**
- * Hide custom tooltip
+ * Hide all tooltips (both custom and native)
  */
-function hideCustomTooltip() {
+function hideAllTooltips() {
+    // Hide custom tooltips
     if (customTooltip) {
         customTooltip.remove();
         customTooltip = null;
     }
-}
-
-/**
- * Hide native vis-timeline tooltip
- */
-function hideNativeTooltip() {
+    
+    // Hide native vis-timeline tooltips
     const nativeTooltips = document.querySelectorAll('.vis-tooltip');
     nativeTooltips.forEach(tooltip => {
         tooltip.style.display = 'none';
+        tooltip.style.visibility = 'hidden';
+        tooltip.style.opacity = '0';
     });
 }
 

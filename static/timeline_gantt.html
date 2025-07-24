@@ -356,6 +356,15 @@
         /* Hide native vis-timeline tooltips when editing */
         .vis-tooltip {
             z-index: 9999 !important;
+            transition: opacity 0.2s ease !important;
+        }
+        
+        /* Ensure tooltips can be hidden during editing */
+        .vis-tooltip[style*="display: none"],
+        .vis-tooltip[style*="visibility: hidden"] {
+            display: none !important;
+            visibility: hidden !important;
+            opacity: 0 !important;
         }
 
         /* Context Menu */
