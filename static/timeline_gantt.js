@@ -1064,11 +1064,14 @@ function customizeTimelineHeaders() {
  * Add DOW indicators directly to the existing date labels
  */
 function addDOWToDateLabels() {
+    if (!timeline) return;
+    
     const timelineContainer = document.getElementById('timelineContainer');
     if (!timelineContainer) return;
     
     const range = timeline.getWindow();
     const startDate = new Date(range.start);
+    const endDate = new Date(range.end);
     
     // Find all minor label elements (day numbers)
     const minorLabels = timelineContainer.querySelectorAll('.vis-time-axis .vis-text.vis-minor');
@@ -1095,26 +1098,31 @@ function addDOWToDateLabels() {
                 }
             }
             
-            // Calculate the correct date for this day label
-            // Create a date based on the day number within the current month/year context
-            const range = timeline.getWindow();
-            const currentDate = new Date(range.start);
+            // Calculate the actual date this label represents by using timeline coordinate system
+            let currentDate = new Date(startDate);
+            currentDate.setDate(startDate.getDate() + index);
             
-            // Find the month that contains this day number
-            // First, try the start month
-            currentDate.setDate(day);
-            
-            // If this day doesn't exist in the start month, it might be in the next month
+            // If the calculated date's day doesn't match the label day, 
+            // it means we've crossed into the next month
             if (currentDate.getDate() !== day) {
-                currentDate.setMonth(currentDate.getMonth() + 1);
-                currentDate.setDate(day);
-            }
-            
-            // If still not right, fall back to timeline range calculation
-            if (currentDate < range.start || currentDate > range.end) {
-                // Use a simpler approach: add days from range start
-                const daysSinceStart = day - new Date(range.start).getDate();
-                currentDate.setTime(range.start.getTime() + (daysSinceStart * 24 * 60 * 60 * 1000));
+                // Find the actual date that has this day number within our range
+                let searchDate = new Date(startDate);
+                let found = false;
+                
+                // Search within a reasonable range (60 days max)
+                for (let i = 0; i < 60; i++) {
+                    searchDate.setDate(startDate.getDate() + i);
+                    if (searchDate.getDate() === day && searchDate <= endDate) {
+                        currentDate = new Date(searchDate);
+                        found = true;
+                        break;
+                    }
+                }
+                
+                if (!found) {
+                    // Fallback: use the calculated date even if day doesn't match
+                    currentDate.setDate(startDate.getDate() + index);
+                }
             }
             
             const dayOfWeek = ['S', 'M', 'T', 'W', 'T', 'F', 'S'][currentDate.getDay()];
