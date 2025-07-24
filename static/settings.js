@@ -24,6 +24,108 @@ function formatPhoneNumber(phoneNumber) {
 }
 
 /**
+ * Calculate training status and next due date
+ */
+function calculateTrainingStatus(completedDate, trainingType) {
+    if (!completedDate) {
+        return { status: 'not-completed', nextDue: null, statusText: 'Not Completed', statusClass: 'text-danger' };
+    }
+    
+    const completed = new Date(completedDate);
+    const today = new Date();
+    
+    // Training validity periods
+    const validityMonths = {
+        '135299': 12,  // 12 months
+        '135297': 6,   // 6 months  
+        '135293': 12   // 12 months
+    };
+    
+    const validity = validityMonths[trainingType] || 12;
+    
+    // Calculate base expiration (end of the validity month)
+    const baseExpiration = new Date(completed.getFullYear(), completed.getMonth() + validity + 1, 0);
+    
+    // Grace periods
+    const graceEarly = new Date(baseExpiration.getFullYear(), baseExpiration.getMonth() - 1, 1);
+    const graceLate = new Date(baseExpiration.getFullYear(), baseExpiration.getMonth() + 2, 0);
+    
+    // Determine status
+    if (today < graceEarly) {
+        const daysUntilGrace = Math.ceil((graceEarly - today) / (1000 * 60 * 60 * 24));
+        return {
+            status: 'current',
+            nextDue: baseExpiration,
+            statusText: `Current (${daysUntilGrace} days until grace)`,
+            statusClass: 'text-success'
+        };
+    } else if (today >= graceEarly && today <= baseExpiration) {
+        const daysUntilDue = Math.ceil((baseExpiration - today) / (1000 * 60 * 60 * 24));
+        return {
+            status: 'grace-early',
+            nextDue: baseExpiration,
+            statusText: `Grace Early (${daysUntilDue} days)`,
+            statusClass: 'text-warning'
+        };
+    } else if (today > baseExpiration && today <= graceLate) {
+        const daysOverdue = Math.ceil((today - baseExpiration) / (1000 * 60 * 60 * 24));
+        return {
+            status: 'grace-late',
+            nextDue: baseExpiration,
+            statusText: `Grace Late (${daysOverdue} days overdue)`,
+            statusClass: 'text-danger'
+        };
+    } else {
+        const daysOverdue = Math.ceil((today - graceLate) / (1000 * 60 * 60 * 24));
+        return {
+            status: 'expired',
+            nextDue: baseExpiration,
+            statusText: `Expired (${daysOverdue} days past grace)`,
+            statusClass: 'text-danger fw-bold'
+        };
+    }
+}
+
+/**
+ * Format training dates with status indicators
+ */
+function renderTrainingDates(member) {
+    const trainings = [
+        { type: '135299', label: '135.299', date: member.training_135299, validity: '12 months' },
+        { type: '135297', label: '135.297', date: member.training_135297, validity: '6 months' },
+        { type: '135293', label: '135.293', date: member.training_135293, validity: '12 months' }
+    ];
+    
+    return `
+        <div class="training-dates">
+            ${trainings.map(training => {
+                const status = calculateTrainingStatus(training.date, training.type);
+                const completedDate = training.date ? new Date(training.date).toLocaleDateString() : 'Not Completed';
+                const nextDueDate = status.nextDue ? new Date(status.nextDue).toLocaleDateString() : 'N/A';
+                
+                return `
+                    <div class="training-item">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <strong>${training.label}</strong>
+                            <span class="badge ${status.status === 'current' ? 'bg-success' : 
+                                              status.status === 'grace-early' ? 'bg-warning' : 
+                                              status.status === 'grace-late' ? 'bg-danger' : 
+                                              status.status === 'expired' ? 'bg-dark' : 'bg-secondary'}">${status.status.replace('-', ' ')}</span>
+                        </div>
+                        <div class="small text-muted">
+                            <div>Completed: ${completedDate}</div>
+                            <div>Next Due: ${nextDueDate}</div>
+                            <div class="${status.statusClass}">${status.statusText}</div>
+                            <div class="text-muted" style="font-size: 0.8rem;">Valid for ${training.validity}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('')}
+        </div>
+    `;
+}
+
+/**
  * Format phone input as user types
  */
 function formatPhoneInput(input) {
@@ -162,35 +264,7 @@ function createCrewMemberCard(member) {
     return card;
 }
 
-/**
- * Render training dates
- */
-function renderTrainingDates(member) {
-    const trainingDates = [];
-    
-    if (member.training_135299) {
-        trainingDates.push(`135.299: ${formatDate(member.training_135299)}`);
-    }
-    if (member.training_135293) {
-        trainingDates.push(`135.293: ${formatDate(member.training_135293)}`);
-    }
-    if (member.training_135297) {
-        trainingDates.push(`135.297: ${formatDate(member.training_135297)}`);
-    }
-    
-    if (trainingDates.length === 0) return '';
-    
-    return `
-        <div class="training-dates mt-3">
-            ${trainingDates.map(date => `
-                <div class="training-item">
-                    <i class="fas fa-certificate text-warning me-2"></i>
-                    <small>${date}</small>
-                </div>
-            `).join('')}
-        </div>
-    `;
-}
+// Removed - renderTrainingDates function is now above with status calculations
 
 /**
  * Render action buttons based on status

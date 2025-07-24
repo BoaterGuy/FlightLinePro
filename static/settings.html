@@ -370,18 +370,29 @@
 
                         <!-- Training Dates -->
                         <h6 class="mb-3 text-primary mt-4">Training & Certification</h6>
+                        <div class="alert alert-info" style="background: rgba(23, 162, 184, 0.1); border: 1px solid rgba(23, 162, 184, 0.3);">
+                            <h6 class="alert-heading"><i class="fas fa-info-circle me-2"></i>Training Validity Rules</h6>
+                            <ul class="mb-0 small">
+                                <li><strong>135.299</strong>: Valid 12 months, can complete 1 month early/late (counted as base month)</li>
+                                <li><strong>135.297</strong>: Valid 6 months, can complete 1 month early/late (reset by 135.393)</li>
+                                <li><strong>135.293</strong>: Valid 12 months, can complete 1 month early/late (reset by 135.393)</li>
+                            </ul>
+                        </div>
                         <div class="row">
                             <div class="col-md-4 mb-3">
                                 <label for="training135299" class="form-label">135.299 Date Completed</label>
                                 <input type="date" class="form-control" id="training135299">
+                                <div class="form-text">Valid for 12 calendar months</div>
                             </div>
                             <div class="col-md-4 mb-3">
                                 <label for="training135293" class="form-label">135.293 Date Completed</label>
                                 <input type="date" class="form-control" id="training135293">
+                                <div class="form-text">Valid for 12 calendar months</div>
                             </div>
                             <div class="col-md-4 mb-3">
                                 <label for="training135297" class="form-label">135.297 Date Completed</label>
                                 <input type="date" class="form-control" id="training135297">
+                                <div class="form-text">Valid for 6 calendar months</div>
                             </div>
                         </div>
 
