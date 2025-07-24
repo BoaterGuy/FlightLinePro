@@ -364,17 +364,26 @@
                             </div>
                         </div>
                         <div class="row">
-                            <div class="col-md-6 mb-3">
+                            <div class="col-md-4 mb-3">
                                 <label for="dateOfBirth" class="form-label">Date of Birth</label>
                                 <input type="date" class="form-control" id="dateOfBirth">
                             </div>
-                            <div class="col-md-6 mb-3">
+                            <div class="col-md-4 mb-3">
                                 <label for="pilotPosition" class="form-label">Position</label>
                                 <select class="form-select" id="pilotPosition">
                                     <option value="PIC">Pilot in Command (PIC)</option>
                                     <option value="SIC">Second in Command (SIC)</option>
                                     <option value="CS">Cabin Server</option>
                                 </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="form-check mt-4">
+                                    <input class="form-check-input" type="checkbox" id="viewInSchedule" checked>
+                                    <label class="form-check-label" for="viewInSchedule">
+                                        <i class="fas fa-calendar me-1"></i>View in Schedule
+                                    </label>
+                                    <div class="form-text">Show in Gantt chart and calendar</div>
+                                </div>
                             </div>
                         </div>
 

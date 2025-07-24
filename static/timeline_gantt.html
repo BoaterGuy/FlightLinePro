@@ -129,6 +129,57 @@
             letter-spacing: 0.5px;
         }
 
+        .legend-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 0.75rem;
+        }
+
+        .legend-panel h6 {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .legend-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .legend-item {
+            padding: 0.2rem 0.6rem;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .dropdown-menu-dark {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+        }
+
+        .dropdown-item {
+            color: #e2e8f0;
+            font-size: 0.8rem;
+        }
+
+        .dropdown-item:hover {
+            background: var(--primary-blue);
+            color: white;
+        }
+
+        .dropdown-item.active {
+            background: var(--primary-blue);
+            color: white;
+        }
+
 
 
         .stat-card {
@@ -678,12 +729,20 @@
                         <i class="fas fa-filter me-2"></i>Assignment Filters
                     </h5>
                     <div class="filter-section">
-                        <div class="filter-badges" id="codeFilters">
-                            <!-- Dynamically populated -->
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-outline-light dropdown-toggle" type="button" id="filterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-filter me-1"></i>Filter by Code
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="filterDropdown" id="filterDropdownMenu">
+                                <!-- Dynamically populated -->
+                            </ul>
                         </div>
-                        <button type="button" class="btn btn-sm btn-outline-light mt-1" onclick="clearAllFilters()">
-                            <i class="fas fa-times me-1"></i>Clear All
+                        <button type="button" class="btn btn-sm btn-outline-light ms-2" onclick="clearAllFilters()">
+                            <i class="fas fa-times me-1"></i>Clear
                         </button>
+                        <div id="activeFiltersDisplay" class="mt-1" style="font-size: 0.7rem; color: #94a3b8;">
+                            <!-- Shows active filters -->
+                        </div>
                     </div>
                 </div>
                 
@@ -718,6 +777,23 @@
                     </div>
                 </div>
                 <div id="timelineContainer"></div>
+            </div>
+        </div>
+
+        <!-- Simple Legend -->
+        <div class="legend-panel mt-2 mb-2">
+            <h6 class="mb-2 text-muted">
+                <i class="fas fa-palette me-2"></i>Assignment Codes
+            </h6>
+            <div class="legend-items">
+                <span class="legend-item duty-P">P - Pilot in Command</span>
+                <span class="legend-item duty-S">S - Second in Command</span>
+                <span class="legend-item duty-H">H - Cabin Server</span>
+                <span class="legend-item duty-I">I - Incentive</span>
+                <span class="legend-item duty-T">T - Training</span>
+                <span class="legend-item duty-R">R - Recurrent</span>
+                <span class="legend-item duty-X">X - Requested Off</span>
+                <span class="legend-item duty-V">V - Vacation</span>
             </div>
         </div>
 

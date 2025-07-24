@@ -228,10 +228,13 @@ async function loadScheduleData() {
 function initializeTimeline() {
     const container = document.getElementById('timelineContainer');
     
-    // Filter to only ACTIVE pilots who have schedule assignments
+    // Filter to only ACTIVE pilots who have schedule assignments AND are set to view in schedule
     const pilotsWithSchedules = pilotsData.filter(pilot => {
         // Check if pilot is active
         if (pilot.status !== 'active') return false;
+        
+        // Check if pilot is set to view in schedule (default to true if not set)
+        if (pilot.view_in_schedule === false) return false;
         
         // Check if pilot has any schedule assignments
         const hasAssignments = scheduleData.some(assignment => assignment.pilotId === pilot.id);
@@ -1418,18 +1421,74 @@ function showMoveToRowDialog(itemId) {
 }
 
 /**
+ * Initialize code filters as dropdown
+ */
+function initializeCodeFilters() {
+    const filterDropdown = document.getElementById('filterDropdownMenu');
+    if (!filterDropdown) return;
+    
+    const codes = ['P', 'S', 'H', 'I', 'T', 'R', 'X', 'V'];
+    const codeNames = {
+        'P': 'Pilot in Command',
+        'S': 'Second in Command', 
+        'H': 'Cabin Server',
+        'I': 'Incentive',
+        'T': 'Training',
+        'R': 'Recurrent',
+        'X': 'Requested Off',
+        'V': 'Vacation'
+    };
+    
+    filterDropdown.innerHTML = '';
+    codes.forEach(code => {
+        const listItem = document.createElement('li');
+        const link = document.createElement('a');
+        link.className = 'dropdown-item';
+        link.href = '#';
+        link.innerHTML = `<span class="duty-${code}" style="display: inline-block; width: 20px; height: 16px; border-radius: 4px; margin-right: 8px; text-align: center; font-size: 0.7rem; line-height: 16px;">${code}</span>${codeNames[code]}`;
+        link.onclick = (e) => {
+            e.preventDefault();
+            toggleFilter(code);
+            link.classList.toggle('active');
+            updateActiveFiltersDisplay();
+        };
+        listItem.appendChild(link);
+        filterDropdown.appendChild(listItem);
+    });
+}
+
+/**
+ * Update active filters display
+ */
+function updateActiveFiltersDisplay() {
+    const display = document.getElementById('activeFiltersDisplay');
+    if (!display) return;
+    
+    if (!activeFilters || activeFilters.size === 0) {
+        display.innerHTML = '';
+        return;
+    }
+    
+    const filterText = Array.from(activeFilters).join(', ');
+    display.innerHTML = `<i class="fas fa-filter me-1"></i>Active: ${filterText}`;
+}
+
+/**
  * Clear all active filters
  */
 function clearAllFilters() {
-    // Remove active class from all filter badges
-    document.querySelectorAll('.filter-badge.active').forEach(badge => {
-        badge.classList.remove('active');
+    // Remove active class from all dropdown items
+    document.querySelectorAll('.dropdown-item.active').forEach(item => {
+        item.classList.remove('active');
     });
     
     // Reset active filters
     if (typeof activeFilters !== 'undefined') {
         activeFilters.clear();
     }
+    
+    // Update display
+    updateActiveFiltersDisplay();
     
     // Show all items in timeline
     if (timeline && scheduleData) {

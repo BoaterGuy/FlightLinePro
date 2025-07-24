@@ -645,6 +645,7 @@ async function saveCrewMember() {
             base_location: document.getElementById('baseLocation').value,
             employee_id: document.getElementById('employeeId').value,
             pilot_position: document.getElementById('pilotPosition').value,
+            view_in_schedule: document.getElementById('viewInSchedule').checked,
             street_address: document.getElementById('streetAddress').value || null,
             city: document.getElementById('city').value || null,
             state: document.getElementById('state').value || null,
