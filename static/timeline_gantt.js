@@ -1695,6 +1695,7 @@ function updateCrewMetricsOverview() {
     });
     
     console.log(`📊 Grouped assignments by pilot:`, Object.keys(pilotAssignments).map(pid => `Pilot ${pid}: ${pilotAssignments[pid].length} assignments`));
+    console.log(`📊 Sample assignment data structure:`, scheduleData[0]);
 
     // Calculate metrics for each pilot
     Object.keys(pilotAssignments).forEach(pilotId => {
@@ -1713,8 +1714,14 @@ function updateCrewMetricsOverview() {
         };
         
         assignments.forEach(assignment => {
-            const duration = calculateAssignmentDuration(assignment.start_date, assignment.end_date);
-            const code = assignment.duty_code;
+            // Handle different field naming conventions from API
+            const startDate = assignment.startDate || assignment.start_date;
+            const endDate = assignment.endDate || assignment.end_date;
+            const code = assignment.code || assignment.duty_code;
+            
+            const duration = calculateAssignmentDuration(startDate, endDate);
+            
+            console.log(`📊 Crew Metrics - Pilot ${pilotId}: Code ${code}, Duration ${duration} days (${startDate} to ${endDate})`);
             
             // Days Available: P, S, H, T, R
             if (['P', 'S', 'H', 'T', 'R'].includes(code)) {
