@@ -346,12 +346,16 @@ function editCrewMember(id) {
  * Save crew member
  */
 async function saveCrewMember() {
+    console.log('💾 Save crew member function called');
+    
     const form = document.getElementById('crewMemberForm');
     if (!form.checkValidity()) {
+        console.log('❌ Form validation failed');
         form.reportValidity();
         return;
     }
     
+    console.log('✅ Form validation passed');
     showLoading(true);
     
     try {
