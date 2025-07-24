@@ -308,8 +308,8 @@ function initializeTimeline() {
         addWeekendStyling();
         addWeekendColumnIndicators();
         
-        // Set up continuous monitoring for DOM changes
-        startDOMObserver();
+        // Skip DOM observer to prevent hanging with winglet bars
+        console.log('✅ Winglet customization complete - DOM observer disabled for performance');
     }, 1000);
     
     // Add custom CSS for winglet bars
@@ -1674,8 +1674,7 @@ function startDOMObserver() {
         subtree: true
     });
     
-    // Set up continuous monitoring during editing sessions
-    startContinuousMonitoring();
+    // Continuous monitoring disabled for winglet compatibility
     
     // Observer started - reduced logging
 }
@@ -1838,20 +1837,6 @@ function clearRowHighlight() {
  * Start continuous monitoring to catch vis-timeline editing states
  */
 function startContinuousMonitoring() {
-    // Monitor for active editing states every 100ms
-    setInterval(() => {
-        const timelineContainer = document.getElementById('timelineContainer');
-        if (!timelineContainer) return;
-        
-        // Check if timeline is in an editing state
-        const isDragging = timelineContainer.querySelector('.vis-item.vis-selected');
-        const hasDateLabelsWithoutDOW = timelineContainer.querySelectorAll('.vis-time-axis .vis-text.vis-minor:not(:has(.dow-indicator))').length > 0;
-        
-        if (isDragging || hasDateLabelsWithoutDOW) {
-            // Immediately restore formatting during editing
-            customizeTimelineHeaders();
-            addWeekendStyling();
-            addWeekendColumnIndicators();
-        }
-    }, 100);
+    // Continuous monitoring disabled for winglet compatibility
+    console.log('⚠️ Continuous monitoring disabled to prevent hanging with winglet bars');
 }
