@@ -357,6 +357,9 @@ function initializeTimeline() {
     // Create timeline
     timeline = new vis.Timeline(container, items, groups, options);
     
+    // Set dynamic height based on number of pilots
+    adjustTimelineHeight();
+    
     // Set initial view
     setTimelineView(currentView);
     
@@ -385,6 +388,30 @@ function initializeTimeline() {
     }, 1000);
     
     console.log('✅ Timeline initialized successfully with selective overlap prevention');
+}
+
+/**
+ * Adjust timeline container height based on number of pilots
+ */
+function adjustTimelineHeight() {
+    const timelineContainer = document.getElementById('dynamicTimelineContainer');
+    if (!timelineContainer || !pilotsData) return;
+    
+    // Calculate height: base height + (number of pilots * row height) + header space
+    const baseHeight = 150; // Header and controls
+    const rowHeight = 60;   // Height per pilot row
+    const headerHeight = 80; // Timeline header height
+    const padding = 40;     // Extra padding
+    
+    const calculatedHeight = baseHeight + (pilotsData.length * rowHeight) + headerHeight + padding;
+    const minHeight = 400;  // Minimum height
+    const maxHeight = 800;  // Maximum height to prevent excessive scrolling
+    
+    const finalHeight = Math.max(minHeight, Math.min(maxHeight, calculatedHeight));
+    
+    timelineContainer.style.height = `${finalHeight}px`;
+    
+    console.log(`📏 Timeline height adjusted: ${pilotsData.length} pilots → ${finalHeight}px`);
 }
 
 /**
