@@ -18,7 +18,7 @@ def index():
     if current_user.role == 'admin':
         return redirect(url_for('admin_dashboard'))
     elif current_user.role == 'commander':
-        return redirect(url_for('settings'))
+        return redirect(url_for('settings_page'))
     elif current_user.role in ['scheduler', 'crew_scheduler']:
         return redirect(url_for('scheduler_dashboard'))  # Future development
     else:

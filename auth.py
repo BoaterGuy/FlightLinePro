@@ -41,8 +41,10 @@ def login():
                 next_page = request.args.get('next')
                 if next_page:
                     return redirect(next_page)
+                elif user.role == 'admin':
+                    return redirect(url_for('admin_dashboard'))
                 elif user.role == 'commander':
-                    return redirect(url_for('settings'))
+                    return redirect(url_for('settings_page'))
                 elif user.role in ['crew_scheduler', 'scheduler']:
                     return redirect(url_for('timeline_gantt'))
                 else:
