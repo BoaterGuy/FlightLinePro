@@ -50,38 +50,64 @@ function calculateTrainingStatus(completedDate, trainingType) {
     const graceEarly = new Date(baseExpiration.getFullYear(), baseExpiration.getMonth() - 1, 1);
     const graceLate = new Date(baseExpiration.getFullYear(), baseExpiration.getMonth() + 2, 0);
     
-    // Determine status
-    if (today < graceEarly) {
-        const daysUntilGrace = Math.ceil((graceEarly - today) / (1000 * 60 * 60 * 24));
+    // 39-day early warning threshold
+    const earlyWarning = new Date(baseExpiration);
+    earlyWarning.setDate(earlyWarning.getDate() - 39);
+    
+    // Determine status with enhanced indicators
+    if (today < earlyWarning) {
+        const daysUntilWarning = Math.ceil((earlyWarning - today) / (1000 * 60 * 60 * 24));
         return {
             status: 'current',
             nextDue: baseExpiration,
-            statusText: `Current (${daysUntilGrace} days until grace)`,
-            statusClass: 'text-success'
+            statusText: `Current (${daysUntilWarning} days until early warning)`,
+            statusClass: 'text-success',
+            badgeClass: 'bg-success'
         };
-    } else if (today >= graceEarly && today <= baseExpiration) {
+    } else if (today >= earlyWarning && today < graceEarly) {
+        const daysUntilGrace = Math.ceil((graceEarly - today) / (1000 * 60 * 60 * 24));
+        return {
+            status: 'early-warning',
+            nextDue: baseExpiration,
+            statusText: `39 Days Until Grace EARLY (${daysUntilGrace} days)`,
+            statusClass: 'text-info fw-bold',
+            badgeClass: 'bg-info'
+        };
+    } else if (today >= graceEarly && today < baseExpiration) {
         const daysUntilDue = Math.ceil((baseExpiration - today) / (1000 * 60 * 60 * 24));
         return {
             status: 'grace-early',
             nextDue: baseExpiration,
-            statusText: `Grace Early (${daysUntilDue} days)`,
-            statusClass: 'text-warning'
+            statusText: `In Grace EARLY Month (${daysUntilDue} days remaining)`,
+            statusClass: 'text-success fw-bold',
+            badgeClass: 'bg-success'
+        };
+    } else if (today.getFullYear() === baseExpiration.getFullYear() && today.getMonth() === baseExpiration.getMonth()) {
+        const daysInBaseMonth = Math.ceil((baseExpiration - today) / (1000 * 60 * 60 * 24));
+        return {
+            status: 'base-month',
+            nextDue: baseExpiration,
+            statusText: `BASE MONTH (${Math.abs(daysInBaseMonth)} days ${daysInBaseMonth >= 0 ? 'remaining' : 'overdue'})`,
+            statusClass: 'text-warning fw-bold',
+            badgeClass: 'bg-warning text-dark'
         };
     } else if (today > baseExpiration && today <= graceLate) {
         const daysOverdue = Math.ceil((today - baseExpiration) / (1000 * 60 * 60 * 24));
         return {
             status: 'grace-late',
             nextDue: baseExpiration,
-            statusText: `Grace Late (${daysOverdue} days overdue)`,
-            statusClass: 'text-danger'
+            statusText: `In Grace LATE Month (${daysOverdue} days overdue)`,
+            statusClass: 'text-danger fw-bold',
+            badgeClass: 'bg-danger'
         };
     } else {
         const daysOverdue = Math.ceil((today - graceLate) / (1000 * 60 * 60 * 24));
         return {
             status: 'expired',
             nextDue: baseExpiration,
-            statusText: `Expired (${daysOverdue} days past grace)`,
-            statusClass: 'text-danger fw-bold'
+            statusText: `EXPIRED (${daysOverdue} days past grace)`,
+            statusClass: 'text-danger fw-bold',
+            badgeClass: 'bg-dark'
         };
     }
 }
@@ -103,20 +129,34 @@ function renderTrainingDates(member) {
                 const completedDate = training.date ? new Date(training.date).toLocaleDateString() : 'Not Completed';
                 const nextDueDate = status.nextDue ? new Date(status.nextDue).toLocaleDateString() : 'N/A';
                 
+                const badgeText = {
+                    'current': 'Current',
+                    'early-warning': '39 Day Warning',
+                    'grace-early': 'Grace Early',
+                    'base-month': 'Base Month',
+                    'grace-late': 'Grace Late',
+                    'expired': 'Expired',
+                    'not-completed': 'Not Complete'
+                };
+                
                 return `
-                    <div class="training-item">
+                    <div class="training-item mb-3 p-3" style="background: rgba(255,255,255,0.05); border-radius: 8px; border-left: 4px solid ${
+                        status.status === 'current' ? '#28a745' :
+                        status.status === 'early-warning' ? '#17a2b8' :
+                        status.status === 'grace-early' ? '#28a745' :
+                        status.status === 'base-month' ? '#ffc107' :
+                        status.status === 'grace-late' ? '#dc3545' :
+                        status.status === 'expired' ? '#343a40' : '#6c757d'
+                    }">
                         <div class="d-flex justify-content-between align-items-start mb-2">
-                            <strong>${training.label}</strong>
-                            <span class="badge ${status.status === 'current' ? 'bg-success' : 
-                                              status.status === 'grace-early' ? 'bg-warning' : 
-                                              status.status === 'grace-late' ? 'bg-danger' : 
-                                              status.status === 'expired' ? 'bg-dark' : 'bg-secondary'}">${status.status.replace('-', ' ')}</span>
+                            <strong style="font-size: 1.1rem;">${training.label}</strong>
+                            <span class="badge ${status.badgeClass || 'bg-secondary'}">${badgeText[status.status] || status.status}</span>
                         </div>
-                        <div class="small text-muted">
-                            <div>Completed: ${completedDate}</div>
-                            <div>Next Due: ${nextDueDate}</div>
-                            <div class="${status.statusClass}">${status.statusText}</div>
-                            <div class="text-muted" style="font-size: 0.8rem;">Valid for ${training.validity}</div>
+                        <div class="small">
+                            <div class="mb-1"><strong>Completed:</strong> ${completedDate}</div>
+                            <div class="mb-1"><strong>Next Due:</strong> ${nextDueDate}</div>
+                            <div class="mb-1 ${status.statusClass}" style="font-weight: 600;">${status.statusText}</div>
+                            <div class="text-muted" style="font-size: 0.85rem;">Valid for ${training.validity}</div>
                         </div>
                     </div>
                 `;
