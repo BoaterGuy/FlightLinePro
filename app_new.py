@@ -41,6 +41,12 @@ login_manager.login_view = 'auth.login'
 login_manager.login_message = 'Please log in to access FLAPS.'
 login_manager.login_message_category = 'info'
 
+# Add user_loader function
+@login_manager.user_loader
+def load_user(user_id):
+    from models import User
+    return User.query.get(int(user_id))
+
 # Create tables and seed initial data
 with app.app_context():
     # Import models to ensure they're registered

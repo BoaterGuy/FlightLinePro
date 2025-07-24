@@ -10,9 +10,7 @@ import logging
 
 auth_bp = Blueprint('auth', __name__)
 
-@login_manager.user_loader
-def load_user(user_id):
-    return User.query.get(int(user_id))
+# User loader is defined in app_new.py to avoid circular imports
 
 @auth_bp.route('/login', methods=['GET', 'POST'])
 def login():
@@ -37,6 +35,7 @@ def login():
                 session['user_permissions'] = get_user_permissions(user.role)
                 
                 logging.info(f"User {user.username} ({user.role}) logged in successfully")
+                logging.info(f"Session data: role={session.get('user_role')}, permissions={session.get('user_permissions')}")
                 
                 # Redirect based on role
                 next_page = request.args.get('next')
@@ -76,9 +75,9 @@ def profile():
 def get_user_permissions(role):
     """Get permissions for a specific role"""
     role_permissions = {
-        'commander': ['view_all', 'edit_all', 'schedule', 'manage_crew', 'admin'],
-        'crew_scheduler': ['view_all', 'edit_all', 'schedule', 'manage_crew'],
-        'scheduler': ['view_all', 'schedule', 'manage_schedule'],
+        'commander': ['view_all', 'edit_all', 'schedule', 'manage_crew', 'admin', 'view_schedule'],
+        'crew_scheduler': ['view_all', 'edit_all', 'schedule', 'manage_crew', 'view_schedule'],
+        'scheduler': ['view_all', 'schedule', 'manage_schedule', 'view_schedule'],
         'pilot': ['view_own', 'edit_own', 'view_schedule'],
         'cabin_server': ['view_own', 'edit_own', 'view_schedule']
     }

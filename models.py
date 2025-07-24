@@ -78,9 +78,9 @@ class User(UserMixin, db.Model):
     def has_permission(self, permission):
         """Check if user has specific permission based on role"""
         role_permissions = {
-            'commander': ['view_all', 'edit_all', 'schedule', 'manage_crew', 'admin'],
-            'crew_scheduler': ['view_all', 'edit_all', 'schedule', 'manage_crew'],
-            'scheduler': ['view_all', 'schedule', 'manage_schedule'],
+            'commander': ['view_all', 'edit_all', 'schedule', 'manage_crew', 'admin', 'view_schedule'],
+            'crew_scheduler': ['view_all', 'edit_all', 'schedule', 'manage_crew', 'view_schedule'],
+            'scheduler': ['view_all', 'schedule', 'manage_schedule', 'view_schedule'],
             'pilot': ['view_own', 'edit_own', 'view_schedule'],
             'cabin_server': ['view_own', 'edit_own', 'view_schedule']
         }

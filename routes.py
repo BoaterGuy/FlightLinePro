@@ -105,8 +105,14 @@ def serve_professional_gantt_js():
 @login_required
 def timeline_gantt():
     """Serve the timeline Gantt chart page (vis-timeline, no licensing issues)"""
+    logging.info(f"Timeline access attempt - User: {current_user.username}, Role: {current_user.role}")
+    logging.info(f"Has view_schedule permission: {current_user.has_permission('view_schedule')}")
+    
     if not current_user.has_permission('view_schedule'):
+        logging.warning(f"User {current_user.username} denied timeline access - insufficient permissions")
         return redirect(url_for('auth.login'))
+    
+    logging.info(f"Timeline access granted to user {current_user.username}")
     return send_from_directory('static', 'timeline_gantt.html')
 
 
