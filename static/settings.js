@@ -24,7 +24,7 @@ function formatPhoneNumber(phoneNumber) {
 }
 
 /**
- * Calculate training status and next due date using BASE MONTH
+ * Calculate training status and next due date using BASE MONTH logic
  */
 function calculateTrainingStatus(completedDate, trainingType, member = null) {
     if (!completedDate) {
@@ -43,25 +43,42 @@ function calculateTrainingStatus(completedDate, trainingType, member = null) {
     
     const validity = validityMonths[trainingType] || 12;
     
-    // Get BASE MONTH if available, otherwise calculate from completion date
+    // Determine BASE MONTH logic
     let baseMonth = null;
+    let baseMonthNum = null; // The month number (0-11) that is the permanent base
+    
     if (member) {
         const baseMonthField = `base_month_${trainingType}`;
         if (member[baseMonthField]) {
-            // BASE MONTH is stored as YYYY-MM-DD but we only care about year and month
+            // BASE MONTH was previously established - extract the month
             const baseDate = new Date(member[baseMonthField]);
-            baseMonth = new Date(baseDate.getFullYear(), baseDate.getMonth(), 1);
+            baseMonthNum = baseDate.getMonth(); // This is the permanent base month (0-11)
         }
     }
     
-    // If no BASE MONTH set, calculate from completion date (legacy mode)
-    if (!baseMonth) {
-        baseMonth = new Date(completed.getFullYear(), completed.getMonth() + validity, 1);
+    // If no BASE MONTH established, use completion date month as new BASE MONTH
+    if (baseMonthNum === null) {
+        baseMonthNum = completed.getMonth();
     }
     
-    // Calculate critical dates from BASE MONTH
+    // Calculate which year's BASE MONTH cycle we should be in
+    const currentYear = today.getFullYear();
+    let targetYear = currentYear;
+    
+    // If we're past this year's base month, we might need next year's cycle
+    if (today.getMonth() > baseMonthNum || (today.getMonth() === baseMonthNum && today.getDate() > 31)) {
+        targetYear = currentYear + 1;
+    } else if (today.getMonth() < baseMonthNum - 1) {
+        // If we're way before the base month, we might still be in last year's cycle
+        targetYear = currentYear;
+    }
+    
+    // Create the current cycle's BASE MONTH (always 1st of the month)
+    baseMonth = new Date(targetYear, baseMonthNum, 1);
+    
+    // Calculate critical dates from current cycle's BASE MONTH
     const baseExpiration = new Date(baseMonth.getFullYear(), baseMonth.getMonth() + 1, 0); // End of BASE MONTH
-    const graceLate = new Date(baseMonth.getFullYear(), baseMonth.getMonth() + 2, 0); // End of grace month
+    const graceLate = new Date(baseMonth.getFullYear(), baseMonth.getMonth() + 2, 0); // End of grace month  
     const graceEarly = new Date(baseMonth.getFullYear(), baseMonth.getMonth() - 1, 1); // Start of early month
     const earlyWarning = new Date(baseExpiration);
     earlyWarning.setDate(earlyWarning.getDate() - 39); // 39 days before BASE MONTH expires
@@ -563,10 +580,18 @@ function editCrewMember(id) {
     document.getElementById('training135293').value = editingCrewMember.training_135293 || '';
     document.getElementById('training135297').value = editingCrewMember.training_135297 || '';
     
-    // BASE MONTH fields - convert date to month format (YYYY-MM)
-    document.getElementById('baseMonth135299').value = formatDateToMonth(editingCrewMember.base_month_135299);
-    document.getElementById('baseMonth135293').value = formatDateToMonth(editingCrewMember.base_month_135293);
-    document.getElementById('baseMonth135297').value = formatDateToMonth(editingCrewMember.base_month_135297);
+    // Add event listeners to automatically manage BASE MONTH when training dates change
+    ['135299', '135293', '135297'].forEach(type => {
+        const trainingInput = document.getElementById(`training${type}`);
+        if (trainingInput) {
+            trainingInput.addEventListener('change', updateBaseMontWhenTrainingChanges);
+        }
+    });
+    
+    // BASE MONTH fields - show the full date that established the BASE MONTH
+    document.getElementById('baseMonth135299').value = editingCrewMember.base_month_135299 || '';
+    document.getElementById('baseMonth135293').value = editingCrewMember.base_month_135293 || '';
+    document.getElementById('baseMonth135297').value = editingCrewMember.base_month_135297 || '';
     document.getElementById('baseLocation').value = editingCrewMember.base_location || '';
     document.getElementById('employeeId').value = editingCrewMember.employee_id || '';
     document.getElementById('pilotPosition').value = editingCrewMember.pilot_position || 'PIC';
@@ -614,9 +639,9 @@ async function saveCrewMember() {
             training_135299: document.getElementById('training135299').value || null,
             training_135293: document.getElementById('training135293').value || null,
             training_135297: document.getElementById('training135297').value || null,
-            base_month_135299: formatMonthToDate(document.getElementById('baseMonth135299').value),
-            base_month_135293: formatMonthToDate(document.getElementById('baseMonth135293').value),
-            base_month_135297: formatMonthToDate(document.getElementById('baseMonth135297').value),
+            base_month_135299: document.getElementById('baseMonth135299').value || null,
+            base_month_135293: document.getElementById('baseMonth135293').value || null,
+            base_month_135297: document.getElementById('baseMonth135297').value || null,
             base_location: document.getElementById('baseLocation').value,
             employee_id: document.getElementById('employeeId').value,
             pilot_position: document.getElementById('pilotPosition').value,
@@ -869,21 +894,60 @@ function formatDate(dateString) {
 }
 
 /**
- * Convert date to month format (YYYY-MM) for month input fields
+ * Check if training was completed within grace windows and manage BASE MONTH
  */
-function formatDateToMonth(dateString) {
-    if (!dateString) return '';
-    const date = new Date(dateString);
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    return `${year}-${month}`;
+function manageBaseMontHandling(completedDate, trainingType, member) {
+    if (!completedDate) return null;
+    
+    const completed = new Date(completedDate);
+    
+    // Check if BASE MONTH is already established
+    const baseMonthField = `base_month_${trainingType}`;
+    const existingBaseMonth = member[baseMonthField];
+    
+    if (!existingBaseMonth) {
+        // No BASE MONTH established - first training completion sets it
+        return completedDate;
+    }
+    
+    // BASE MONTH exists - check if new completion is within grace windows
+    const baseDate = new Date(existingBaseMonth);
+    const baseMonthNum = baseDate.getMonth(); // Permanent base month (0-11)
+    
+    // Calculate current year's grace windows around the established BASE MONTH
+    const currentYear = new Date().getFullYear();
+    const graceEarly = new Date(currentYear, baseMonthNum - 1, 1); // Start of early month
+    const graceLate = new Date(currentYear, baseMonthNum + 2, 0); // End of late month
+    
+    // Check if completion is within this year's grace windows
+    if (completed >= graceEarly && completed <= graceLate) {
+        // Within grace - keep existing BASE MONTH
+        return existingBaseMonth;
+    } else {
+        // Outside grace - new completion establishes new BASE MONTH
+        return completedDate;
+    }
 }
 
 /**
- * Convert month format (YYYY-MM) to date for database storage
+ * Auto-update BASE MONTH when training dates change
  */
-function formatMonthToDate(monthString) {
-    if (!monthString) return null;
-    const [year, month] = monthString.split('-');
-    return `${year}-${month}-01`; // First day of the month
+function updateBaseMontWhenTrainingChanges() {
+    const trainingTypes = ['135299', '135293', '135297'];
+    
+    trainingTypes.forEach(type => {
+        const trainingInput = document.getElementById(`training${type}`);
+        const baseMonthInput = document.getElementById(`baseMonth${type}`);
+        
+        if (trainingInput && baseMonthInput && trainingInput.value) {
+            const newBaseMonth = manageBaseMontHandling(
+                trainingInput.value, 
+                type, 
+                editingCrewMember || {}
+            );
+            if (newBaseMonth) {
+                baseMonthInput.value = newBaseMonth;
+            }
+        }
+    });
 }

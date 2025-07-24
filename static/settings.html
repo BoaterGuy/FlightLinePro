@@ -433,30 +433,32 @@
                         <div class="row">
                             <div class="col-12 mb-3">
                                 <h6 class="text-info mb-3">
-                                    <i class="fas fa-calendar-alt me-2"></i>BASE MONTH Fields
+                                    <i class="fas fa-calendar-alt me-2"></i>BASE MONTH Establishment
                                 </h6>
                                 <div class="form-text mb-3">
-                                    <strong>BASE MONTH</strong> is the calendar month from which all expiration calculations revolve. 
-                                    Only the <strong>month and year</strong> matter - this establishes which month is considered the "base" for grace periods.
-                                    <br><strong>Example:</strong> If BASE MONTH is "2025-03", then Grace Early = Feb 2025, Base Month = Mar 2025, Grace Late = Apr 2025.
+                                    <strong>BASE MONTH</strong> is established by the first training completion and creates a permanent monthly cycle. 
+                                    As long as subsequent training occurs within grace windows, the BASE MONTH never changes.
+                                    <br><strong>Auto-Management:</strong> When training dates are entered, the system automatically sets or preserves BASE MONTH based on grace compliance.
+                                    <br><strong>Example:</strong> First 135.299 on 11/13/2014 → November BASE MONTH forever (Grace Early = Oct, Base = Nov, Grace Late = Dec).
+                                    <br><strong>Reset Rule:</strong> Training outside grace windows automatically establishes a new BASE MONTH.
                                 </div>
                             </div>
                         </div>
                         <div class="row">
                             <div class="col-md-4 mb-3">
-                                <label for="baseMonth135299" class="form-label">135.299 BASE MONTH</label>
-                                <input type="month" class="form-control" id="baseMonth135299">
-                                <div class="form-text">Base calendar month for expiration calculations</div>
+                                <label for="baseMonth135299" class="form-label">135.299 BASE MONTH Set Date</label>
+                                <input type="date" class="form-control" id="baseMonth135299" readonly>
+                                <div class="form-text">Auto-managed: Date that established the BASE MONTH cycle</div>
                             </div>
                             <div class="col-md-4 mb-3">
-                                <label for="baseMonth135293" class="form-label">135.293 BASE MONTH</label>
-                                <input type="month" class="form-control" id="baseMonth135293">
-                                <div class="form-text">Base calendar month for expiration calculations</div>
+                                <label for="baseMonth135293" class="form-label">135.293 BASE MONTH Set Date</label>
+                                <input type="date" class="form-control" id="baseMonth135293" readonly>
+                                <div class="form-text">Auto-managed: Date that established the BASE MONTH cycle</div>
                             </div>
                             <div class="col-md-4 mb-3">
-                                <label for="baseMonth135297" class="form-label">135.297 BASE MONTH</label>
-                                <input type="month" class="form-control" id="baseMonth135297">
-                                <div class="form-text">Base calendar month for expiration calculations</div>
+                                <label for="baseMonth135297" class="form-label">135.297 BASE MONTH Set Date</label>
+                                <input type="date" class="form-control" id="baseMonth135297" readonly>
+                                <div class="form-text">Auto-managed: Date that established the BASE MONTH cycle</div>
                             </div>
                         </div>
 
