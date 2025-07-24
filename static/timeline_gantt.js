@@ -117,8 +117,8 @@ async function loadScheduleData() {
         // Initialize timeline
         initializeTimeline();
         
-        // Update statistics
-        updateStatistics();
+        // Update crew metrics overview
+        updateCrewMetricsOverview();
         
         // Populate pilot dropdown
         populatePilotDropdown();
@@ -1668,66 +1668,107 @@ function exportToCSV() {
 }
 
 /**
- * Update statistics display
+ * Update crew metrics overview cards
  */
-function updateStatistics() {
-    const stats = calculateStatistics();
-    const statsContainer = document.getElementById('statsContainer');
-    
-    statsContainer.innerHTML = `
-        <div class="col-md-3">
-            <div class="stat-card">
-                <div class="stat-number">${stats.totalAssignments}</div>
-                <div class="stat-label">Total Assignments</div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="stat-card">
-                <div class="stat-number">${stats.activePilots}</div>
-                <div class="stat-label">Active Pilots</div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="stat-card">
-                <div class="stat-number">${stats.totalFlightDays}</div>
-                <div class="stat-label">Flight Days (P+S)</div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="stat-card">
-                <div class="stat-number">${stats.totalVacationDays}</div>
-                <div class="stat-label">Vacation Days</div>
-            </div>
-        </div>
-    `;
-}
+function updateCrewMetricsOverview() {
+    if (!scheduleData || scheduleData.length === 0) {
+        console.log('No schedule data available for crew metrics overview');
+        return;
+    }
 
-/**
- * Calculate statistics from schedule data
- */
-function calculateStatistics() {
-    const stats = {
-        totalAssignments: scheduleData.length,
-        activePilots: new Set(),
-        totalFlightDays: 0,
-        totalVacationDays: 0
+    const overviewContainer = document.getElementById('crewMetricsOverview');
+    if (!overviewContainer) return;
+
+    // Calculate fleet totals
+    const fleetTotals = {
+        daysAvailable: 0,
+        daysWorked: 0,
+        incentiveDays: 0,
+        requestedOff: 0,
+        activePilots: new Set(scheduleData.map(item => item.pilot_id || item.user_id)).size
     };
-    
+
     scheduleData.forEach(assignment => {
-        stats.activePilots.add(assignment.pilotId);
+        const duration = calculateAssignmentDuration(assignment.start_date, assignment.end_date);
+        const code = assignment.duty_code;
         
-        const duration = Math.ceil((new Date(assignment.endDate) - new Date(assignment.startDate)) / (1000 * 60 * 60 * 24)) + 1;
-        const code = assignment.code || assignment.duty_code;
+        // Days Available: P, S, H, T, R
+        if (['P', 'S', 'H', 'T', 'R'].includes(code)) {
+            fleetTotals.daysAvailable += duration;
+        }
         
-        if (code === 'P' || code === 'S') {
-            stats.totalFlightDays += duration;
-        } else if (code === 'V') {
-            stats.totalVacationDays += duration;
+        // Days Worked: P, S, H, T, R, V
+        if (['P', 'S', 'H', 'T', 'R', 'V'].includes(code)) {
+            fleetTotals.daysWorked += duration;
+        }
+        
+        // Incentive Days: I
+        if (code === 'I') {
+            fleetTotals.incentiveDays += duration;
+        }
+        
+        // Requested Off: X
+        if (code === 'X') {
+            fleetTotals.requestedOff += duration;
         }
     });
-    
-    stats.activePilots = stats.activePilots.size;
-    return stats;
+
+    // Create overview cards
+    const overviewStats = [
+        {
+            title: 'Active Pilots',
+            value: fleetTotals.activePilots,
+            icon: 'fas fa-users',
+            color: 'primary'
+        },
+        {
+            title: 'Days Available',
+            value: fleetTotals.daysAvailable,
+            subtitle: 'P,S,H,T,R',
+            icon: 'fas fa-calendar-check',
+            color: 'success'
+        },
+        {
+            title: 'Days Worked',
+            value: fleetTotals.daysWorked,
+            subtitle: 'P,S,H,T,R,V',
+            icon: 'fas fa-briefcase',
+            color: 'info'
+        },
+        {
+            title: 'Incentive Days',
+            value: fleetTotals.incentiveDays,
+            subtitle: 'I',
+            icon: 'fas fa-star',
+            color: 'warning'
+        },
+        {
+            title: 'Requested Off',
+            value: fleetTotals.requestedOff,
+            subtitle: 'X',
+            icon: 'fas fa-calendar-times',
+            color: 'danger'
+        }
+    ];
+
+    overviewContainer.innerHTML = '';
+    overviewStats.forEach(stat => {
+        const statCard = document.createElement('div');
+        statCard.className = 'col-md-2 mb-3';
+        statCard.innerHTML = `
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="${stat.icon}"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-value">${stat.value}</div>
+                    <div class="stat-label">${stat.title}</div>
+                    ${stat.subtitle ? `<div class="stat-subtitle">${stat.subtitle}</div>` : ''}
+                </div>
+            </div>
+        `;
+        overviewContainer.appendChild(statCard);
+    });
 }
 
 /**
