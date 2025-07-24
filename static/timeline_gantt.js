@@ -1098,31 +1098,15 @@ function addDOWToDateLabels() {
                 }
             }
             
-            // Calculate the actual date this label represents by using timeline coordinate system
+            // CRITICAL FIX: Use simple index-based calculation for accurate DOW alignment
+            // Each label position corresponds to a sequential day from timeline start
             let currentDate = new Date(startDate);
             currentDate.setDate(startDate.getDate() + index);
             
-            // If the calculated date's day doesn't match the label day, 
-            // it means we've crossed into the next month
-            if (currentDate.getDate() !== day) {
-                // Find the actual date that has this day number within our range
-                let searchDate = new Date(startDate);
-                let found = false;
-                
-                // Search within a reasonable range (60 days max)
-                for (let i = 0; i < 60; i++) {
-                    searchDate.setDate(startDate.getDate() + i);
-                    if (searchDate.getDate() === day && searchDate <= endDate) {
-                        currentDate = new Date(searchDate);
-                        found = true;
-                        break;
-                    }
-                }
-                
-                if (!found) {
-                    // Fallback: use the calculated date even if day doesn't match
-                    currentDate.setDate(startDate.getDate() + index);
-                }
+            // Debug info for August 1st specifically
+            if (day === 1 && window.debugTimeline) {
+                console.log(`Day ${day} at index ${index}:`, currentDate.toDateString(), 
+                          'DOW:', ['S', 'M', 'T', 'W', 'T', 'F', 'S'][currentDate.getDay()]);
             }
             
             const dayOfWeek = ['S', 'M', 'T', 'W', 'T', 'F', 'S'][currentDate.getDay()];
