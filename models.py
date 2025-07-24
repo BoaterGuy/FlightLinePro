@@ -15,7 +15,7 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.String(256), nullable=True)  # Allow null for crew members added via settings
     first_name = db.Column(db.String(50), nullable=True)
     last_name = db.Column(db.String(50), nullable=True)
-    role = db.Column(db.String(20), nullable=False, default='pilot')  # commander, pilot, cabin_server, scheduler, crew_scheduler
+    role = db.Column(db.String(20), nullable=False, default='pilot')  # admin, commander, pilot, cabin_server, scheduler, crew_scheduler
     crew_role = db.Column(db.String(20), nullable=False, default='Pilot')  # Pilot, Cabin Server
     is_active = db.Column(db.Boolean, default=True)
     employee_id = db.Column(db.String(20), unique=True, nullable=True)
@@ -39,6 +39,9 @@ class User(UserMixin, db.Model):
     base_location = db.Column(db.String(50), nullable=True)
     pto_balance = db.Column(db.Integer, default=28)
     pto_used = db.Column(db.Integer, default=0)
+    
+    # Team/Tail assignment for multi-tenant access control
+    assigned_tail = db.Column(db.String(20), nullable=True)  # N92FX, N100FX, etc.
     
     # Training dates
     training_135299 = db.Column(db.Date, nullable=True)  # 135.299 Date Completed
@@ -75,16 +78,25 @@ class User(UserMixin, db.Model):
         """Check if user has specific role"""
         return self.role == role
     
-    def has_permission(self, permission):
-        """Check if user has specific permission based on role"""
+    def has_permission(self, permission, tail_number=None):
+        """Check if user has specific permission based on role and tail assignment"""
         role_permissions = {
-            'commander': ['view_all', 'edit_all', 'schedule', 'manage_crew', 'admin', 'view_schedule'],
-            'crew_scheduler': ['view_all', 'edit_all', 'schedule', 'manage_crew', 'view_schedule'],
-            'scheduler': ['view_all', 'schedule', 'manage_schedule', 'view_schedule'],
-            'pilot': ['view_own', 'edit_own', 'view_schedule'],
-            'cabin_server': ['view_own', 'edit_own', 'view_schedule']
+            'admin': ['view_all_teams', 'manage_tails', 'view_statistics', 'read_only_all'],
+            'commander': ['view_team', 'edit_team', 'manage_crew_team', 'view_schedule', 'full_access_tail'],
+            'crew_scheduler': ['review_schedules', 'approve_reject'],  # Future development
+            'scheduler': ['view_all_tails', 'add_trips', 'request_crews'],  # Future development  
+            'pilot': ['view_team_readonly', 'view_schedule'],
+            'cabin_server': ['view_team_readonly', 'view_schedule']
         }
-        return permission in role_permissions.get(self.role, [])
+        
+        base_permissions = role_permissions.get(self.role, [])
+        has_base_permission = permission in base_permissions
+        
+        # For team-specific permissions, check tail assignment
+        if tail_number and permission in ['view_team', 'edit_team', 'manage_crew_team', 'view_team_readonly']:
+            return has_base_permission and (self.assigned_tail == tail_number or self.role == 'admin')
+        
+        return has_base_permission
 
     def __repr__(self):
         return f'<User {self.username}>'
@@ -129,7 +141,16 @@ class ScheduleBlock(db.Model):
     
     # Additional details
     flight_number = db.Column(db.String(20), nullable=True)
-    aircraft_tail = db.Column(db.String(20), nullable=True)
+    aircraft_tail = db.Column(db.String(20), db.ForeignKey('tail_numbers.tail_number'), nullable=True)
+    
+    # Enhanced trip data for scheduler role (future development)
+    departure_airport = db.Column(db.String(10), nullable=True)  # ICAO codes
+    arrival_airport = db.Column(db.String(10), nullable=True)
+    departure_time_utc = db.Column(db.Time, nullable=True)
+    arrival_time_utc = db.Column(db.Time, nullable=True)
+    flight_time_hours = db.Column(db.Float, nullable=True)  # Flight duration in hours
+    passenger_count = db.Column(db.Integer, nullable=True)  # Number of passengers
+    trip_status = db.Column(db.String(20), default='draft')  # draft, submitted, approved, rejected
     departure_time = db.Column(db.Time, nullable=True)
     arrival_time = db.Column(db.Time, nullable=True)
     notes = db.Column(db.Text, nullable=True)
@@ -160,6 +181,33 @@ class DutyType(db.Model):
 
 
 # System configuration and settings
+class TailNumber(db.Model):
+    __tablename__ = 'tail_numbers'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    tail_number = db.Column(db.String(20), unique=True, nullable=False)  # N92FX, N100FX
+    aircraft_type = db.Column(db.String(50), nullable=True)  # Citation XLS, Gulfstream G650
+    team_name = db.Column(db.String(100), nullable=True)  # Optional team/group name
+    is_active = db.Column(db.Boolean, default=True)
+    
+    # Team commander (one commander per tail)
+    commander_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    commander = db.relationship('User', foreign_keys=[commander_id], backref='commanded_tail')
+    
+    # Relationships  
+    schedule_blocks = db.relationship('ScheduleBlock', foreign_keys='ScheduleBlock.aircraft_tail', backref='tail', lazy=True)
+    team_members = db.relationship('User', foreign_keys='User.assigned_tail', 
+                                  primaryjoin='TailNumber.tail_number == User.assigned_tail',
+                                  backref='tail_team', lazy=True)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+
+    def __repr__(self):
+        return f'<TailNumber {self.tail_number}>'
+
+
 class SystemConfig(db.Model):
     __tablename__ = 'system_config'
     

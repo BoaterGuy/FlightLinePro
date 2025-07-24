@@ -14,10 +14,15 @@ app.register_blueprint(auth_bp, url_prefix='/auth')
 @app.route('/')
 @login_required
 def index():
-    """Redirect to timeline gantt (main interface) after authentication"""
-    if current_user.role == 'commander':
+    """Redirect to appropriate interface based on role"""
+    if current_user.role == 'admin':
+        return redirect(url_for('admin_dashboard'))
+    elif current_user.role == 'commander':
         return redirect(url_for('settings'))
-    return redirect(url_for('timeline_gantt'))
+    elif current_user.role in ['scheduler', 'crew_scheduler']:
+        return redirect(url_for('scheduler_dashboard'))  # Future development
+    else:
+        return redirect(url_for('timeline_gantt'))
 
 
 @app.route('/calendar')
@@ -78,9 +83,75 @@ def serve_structured_gantt_js():
 @login_required
 def settings_page():
     """Serve the settings and crew management page with role-based access"""
-    if not current_user.has_permission('manage_crew'):
+    if current_user.role == 'admin':
+        has_permission = True
+    elif current_user.role == 'commander':
+        has_permission = current_user.has_permission('manage_crew_team', current_user.assigned_tail)
+    else:
+        has_permission = False
+        
+    if not has_permission:
         return redirect(url_for('auth.login'))
     return send_from_directory('static', 'settings.html')
+
+@app.route('/admin-dashboard')
+@login_required
+def admin_dashboard():
+    """Admin dashboard with system-wide overview"""
+    if not current_user.has_permission('view_all_teams'):
+        return redirect(url_for('auth.login'))
+    return render_template('admin/dashboard.html')
+
+@app.route('/api/admin/dashboard')
+@login_required
+def admin_dashboard_api():
+    """API endpoint for admin dashboard data"""
+    if not current_user.has_permission('view_all_teams'):
+        return jsonify({'error': 'Unauthorized'}), 403
+        
+    try:
+        from models import TailNumber
+        
+        # Get statistics
+        total_teams = TailNumber.query.filter_by(is_active=True).count()
+        total_users = User.query.filter_by(is_active=True).count()
+        active_schedules = ScheduleBlock.query.filter(
+            ScheduleBlock.start_date >= date.today()
+        ).count()
+        pending_trips = ScheduleBlock.query.filter_by(trip_status='draft').count()
+        
+        # Get teams with members
+        teams = []
+        tail_numbers = TailNumber.query.filter_by(is_active=True).all()
+        
+        for tail in tail_numbers:
+            team_members = User.query.filter_by(assigned_tail=tail.tail_number, is_active=True).all()
+            teams.append({
+                'tail_number': tail.tail_number,
+                'aircraft_type': tail.aircraft_type,
+                'team_name': tail.team_name,
+                'commander_name': tail.commander.first_name + ' ' + tail.commander.last_name if tail.commander else 'Unassigned',
+                'members': [{
+                    'first_name': member.first_name,
+                    'last_name': member.last_name,
+                    'role': member.role,
+                    'pilot_position': member.pilot_position
+                } for member in team_members]
+            })
+        
+        return jsonify({
+            'stats': {
+                'total_teams': total_teams,
+                'total_users': total_users,
+                'active_schedules': active_schedules,
+                'pending_trips': pending_trips
+            },
+            'teams': teams
+        })
+        
+    except Exception as e:
+        logging.error(f"Error loading admin dashboard data: {e}")
+        return jsonify({'error': 'Failed to load dashboard data'}), 500
 
 
 @app.route('/settings.js')
@@ -104,12 +175,21 @@ def serve_professional_gantt_js():
 @app.route('/timeline-gantt')
 @login_required
 def timeline_gantt():
-    """Serve the timeline Gantt chart page (vis-timeline, no licensing issues)"""
-    logging.info(f"Timeline access attempt - User: {current_user.username}, Role: {current_user.role}")
-    logging.info(f"Has view_schedule permission: {current_user.has_permission('view_schedule')}")
+    """Serve the timeline Gantt chart page with team-based access control"""
+    logging.info(f"Timeline access attempt - User: {current_user.username}, Role: {current_user.role}, Tail: {current_user.assigned_tail}")
     
-    if not current_user.has_permission('view_schedule'):
-        logging.warning(f"User {current_user.username} denied timeline access - insufficient permissions")
+    # Check base permissions
+    if current_user.role == 'admin':
+        has_permission = True
+    elif current_user.role == 'commander':
+        has_permission = current_user.has_permission('view_team', current_user.assigned_tail)
+    elif current_user.role in ['pilot', 'cabin_server']:
+        has_permission = current_user.has_permission('view_team_readonly', current_user.assigned_tail)
+    else:
+        has_permission = False
+    
+    if not has_permission:
+        logging.warning(f"User {current_user.username} denied timeline access - no tail assignment or insufficient permissions")
         return redirect(url_for('auth.login'))
     
     logging.info(f"Timeline access granted to user {current_user.username}")

@@ -75,11 +75,12 @@ def profile():
 def get_user_permissions(role):
     """Get permissions for a specific role"""
     role_permissions = {
-        'commander': ['view_all', 'edit_all', 'schedule', 'manage_crew', 'admin', 'view_schedule'],
-        'crew_scheduler': ['view_all', 'edit_all', 'schedule', 'manage_crew', 'view_schedule'],
-        'scheduler': ['view_all', 'schedule', 'manage_schedule', 'view_schedule'],
-        'pilot': ['view_own', 'edit_own', 'view_schedule'],
-        'cabin_server': ['view_own', 'edit_own', 'view_schedule']
+        'admin': ['view_all_teams', 'manage_tails', 'view_statistics', 'read_only_all'],
+        'commander': ['view_team', 'edit_team', 'manage_crew_team', 'view_schedule', 'full_access_tail'],
+        'crew_scheduler': ['review_schedules', 'approve_reject'],  # Future development
+        'scheduler': ['view_all_tails', 'add_trips', 'request_crews'],  # Future development
+        'pilot': ['view_team_readonly', 'view_schedule'],
+        'cabin_server': ['view_team_readonly', 'view_schedule']
     }
     return role_permissions.get(role, [])
 
