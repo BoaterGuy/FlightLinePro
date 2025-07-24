@@ -169,9 +169,9 @@ function initializeTimeline() {
                 group: assignment.pilotId,
                 start: startDate,
                 end: inclusiveEndDate,
-                content: `<span style="font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,0.3); letter-spacing: 0.5px;">${dutyCode}</span>`,
+                content: `<span style="font-weight: 500;">${dutyCode}</span>`,
                 title: createTooltipContent(assignment, dutyCode),
-                style: `background: linear-gradient(135deg, ${dutyType.color} 0%, ${adjustBrightness(dutyType.color, -15)} 100%); color: ${dutyType.textColor}; border: 1px solid ${adjustBrightness(dutyType.color, -20)}; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.15);`,
+                style: `background-color: ${dutyType.color}; color: ${dutyType.textColor}; border: 1px solid ${dutyType.color};`,
                 duty_code: dutyCode,
                 block_id: assignment.blockId || assignment.block_id,
                 pilotId: assignment.pilotId,
@@ -272,97 +272,47 @@ function initializeTimeline() {
         }, 100);
     };
 
-    // Timeline event listeners disabled for winglet compatibility
-    console.log('Timeline event listeners disabled to prevent conflicts with winglet bars');
+    // Add timeline event listeners for dynamic updates
+    timeline.on('rangechange', debouncedCustomization);
+    timeline.on('changed', debouncedCustomization);
     
-    // Critical editing events disabled for winglet compatibility
+    // Additional events that may cause DOM redraw
+    timeline.on('itemover', debouncedCustomization);
+    timeline.on('itemout', debouncedCustomization);
+    timeline.on('select', debouncedCustomization);
+    timeline.on('itemupdate', debouncedCustomization);
+    
+    // Critical editing events that cause immediate DOM changes
     timeline.on('itemMoving', () => {
-        // Custom headers disabled during dragging for winglet compatibility
-        console.log('Item moving - custom headers disabled');
+        // During active dragging, schedule immediate re-customization
+        setTimeout(() => {
+            customizeTimelineHeaders();
+            addWeekendStyling();
+            addWeekendColumnIndicators();
+        }, 10);
     });
     
     timeline.on('itemResizing', () => {
-        // Custom headers disabled during resizing for winglet compatibility  
-        console.log('Item resizing - custom headers disabled');
+        // During active resizing, schedule immediate re-customization
+        setTimeout(() => {
+            customizeTimelineHeaders();
+            addWeekendStyling();
+            addWeekendColumnIndicators();
+        }, 10);
     });
     
-    // Temporarily disable custom headers and styling to isolate winglet bar issues
+    // Add weekend styling and custom headers after timeline is rendered
     setTimeout(() => {
-        console.log('Timeline setup complete - custom headers temporarily disabled for winglet compatibility');
-        console.log('✅ Winglet bars should now be visible without DOM conflicts');
-    }, 100);
-    
-    // Add custom CSS for enhanced data bars
-    addEnhancedBarStyles();
-    
-    console.log('✅ Timeline initialized successfully with selective overlap prevention and enhanced data bars');
-}
-
-/**
- * Utility function to adjust color brightness
- */
-function adjustBrightness(hex, percent) {
-    // Remove # if present
-    hex = hex.replace('#', '');
-    
-    // Convert to RGB
-    const r = parseInt(hex.substring(0, 2), 16);
-    const g = parseInt(hex.substring(2, 4), 16);
-    const b = parseInt(hex.substring(4, 6), 16);
-    
-    // Adjust brightness
-    const newR = Math.max(0, Math.min(255, r + (r * percent / 100)));
-    const newG = Math.max(0, Math.min(255, g + (g * percent / 100)));
-    const newB = Math.max(0, Math.min(255, b + (b * percent / 100)));
-    
-    // Convert back to hex
-    return `#${Math.round(newR).toString(16).padStart(2, '0')}${Math.round(newG).toString(16).padStart(2, '0')}${Math.round(newB).toString(16).padStart(2, '0')}`;
-}
-
-/**
- * Add enhanced bar styling
- */
-function addEnhancedBarStyles() {
-    const existingStyle = document.getElementById('enhanced-bar-styles');
-    if (existingStyle) return;
-    
-    const style = document.createElement('style');
-    style.id = 'enhanced-bar-styles';
-    style.textContent = `
-        /* Enhanced timeline items - stable version */
-        .vis-item {
-            transition: all 0.2s ease !important;
-            font-family: 'Inter', sans-serif !important;
-        }
+        console.log('Initial timeline setup - adding headers and styling');
+        customizeTimelineHeaders();
+        addWeekendStyling();
+        addWeekendColumnIndicators();
         
-        .vis-item:hover {
-            transform: translateY(-1px) !important;
-            filter: brightness(1.1) saturate(1.1) !important;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25) !important;
-        }
-        
-        .vis-item.vis-selected {
-            transform: translateY(-2px) scale(1.02) !important;
-            filter: brightness(1.15) saturate(1.2) !important;
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3) !important;
-            border-width: 2px !important;
-        }
-        
-        /* Timeline styling */
-        .vis-timeline {
-            background: transparent !important;
-        }
-        
-        .vis-panel.vis-background {
-            background: linear-gradient(135deg, rgba(30, 41, 59, 0.3) 0%, rgba(51, 65, 85, 0.3) 100%) !important;
-        }
-        
-        .vis-panel.vis-center {
-            background: transparent !important;
-        }
-    `;
+        // Set up continuous monitoring for DOM changes
+        startDOMObserver();
+    }, 1000);
     
-    document.head.appendChild(style);
+    console.log('✅ Timeline initialized successfully with selective overlap prevention');
 }
 
 /**
@@ -763,11 +713,11 @@ function changeAssignmentCode(itemId, newCode) {
     const dutyType = DUTY_TYPES[newCode];
     if (!dutyType) return;
     
-    // Update the item visually with enhanced styling
+    // Update the item visually
     const updatedItem = {
         ...item,
-        content: `<span style="font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,0.3); letter-spacing: 0.5px;">${newCode}</span>`,
-        style: `background: linear-gradient(135deg, ${dutyType.color} 0%, ${adjustBrightness(dutyType.color, -15)} 100%); color: ${dutyType.textColor}; border: 1px solid ${adjustBrightness(dutyType.color, -20)}; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.15);`,
+        content: `<span style="font-weight: 500;">${newCode}</span>`,
+        style: `background-color: ${dutyType.color}; color: ${dutyType.textColor}; border: 1px solid ${dutyType.color};`,
         duty_code: newCode,
         title: createTooltipContent({
             ...item,
@@ -913,8 +863,11 @@ function setTimelineView(view) {
     
     timeline.setWindow(start, end);
     
-    // Custom headers disabled for winglet compatibility
-    console.log('View changed - custom headers temporarily disabled');
+    // Reapply custom headers and weekend styling after view change
+    setTimeout(() => {
+        customizeTimelineHeaders();
+        addWeekendStyling();
+    }, 300);
     
     showToast(`Switched to ${view} view`, 'success');
 }
@@ -1588,7 +1541,8 @@ function startDOMObserver() {
         subtree: true
     });
     
-    // Continuous monitoring disabled for winglet compatibility
+    // Set up continuous monitoring during editing sessions
+    startContinuousMonitoring();
     
     // Observer started - reduced logging
 }
@@ -1751,6 +1705,20 @@ function clearRowHighlight() {
  * Start continuous monitoring to catch vis-timeline editing states
  */
 function startContinuousMonitoring() {
-    // Continuous monitoring disabled for winglet compatibility
-    console.log('⚠️ Continuous monitoring disabled to prevent hanging with winglet bars');
+    // Monitor for active editing states every 100ms
+    setInterval(() => {
+        const timelineContainer = document.getElementById('timelineContainer');
+        if (!timelineContainer) return;
+        
+        // Check if timeline is in an editing state
+        const isDragging = timelineContainer.querySelector('.vis-item.vis-selected');
+        const hasDateLabelsWithoutDOW = timelineContainer.querySelectorAll('.vis-time-axis .vis-text.vis-minor:not(:has(.dow-indicator))').length > 0;
+        
+        if (isDragging || hasDateLabelsWithoutDOW) {
+            // Immediately restore formatting during editing
+            customizeTimelineHeaders();
+            addWeekendStyling();
+            addWeekendColumnIndicators();
+        }
+    }, 100);
 }
