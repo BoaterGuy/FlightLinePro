@@ -228,9 +228,19 @@ async function loadScheduleData() {
 function initializeTimeline() {
     const container = document.getElementById('timelineContainer');
     
-    // Create groups (pilots)
+    // Filter to only ACTIVE pilots who have schedule assignments
+    const pilotsWithSchedules = pilotsData.filter(pilot => {
+        // Check if pilot is active
+        if (pilot.status !== 'active') return false;
+        
+        // Check if pilot has any schedule assignments
+        const hasAssignments = scheduleData.some(assignment => assignment.pilotId === pilot.id);
+        return hasAssignments;
+    });
+    
+    // Create groups (only active pilots with schedules)
     const groups = new vis.DataSet(
-        pilotsData.map(pilot => {
+        pilotsWithSchedules.map(pilot => {
             const displayName = pilot.first_name && pilot.last_name ? 
                 `${pilot.first_name} ${pilot.last_name}` : 
                 pilot.username;
@@ -357,8 +367,8 @@ function initializeTimeline() {
     // Create timeline
     timeline = new vis.Timeline(container, items, groups, options);
     
-    // Set dynamic height based on number of pilots
-    adjustTimelineHeight();
+    // Set dynamic height based on number of active pilots with schedules
+    adjustTimelineHeight(pilotsWithSchedules);
     
     // Set initial view
     setTimelineView(currentView);
@@ -391,11 +401,14 @@ function initializeTimeline() {
 }
 
 /**
- * Adjust timeline container height based on number of pilots
+ * Adjust timeline container height based on number of active pilots with schedules
  */
-function adjustTimelineHeight() {
+function adjustTimelineHeight(activePilots = null) {
     const timelineContainer = document.getElementById('dynamicTimelineContainer');
-    if (!timelineContainer || !pilotsData) return;
+    if (!timelineContainer) return;
+    
+    // Use filtered active pilots if provided, otherwise fall back to all pilots data
+    const pilotsToCount = activePilots || pilotsData || [];
     
     // Calculate height: base height + (number of pilots * row height) + header space
     const baseHeight = 120; // Header and controls (reduced)
@@ -403,7 +416,7 @@ function adjustTimelineHeight() {
     const headerHeight = 70; // Timeline header height (reduced)
     const padding = 30;     // Extra padding (reduced)
     
-    const calculatedHeight = baseHeight + (pilotsData.length * rowHeight) + headerHeight + padding;
+    const calculatedHeight = baseHeight + (pilotsToCount.length * rowHeight) + headerHeight + padding;
     const minHeight = 350;  // Minimum height (reduced)
     const maxHeight = 650;  // Maximum height (reduced)
     
@@ -411,7 +424,7 @@ function adjustTimelineHeight() {
     
     timelineContainer.style.height = `${finalHeight}px`;
     
-    console.log(`📏 Timeline height adjusted: ${pilotsData.length} pilots → ${finalHeight}px`);
+    console.log(`📏 Timeline height adjusted: ${pilotsToCount.length} active pilots with schedules → ${finalHeight}px`);
 }
 
 /**
