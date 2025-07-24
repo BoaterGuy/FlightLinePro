@@ -594,6 +594,214 @@ function showToast(message, type = 'info') {
 }
 
 /**
+ * Show context menu with assignment options
+ */
+function showContextMenu(event, properties) {
+    // Remove any existing context menu
+    removeContextMenu();
+    
+    if (!properties.item) {
+        return; // Only show context menu for items
+    }
+    
+    const item = timeline.itemsData.get(properties.item);
+    if (!item) return;
+    
+    const menu = document.createElement('div');
+    menu.id = 'timeline-context-menu';
+    menu.style.cssText = `
+        position: fixed;
+        left: ${event.clientX}px;
+        top: ${event.clientY}px;
+        background: rgba(30, 30, 30, 0.95);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 8px;
+        padding: 8px 0;
+        z-index: 10000;
+        min-width: 200px;
+        backdrop-filter: blur(10px);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        font-family: 'Inter', sans-serif;
+    `;
+    
+    const menuItems = [
+        { text: 'Change to P - PIC', role: 'P', icon: '👨‍✈️', color: '#3b82f6' },
+        { text: 'Change to S - SIC', role: 'S', icon: '👨‍💼', color: '#06b6d4' },
+        { text: 'Change to H - Cabin Server', role: 'H', icon: '👨‍🍳', color: '#f97316' },
+        { text: 'Change to V - Vacation', role: 'V', icon: '🏖️', color: '#eab308' },
+        { text: 'Change to X - Requested Off', role: 'X', icon: '🏠', color: '#dc2626' },
+        { text: 'Change to R - Recurrent', role: 'R', icon: '🎓', color: '#7c3aed' },
+        { text: 'Change to T - Training', role: 'T', icon: '📚', color: '#059669' },
+        { text: 'Change to I - Incentive', role: 'I', icon: '💰', color: '#059669' },
+        { text: '---' },
+        { text: 'Delete Assignment', action: 'delete', icon: '🗑️', color: '#dc2626' }
+    ];
+    
+    menuItems.forEach(menuItem => {
+        if (menuItem.text === '---') {
+            const separator = document.createElement('div');
+            separator.style.cssText = 'height: 1px; background: rgba(255, 255, 255, 0.1); margin: 4px 0;';
+            menu.appendChild(separator);
+        } else {
+            const menuElement = document.createElement('div');
+            menuElement.style.cssText = `
+                padding: 10px 16px;
+                cursor: pointer;
+                color: #e2e8f0;
+                font-size: 14px;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                transition: background 0.2s;
+            `;
+            menuElement.innerHTML = `<span style="font-size: 16px;">${menuItem.icon}</span><span>${menuItem.text}</span>`;
+            
+            menuElement.addEventListener('mouseenter', () => {
+                menuElement.style.background = 'rgba(255, 255, 255, 0.1)';
+            });
+            menuElement.addEventListener('mouseleave', () => {
+                menuElement.style.background = 'transparent';
+            });
+            
+            menuElement.addEventListener('click', () => {
+                if (menuItem.role) {
+                    changeAssignmentCode(properties.item, menuItem.role);
+                } else if (menuItem.action === 'delete') {
+                    deleteAssignment(properties.item);
+                }
+                removeContextMenu();
+            });
+            
+            menu.appendChild(menuElement);
+        }
+    });
+    
+    document.body.appendChild(menu);
+    
+    // Position adjustment if menu goes off screen
+    const rect = menu.getBoundingClientRect();
+    if (rect.right > window.innerWidth) {
+        menu.style.left = (window.innerWidth - rect.width - 10) + 'px';
+    }
+    if (rect.bottom > window.innerHeight) {
+        menu.style.top = (window.innerHeight - rect.height - 10) + 'px';
+    }
+    
+    // Close menu when clicking outside
+    setTimeout(() => {
+        document.addEventListener('click', removeContextMenu, { once: true });
+    }, 100);
+}
+
+/**
+ * Remove context menu
+ */
+function removeContextMenu() {
+    const existingMenu = document.getElementById('timeline-context-menu');
+    if (existingMenu) {
+        existingMenu.remove();
+    }
+}
+
+/**
+ * Change assignment code/role
+ */
+function changeAssignmentCode(itemId, newCode) {
+    const item = timeline.itemsData.get(itemId);
+    if (!item) return;
+    
+    const dutyType = DUTY_TYPES[newCode];
+    if (!dutyType) return;
+    
+    // Update the item visually
+    const updatedItem = {
+        ...item,
+        content: `<span style="font-weight: 500;">${newCode}</span>`,
+        style: `background-color: ${dutyType.color}; color: ${dutyType.textColor}; border: 1px solid ${dutyType.color};`,
+        duty_code: newCode,
+        title: createTooltipContent({
+            ...item,
+            duty_code: newCode,
+            code: newCode
+        }, newCode)
+    };
+    
+    timeline.itemsData.update(updatedItem);
+    
+    // Update database
+    updateAssignmentInDatabase(itemId, {
+        duty_code: newCode
+    });
+    
+    showToast(`Assignment changed to ${dutyType.name} (${newCode})`, 'success');
+}
+
+/**
+ * Delete assignment
+ */
+function deleteAssignment(itemId) {
+    if (confirm('Are you sure you want to delete this assignment?')) {
+        timeline.itemsData.remove(itemId);
+        
+        // Update database
+        fetch(`/api/schedule/${itemId}`, {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast('Assignment deleted successfully', 'success');
+            } else {
+                showToast('Error deleting assignment', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('Error deleting assignment', 'error');
+        });
+    }
+}
+
+/**
+ * Update assignment in database
+ */
+function updateAssignmentInDatabase(itemId, updates) {
+    fetch(`/api/schedule/${itemId}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(updates)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (!data.success) {
+            showToast('Error updating assignment in database', 'error');
+            console.error('Database update failed:', data);
+        }
+    })
+    .catch(error => {
+        console.error('Error updating database:', error);
+        showToast('Error updating assignment', 'error');
+    });
+}
+
+/**
+ * Missing function placeholders (to prevent errors)
+ */
+function viewAllAssignments(pilotId) {
+    showToast('View all assignments feature coming soon', 'info');
+}
+
+function editAssignment(itemId) {
+    showToast('Edit assignment feature coming soon', 'info');
+}
+
+function showAddAssignmentModal(groupId, time) {
+    showToast('Add assignment feature coming soon', 'info');
+}
+
+/**
  * Create tooltip content for assignment
  */
 function createTooltipContent(assignment, dutyCode) {
