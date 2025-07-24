@@ -241,24 +241,27 @@ function initializeTimeline() {
     // Event handlers
     setupEventHandlers();
     
+    // Create debounced customization function to prevent excessive updates
+    let customizationTimeout = null;
+    const debouncedCustomization = () => {
+        if (customizationTimeout) clearTimeout(customizationTimeout);
+        customizationTimeout = setTimeout(() => {
+            console.log('Applying timeline customizations...');
+            customizeTimelineHeaders();
+            addWeekendStyling();
+            addWeekendColumnIndicators();
+        }, 100);
+    };
+
     // Add timeline event listeners for dynamic updates
-    timeline.on('rangechange', function() {
-        setTimeout(() => {
-            console.log('Timeline rangechange event - updating headers and styling');
-            customizeTimelineHeaders();
-            addWeekendStyling();
-            addWeekendColumnIndicators();
-        }, 200);
-    });
+    timeline.on('rangechange', debouncedCustomization);
+    timeline.on('changed', debouncedCustomization);
     
-    timeline.on('changed', function() {
-        setTimeout(() => {
-            console.log('Timeline changed event - updating headers and styling');
-            customizeTimelineHeaders();
-            addWeekendStyling();
-            addWeekendColumnIndicators();
-        }, 200);
-    });
+    // Additional events that may cause DOM redraw
+    timeline.on('itemover', debouncedCustomization);
+    timeline.on('itemout', debouncedCustomization);
+    timeline.on('select', debouncedCustomization);
+    timeline.on('itemupdate', debouncedCustomization);
     
     // Add weekend styling and custom headers after timeline is rendered
     setTimeout(() => {
@@ -266,6 +269,9 @@ function initializeTimeline() {
         customizeTimelineHeaders();
         addWeekendStyling();
         addWeekendColumnIndicators();
+        
+        // Set up continuous monitoring for DOM changes
+        startDOMObserver();
     }, 1000);
     
     console.log('✅ Timeline initialized successfully');
@@ -940,7 +946,6 @@ function customizeTimelineHeaders() {
  * Add DOW indicators directly to the existing date labels
  */
 function addDOWToDateLabels() {
-    console.log('Adding DOW to date labels...');
     const timelineContainer = document.getElementById('timelineContainer');
     if (!timelineContainer) return;
     
@@ -949,14 +954,12 @@ function addDOWToDateLabels() {
     
     // Find all minor label elements (day numbers)
     const minorLabels = timelineContainer.querySelectorAll('.vis-time-axis .vis-text.vis-minor');
+    let updatedCount = 0;
     
     minorLabels.forEach((label, index) => {
         const text = label.textContent.trim();
         
-        // Skip if already customized with DOW
-        if (label.querySelector('.dow-indicator')) return;
-        
-        // Check if this is a day number
+        // Check if this is a day number (skip already processed labels)
         if (/^\d+$/.test(text)) {
             const day = parseInt(text);
             
@@ -970,9 +973,9 @@ function addDOWToDateLabels() {
             const dayColor = isWeekend ? '#ff6b6b' : '#e2e8f0';
             const dowColor = isWeekend ? '#ff8e8e' : '#94a3b8';
             
-            // Replace the content with enhanced HTML including DOW
+            // Always replace content to ensure consistency
             label.innerHTML = `
-                <div style="text-align: center; line-height: 1.1; padding: 4px; height: 80px; display: flex; flex-direction: column; justify-content: center;">
+                <div class="date-with-dow" style="text-align: center; line-height: 1.1; padding: 4px; height: 80px; display: flex; flex-direction: column; justify-content: center;">
                     <div style="font-size: 16px; font-weight: 700; color: ${dayColor}; margin-bottom: 2px;">${day}</div>
                     <div class="dow-indicator" style="font-size: 10px; font-weight: 600; color: ${dowColor}; text-transform: uppercase; background: ${isWeekend ? 'rgba(255, 107, 107, 0.2)' : 'rgba(148, 163, 184, 0.1)'}; border-radius: 3px; padding: 1px 3px;">${dayOfWeek}</div>
                 </div>
@@ -981,18 +984,23 @@ function addDOWToDateLabels() {
             // Add weekend class for additional CSS styling
             if (isWeekend) {
                 label.classList.add('weekend-date');
+            } else {
+                label.classList.remove('weekend-date');
             }
+            
+            updatedCount++;
         }
     });
     
-    console.log('Added DOW indicators to', minorLabels.length, 'date labels');
+    if (updatedCount > 0) {
+        console.log('Updated DOW indicators for', updatedCount, 'date labels');
+    }
 }
 
 /**
  * Add weekend column indicators as vertical text overlays
  */
 function addWeekendColumnIndicators() {
-    console.log('Adding weekend column indicators...');
     const timelineContainer = document.getElementById('timelineContainer');
     if (!timelineContainer) return;
     
@@ -1008,6 +1016,7 @@ function addWeekendColumnIndicators() {
     
     let currentDate = new Date(startDate);
     currentDate.setHours(0, 0, 0, 0);
+    let indicatorCount = 0;
     
     while (currentDate <= endDate) {
         const dayOfWeek = currentDate.getDay();
@@ -1018,39 +1027,96 @@ function addWeekendColumnIndicators() {
             const dayEnd = new Date(currentDate);
             dayEnd.setDate(dayEnd.getDate() + 1);
             
-            const startX = timeline.timeAxis.toScreen(dayStart);
-            const endX = timeline.timeAxis.toScreen(dayEnd);
-            const centerX = startX + (endX - startX) / 2;
-            
-            // Create vertical weekend indicator
-            const indicator = document.createElement('div');
-            indicator.className = 'weekend-column-indicator';
-            indicator.style.cssText = `
-                position: absolute;
-                left: ${centerX - 10}px;
-                top: 20px;
-                width: 20px;
-                height: 60px;
-                background: linear-gradient(180deg, rgba(255, 107, 107, 0.8) 0%, rgba(255, 107, 107, 0.3) 100%);
-                border-radius: 10px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                writing-mode: vertical-rl;
-                text-orientation: mixed;
-                font-size: 8px;
-                font-weight: 800;
-                color: white;
-                text-shadow: 0 1px 2px rgba(0,0,0,0.8);
-                pointer-events: none;
-                z-index: 10;
-                border: 1px solid rgba(255, 107, 107, 0.4);
-            `;
-            indicator.textContent = dayOfWeek === 0 ? 'SUN' : 'SAT';
-            
-            contentArea.appendChild(indicator);
+            try {
+                const startX = timeline.timeAxis.toScreen(dayStart);
+                const endX = timeline.timeAxis.toScreen(dayEnd);
+                const centerX = startX + (endX - startX) / 2;
+                
+                // Create vertical weekend indicator
+                const indicator = document.createElement('div');
+                indicator.className = 'weekend-column-indicator';
+                indicator.style.cssText = `
+                    position: absolute;
+                    left: ${centerX - 10}px;
+                    top: 20px;
+                    width: 20px;
+                    height: 60px;
+                    background: linear-gradient(180deg, rgba(255, 107, 107, 0.8) 0%, rgba(255, 107, 107, 0.3) 100%);
+                    border-radius: 10px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    writing-mode: vertical-rl;
+                    text-orientation: mixed;
+                    font-size: 8px;
+                    font-weight: 800;
+                    color: white;
+                    text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+                    pointer-events: none;
+                    z-index: 10;
+                    border: 1px solid rgba(255, 107, 107, 0.4);
+                `;
+                indicator.textContent = dayOfWeek === 0 ? 'SUN' : 'SAT';
+                
+                contentArea.appendChild(indicator);
+                indicatorCount++;
+            } catch (error) {
+                console.warn('Error positioning weekend indicator:', error);
+            }
         }
         
         currentDate.setDate(currentDate.getDate() + 1);
     }
+    
+    if (indicatorCount > 0) {
+        console.log('Added', indicatorCount, 'weekend column indicators');
+    }
+}
+
+/**
+ * Set up DOM observer to detect when vis-timeline redraws headers
+ */
+function startDOMObserver() {
+    const timelineContainer = document.getElementById('timelineContainer');
+    if (!timelineContainer) return;
+    
+    const timeAxis = timelineContainer.querySelector('.vis-time-axis');
+    if (!timeAxis) return;
+    
+    // Create observer to watch for changes in the time axis
+    const observer = new MutationObserver((mutations) => {
+        let needsUpdate = false;
+        
+        mutations.forEach((mutation) => {
+            // Check if any date labels were modified
+            if (mutation.type === 'childList' || mutation.type === 'characterData') {
+                const target = mutation.target;
+                if (target.classList && target.classList.contains('vis-text')) {
+                    needsUpdate = true;
+                } else if (target.closest && target.closest('.vis-time-axis')) {
+                    needsUpdate = true;
+                }
+            }
+        });
+        
+        if (needsUpdate) {
+            console.log('DOM change detected, refreshing customizations');
+            // Use debounced function to avoid excessive updates
+            setTimeout(() => {
+                customizeTimelineHeaders();
+                addWeekendStyling();
+                addWeekendColumnIndicators();
+            }, 50);
+        }
+    });
+    
+    // Start observing
+    observer.observe(timeAxis, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: false
+    });
+    
+    console.log('DOM observer started for timeline customizations');
 }
