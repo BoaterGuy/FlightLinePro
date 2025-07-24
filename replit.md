@@ -118,6 +118,15 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
+### July 24, 2025 - DOW Integration Workaround for vis-timeline Limitations
+- **vis-timeline DOM Limitation Identified**: Confirmed vis-timeline tightly controls header DOM structure preventing custom header row additions
+- **Alternative DOW Solution**: Implemented DOW indicators directly within existing date labels using enhanced HTML structure
+- **Weekend Column Indicators**: Added vertical "SAT"/"SUN" text overlays positioned over weekend columns for clear weekend identification
+- **Enhanced Date Labels**: Date numbers now include small DOW badges (S, M, T, W, T, F, S) with weekend highlighting
+- **Multiple DOW Approaches**: Combined in-label DOW indicators with vertical weekend column markers for comprehensive day-of-week identification
+- **Timeline Integration**: All DOW elements update dynamically with timeline scrolling and range changes
+- **Weekend Visual Enhancement**: DOW indicators use red highlighting for weekends, gray for weekdays with rounded badge styling
+
 ### July 24, 2025 - License-Free Timeline Gantt with Full Database Integration
 - **License-Free Solution**: Migrated from Syncfusion to vis-timeline library eliminating all licensing issues
 - **Complete Database Connection**: Full integration with PostgreSQL showing live data for 4 pilots and 19 assignments

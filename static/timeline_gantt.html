@@ -276,10 +276,30 @@
             letter-spacing: 0.5px !important;
         }
 
-        /* Weekend DOW cells */
-        .dow-cell[data-weekend="true"] {
-            color: #ff4444 !important;
-            background-color: rgba(255, 68, 68, 0.15) !important;
+        /* DOW indicators in date labels */
+        .dow-indicator {
+            font-size: 10px !important;
+            font-weight: 600 !important;
+            text-transform: uppercase !important;
+            border-radius: 3px !important;
+            padding: 1px 3px !important;
+        }
+
+        /* Weekend date styling */
+        .weekend-date .dow-indicator {
+            background: rgba(255, 107, 107, 0.25) !important;
+            color: #ff8e8e !important;
+        }
+
+        /* Weekend column indicators */
+        .weekend-column-indicator {
+            background: linear-gradient(180deg, rgba(255, 107, 107, 0.8) 0%, rgba(255, 107, 107, 0.3) 100%) !important;
+            border: 1px solid rgba(255, 107, 107, 0.4) !important;
+            border-radius: 10px !important;
+            font-size: 8px !important;
+            font-weight: 800 !important;
+            color: white !important;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.8) !important;
         }
 
         /* Context Menu */

@@ -247,6 +247,7 @@ function initializeTimeline() {
             console.log('Timeline rangechange event - updating headers and styling');
             customizeTimelineHeaders();
             addWeekendStyling();
+            addWeekendColumnIndicators();
         }, 200);
     });
     
@@ -255,6 +256,7 @@ function initializeTimeline() {
             console.log('Timeline changed event - updating headers and styling');
             customizeTimelineHeaders();
             addWeekendStyling();
+            addWeekendColumnIndicators();
         }, 200);
     });
     
@@ -263,6 +265,7 @@ function initializeTimeline() {
         console.log('Initial timeline setup - adding headers and styling');
         customizeTimelineHeaders();
         addWeekendStyling();
+        addWeekendColumnIndicators();
     }, 1000);
     
     console.log('✅ Timeline initialized successfully');
@@ -905,8 +908,8 @@ function customizeTimelineHeaders() {
         const timelineContainer = document.getElementById('timelineContainer');
         if (!timelineContainer) return;
         
-        // Add DOW header overlay (positioned outside vis-timeline's control)
-        addDOWHeaderRow();
+        // Add DOW indicators directly to date labels
+        addDOWToDateLabels();
         
         // Enhance major labels (months)
         const majorLabels = timelineContainer.querySelectorAll('.vis-time-axis .vis-text.vis-major');
@@ -933,104 +936,121 @@ function customizeTimelineHeaders() {
 /**
  * Add a separate DOW header row below the date row
  */
-function addDOWHeaderRow() {
-    console.log('Adding DOW header row...');
+/**
+ * Add DOW indicators directly to the existing date labels
+ */
+function addDOWToDateLabels() {
+    console.log('Adding DOW to date labels...');
     const timelineContainer = document.getElementById('timelineContainer');
-    if (!timelineContainer) {
-        console.log('Timeline container not found for DOW');
-        return;
-    }
+    if (!timelineContainer) return;
     
-    // Remove existing DOW row
-    const existingDowRow = document.querySelector('.dow-header-overlay');
-    if (existingDowRow) {
-        existingDowRow.remove();
-        console.log('Removed existing DOW row');
-    }
+    const range = timeline.getWindow();
+    const startDate = new Date(range.start);
+    
+    // Find all minor label elements (day numbers)
+    const minorLabels = timelineContainer.querySelectorAll('.vis-time-axis .vis-text.vis-minor');
+    
+    minorLabels.forEach((label, index) => {
+        const text = label.textContent.trim();
+        
+        // Skip if already customized with DOW
+        if (label.querySelector('.dow-indicator')) return;
+        
+        // Check if this is a day number
+        if (/^\d+$/.test(text)) {
+            const day = parseInt(text);
+            
+            // Calculate the actual date for this day based on timeline range
+            const currentDate = new Date(startDate);
+            currentDate.setDate(startDate.getDate() + index);
+            
+            const dayOfWeek = ['S', 'M', 'T', 'W', 'T', 'F', 'S'][currentDate.getDay()];
+            const isWeekend = currentDate.getDay() === 0 || currentDate.getDay() === 6;
+            
+            const dayColor = isWeekend ? '#ff6b6b' : '#e2e8f0';
+            const dowColor = isWeekend ? '#ff8e8e' : '#94a3b8';
+            
+            // Replace the content with enhanced HTML including DOW
+            label.innerHTML = `
+                <div style="text-align: center; line-height: 1.1; padding: 4px; height: 80px; display: flex; flex-direction: column; justify-content: center;">
+                    <div style="font-size: 16px; font-weight: 700; color: ${dayColor}; margin-bottom: 2px;">${day}</div>
+                    <div class="dow-indicator" style="font-size: 10px; font-weight: 600; color: ${dowColor}; text-transform: uppercase; background: ${isWeekend ? 'rgba(255, 107, 107, 0.2)' : 'rgba(148, 163, 184, 0.1)'}; border-radius: 3px; padding: 1px 3px;">${dayOfWeek}</div>
+                </div>
+            `;
+            
+            // Add weekend class for additional CSS styling
+            if (isWeekend) {
+                label.classList.add('weekend-date');
+            }
+        }
+    });
+    
+    console.log('Added DOW indicators to', minorLabels.length, 'date labels');
+}
+
+/**
+ * Add weekend column indicators as vertical text overlays
+ */
+function addWeekendColumnIndicators() {
+    console.log('Adding weekend column indicators...');
+    const timelineContainer = document.getElementById('timelineContainer');
+    if (!timelineContainer) return;
+    
+    // Remove existing weekend indicators
+    timelineContainer.querySelectorAll('.weekend-column-indicator').forEach(el => el.remove());
     
     const range = timeline.getWindow();
     const startDate = new Date(range.start);
     const endDate = new Date(range.end);
     
-    console.log('DOW range:', startDate, 'to', endDate);
+    const contentArea = timelineContainer.querySelector('.vis-content');
+    if (!contentArea) return;
     
-    // Get timeline bounds to position our overlay correctly
-    const timelineRect = timelineContainer.getBoundingClientRect();
-    const timeAxis = timelineContainer.querySelector('.vis-time-axis');
-    const timeAxisRect = timeAxis ? timeAxis.getBoundingClientRect() : null;
-    
-    if (!timeAxisRect) {
-        console.log('Cannot get time axis bounds');
-        return;
-    }
-    
-    // Create DOW overlay positioned outside vis-timeline's control
-    const dowOverlay = document.createElement('div');
-    dowOverlay.className = 'dow-header-overlay';
-    dowOverlay.style.cssText = `
-        position: fixed;
-        top: ${timeAxisRect.bottom - 25}px;
-        left: ${timeAxisRect.left}px;
-        width: ${timeAxisRect.width}px;
-        height: 25px;
-        background-color: rgba(30, 41, 59, 0.98);
-        border-top: 1px solid rgba(100, 116, 139, 0.5);
-        z-index: 1000;
-        overflow: hidden;
-        pointer-events: none;
-    `;
-    
-    // Calculate each day's DOW
     let currentDate = new Date(startDate);
     currentDate.setHours(0, 0, 0, 0);
-    let dowCount = 0;
     
     while (currentDate <= endDate) {
-        const dayOfWeek = ['S', 'M', 'T', 'W', 'T', 'F', 'S'][currentDate.getDay()];
-        const isWeekend = currentDate.getDay() === 0 || currentDate.getDay() === 6;
+        const dayOfWeek = currentDate.getDay();
         
-        // Convert to timeline x coordinates
-        const dayStart = new Date(currentDate);
-        const dayEnd = new Date(currentDate);
-        dayEnd.setDate(dayEnd.getDate() + 1);
+        // Only add indicators for weekends
+        if (dayOfWeek === 0 || dayOfWeek === 6) {
+            const dayStart = new Date(currentDate);
+            const dayEnd = new Date(currentDate);
+            dayEnd.setDate(dayEnd.getDate() + 1);
+            
+            const startX = timeline.timeAxis.toScreen(dayStart);
+            const endX = timeline.timeAxis.toScreen(dayEnd);
+            const centerX = startX + (endX - startX) / 2;
+            
+            // Create vertical weekend indicator
+            const indicator = document.createElement('div');
+            indicator.className = 'weekend-column-indicator';
+            indicator.style.cssText = `
+                position: absolute;
+                left: ${centerX - 10}px;
+                top: 20px;
+                width: 20px;
+                height: 60px;
+                background: linear-gradient(180deg, rgba(255, 107, 107, 0.8) 0%, rgba(255, 107, 107, 0.3) 100%);
+                border-radius: 10px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                writing-mode: vertical-rl;
+                text-orientation: mixed;
+                font-size: 8px;
+                font-weight: 800;
+                color: white;
+                text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+                pointer-events: none;
+                z-index: 10;
+                border: 1px solid rgba(255, 107, 107, 0.4);
+            `;
+            indicator.textContent = dayOfWeek === 0 ? 'SUN' : 'SAT';
+            
+            contentArea.appendChild(indicator);
+        }
         
-        const startX = timeline.timeAxis.toScreen(dayStart);
-        const endX = timeline.timeAxis.toScreen(dayEnd);
-        const width = Math.max(endX - startX, 20);
-        
-        // Adjust for the overlay's positioning relative to timeline container
-        const containerRect = timelineContainer.getBoundingClientRect();
-        const relativeStartX = startX - (timeAxisRect.left - containerRect.left);
-        
-        // Create DOW cell
-        const dowCell = document.createElement('div');
-        dowCell.className = 'dow-cell';
-        dowCell.style.cssText = `
-            position: absolute;
-            left: ${relativeStartX}px;
-            width: ${width}px;
-            height: 25px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            font-size: 13px;
-            font-weight: 800;
-            text-transform: uppercase;
-            color: ${isWeekend ? '#ff4444' : '#ffffff'};
-            background-color: ${isWeekend ? 'rgba(255, 68, 68, 0.15)' : 'transparent'};
-            border-right: 1px solid rgba(100, 116, 139, 0.3);
-            text-shadow: 0 1px 3px rgba(0,0,0,0.8);
-            line-height: 1;
-            letter-spacing: 0.5px;
-        `;
-        dowCell.textContent = dayOfWeek;
-        
-        dowOverlay.appendChild(dowCell);
-        dowCount++;
         currentDate.setDate(currentDate.getDate() + 1);
     }
-    
-    document.body.appendChild(dowOverlay);
-    console.log('Added DOW overlay with', dowCount, 'cells');
 }
