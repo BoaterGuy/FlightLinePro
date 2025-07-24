@@ -98,9 +98,42 @@ def serve_timeline_gantt_js():
     return send_from_directory('static', 'timeline_gantt.js', mimetype='application/javascript')
 
 
-@app.route('/api/schedule')
-def get_schedule():
-    """API endpoint to return pilot schedule data from database"""
+@app.route('/api/schedule', methods=['GET', 'POST'])
+def schedule_api():
+    """API endpoint to return or create pilot schedule data"""
+    if request.method == 'POST':
+        # Handle creating new assignment
+        try:
+            data = request.json
+            if not data:
+                return jsonify({'success': False, 'error': 'No data provided'}), 400
+            
+            # Create new schedule block
+            new_block = ScheduleBlock(
+                user_id=data.get('pilot_id'),
+                start_date=datetime.strptime(data.get('start_date'), '%Y-%m-%d').date(),
+                end_date=datetime.strptime(data.get('end_date'), '%Y-%m-%d').date(),
+                duty_type=data.get('duty_code'),
+                flight_number=data.get('flight_number'),
+                aircraft_tail=data.get('aircraft_tail'),
+                notes=data.get('notes')
+            )
+            
+            db.session.add(new_block)
+            db.session.commit()
+            
+            return jsonify({
+                'success': True,
+                'id': new_block.id,
+                'message': 'Assignment created successfully'
+            })
+            
+        except Exception as e:
+            logging.error(f"Error creating assignment: {e}")
+            db.session.rollback()
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    # Handle GET request (existing functionality)
     try:
         # Get all pilots with their schedules
         pilots = User.query.filter_by(role='pilot').all()

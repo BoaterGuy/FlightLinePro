@@ -540,7 +540,7 @@ function setupEventHandlers() {
     // Context menu
     timeline.on('contextmenu', function(properties) {
         properties.event.preventDefault();
-        showContextMenu(properties.event, properties);
+        showEnhancedContextMenu(properties.event, properties);
     });
 }
 
@@ -800,7 +800,7 @@ function deleteAssignment(itemId) {
         timeline.itemsData.remove(itemId);
         
         // Update database
-        fetch(`/api/schedule/${itemId}`, {
+        fetch(`/api/schedule-blocks/${itemId}`, {
             method: 'DELETE'
         })
         .then(response => response.json())
@@ -822,7 +822,8 @@ function deleteAssignment(itemId) {
  * Update assignment in database
  */
 function updateAssignmentInDatabase(itemId, updates) {
-    fetch(`/api/schedule/${itemId}`, {
+    // Use the existing schedule-blocks endpoint for updates
+    fetch(`/api/schedule-blocks/${itemId}`, {
         method: 'PUT',
         headers: {
             'Content-Type': 'application/json'
@@ -842,8 +843,443 @@ function updateAssignmentInDatabase(itemId, updates) {
     });
 }
 
+// Global clipboard for copy/paste operations
+let clipboard = null;
+let draggedItem = null;
+
 /**
- * Missing function placeholders (to prevent errors)
+ * Create new assignment/dataline
+ */
+function createNewAssignment(groupId, startDate, dutyCode = 'P') {
+    const endDate = new Date(startDate);
+    endDate.setDate(endDate.getDate() + 1); // Default 1-day assignment
+    
+    const newItem = {
+        id: 'temp_' + Date.now(),
+        content: `<span style="font-weight: 500;">${dutyCode}</span>`,
+        start: startDate,
+        end: endDate,
+        group: groupId,
+        duty_code: dutyCode,
+        editable: true,
+        style: `background-color: ${DUTY_TYPES[dutyCode].color}; color: ${DUTY_TYPES[dutyCode].textColor}; border: 1px solid ${DUTY_TYPES[dutyCode].color};`,
+        title: `${DUTY_TYPES[dutyCode].name}<br>${startDate.toLocaleDateString()} - ${endDate.toLocaleDateString()}`
+    };
+    
+    // Check for overlaps before adding
+    const overlappingItem = checkCriticalCodeOverlap(newItem, timeline.itemsData.get());
+    if (overlappingItem) {
+        showOverlapWarning(newItem, overlappingItem);
+        return;
+    }
+    
+    // Add to timeline
+    timeline.itemsData.add(newItem);
+    
+    // Save to database
+    saveNewAssignmentToDatabase(newItem, groupId);
+    
+    showToast(`New ${DUTY_TYPES[dutyCode].name} assignment created`, 'success');
+}
+
+/**
+ * Copy assignment to clipboard
+ */
+function copyAssignment(itemId) {
+    const item = timeline.itemsData.get(itemId);
+    if (!item) return;
+    
+    clipboard = {
+        content: item.content,
+        duty_code: item.duty_code,
+        duration: new Date(item.end) - new Date(item.start),
+        style: item.style,
+        title: item.title
+    };
+    
+    showToast('Assignment copied to clipboard', 'success');
+}
+
+/**
+ * Paste assignment from clipboard
+ */
+function pasteAssignment(groupId, startDate) {
+    if (!clipboard) {
+        showToast('No assignment in clipboard', 'error');
+        return;
+    }
+    
+    const endDate = new Date(startDate.getTime() + clipboard.duration);
+    
+    const newItem = {
+        id: 'paste_' + Date.now(),
+        content: clipboard.content,
+        start: startDate,
+        end: endDate,
+        group: groupId,
+        duty_code: clipboard.duty_code,
+        editable: true,
+        style: clipboard.style,
+        title: clipboard.title
+    };
+    
+    // Check for overlaps before pasting
+    const overlappingItem = checkCriticalCodeOverlap(newItem, timeline.itemsData.get());
+    if (overlappingItem) {
+        showOverlapWarning(newItem, overlappingItem);
+        return;
+    }
+    
+    // Add to timeline
+    timeline.itemsData.add(newItem);
+    
+    // Save to database
+    saveNewAssignmentToDatabase(newItem, groupId);
+    
+    showToast('Assignment pasted successfully', 'success');
+}
+
+/**
+ * Move assignment to different row
+ */
+function moveAssignmentToRow(itemId, targetGroupId) {
+    const item = timeline.itemsData.get(itemId);
+    if (!item) return;
+    
+    const updatedItem = {
+        ...item,
+        group: targetGroupId
+    };
+    
+    // Check for overlaps in target row
+    const overlappingItem = checkCriticalCodeOverlap(updatedItem, timeline.itemsData.get());
+    if (overlappingItem) {
+        showOverlapWarning(updatedItem, overlappingItem);
+        return;
+    }
+    
+    // Update timeline
+    timeline.itemsData.update(updatedItem);
+    
+    // Update database
+    updateAssignmentInDatabase(itemId, { pilot_id: targetGroupId });
+    
+    const pilotName = timeline.groupsData.get(targetGroupId)?.content || `Pilot ${targetGroupId}`;
+    showToast(`Assignment moved to ${pilotName}`, 'success');
+}
+
+/**
+ * Swap assignments between two rows
+ */
+function swapAssignments(itemId1, itemId2) {
+    const item1 = timeline.itemsData.get(itemId1);
+    const item2 = timeline.itemsData.get(itemId2);
+    
+    if (!item1 || !item2) {
+        showToast('Cannot find assignments to swap', 'error');
+        return;
+    }
+    
+    // Store original groups
+    const originalGroup1 = item1.group;
+    const originalGroup2 = item2.group;
+    
+    // Create swapped items
+    const swappedItem1 = { ...item1, group: originalGroup2 };
+    const swappedItem2 = { ...item2, group: originalGroup1 };
+    
+    // Check for overlaps in both target positions
+    const overlap1 = checkCriticalCodeOverlap(swappedItem1, timeline.itemsData.get().filter(i => i.id !== itemId1 && i.id !== itemId2));
+    const overlap2 = checkCriticalCodeOverlap(swappedItem2, timeline.itemsData.get().filter(i => i.id !== itemId1 && i.id !== itemId2));
+    
+    if (overlap1) {
+        showOverlapWarning(swappedItem1, overlap1);
+        return;
+    }
+    
+    if (overlap2) {
+        showOverlapWarning(swappedItem2, overlap2);
+        return;
+    }
+    
+    // Update timeline
+    timeline.itemsData.update([swappedItem1, swappedItem2]);
+    
+    // Update database
+    updateAssignmentInDatabase(itemId1, { pilot_id: originalGroup2 });
+    updateAssignmentInDatabase(itemId2, { pilot_id: originalGroup1 });
+    
+    showToast('Assignments swapped successfully', 'success');
+}
+
+/**
+ * Save new assignment to database
+ */
+function saveNewAssignmentToDatabase(item, pilotId) {
+    const assignmentData = {
+        pilot_id: pilotId,
+        start_date: item.start.toISOString().split('T')[0],
+        end_date: item.end.toISOString().split('T')[0],
+        duty_code: item.duty_code,
+        flight_number: item.flight_number || null,
+        aircraft_tail: item.aircraft_tail || null,
+        notes: item.notes || null
+    };
+    
+    fetch('/api/schedule', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(assignmentData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Update the item with the database ID
+            const updatedItem = { ...item, id: data.id };
+            timeline.itemsData.update(updatedItem);
+        } else {
+            showToast('Error saving assignment to database', 'error');
+            console.error('Database save failed:', data);
+        }
+    })
+    .catch(error => {
+        console.error('Error saving to database:', error);
+        showToast('Error saving assignment', 'error');
+    });
+}
+
+/**
+ * Enhanced context menu with new features
+ */
+function showEnhancedContextMenu(event, properties) {
+    // Remove any existing context menu
+    removeContextMenu();
+    
+    const menu = document.createElement('div');
+    menu.id = 'timeline-context-menu';
+    menu.style.cssText = `
+        position: fixed;
+        left: ${event.clientX}px;
+        top: ${event.clientY}px;
+        background: rgba(30, 30, 30, 0.95);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 8px;
+        padding: 8px 0;
+        z-index: 10000;
+        min-width: 220px;
+        backdrop-filter: blur(10px);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        font-family: 'Inter', sans-serif;
+    `;
+    
+    let menuItems = [];
+    
+    if (properties.item) {
+        // Context menu for existing item
+        menuItems = [
+            { text: 'Change to P - PIC', role: 'P', icon: '👨‍✈️' },
+            { text: 'Change to S - SIC', role: 'S', icon: '👨‍💼' },
+            { text: 'Change to H - Cabin Server', role: 'H', icon: '👨‍🍳' },
+            { text: 'Change to V - Vacation', role: 'V', icon: '🏖️' },
+            { text: 'Change to X - Requested Off', role: 'X', icon: '🏠' },
+            { text: 'Change to R - Recurrent', role: 'R', icon: '🎓' },
+            { text: 'Change to T - Training', role: 'T', icon: '📚' },
+            { text: 'Change to I - Incentive', role: 'I', icon: '💰' },
+            { text: '---' },
+            { text: 'Copy Assignment', action: 'copy', icon: '📋' },
+            { text: 'Move to Row...', action: 'move', icon: '↗️' },
+            { text: '---' },
+            { text: 'Delete Assignment', action: 'delete', icon: '🗑️' }
+        ];
+    } else if (properties.group !== undefined) {
+        // Context menu for group area (empty space in row)
+        menuItems = [
+            { text: 'Create New P - PIC', role: 'P', icon: '👨‍✈️', action: 'create' },
+            { text: 'Create New S - SIC', role: 'S', icon: '👨‍💼', action: 'create' },
+            { text: 'Create New H - Cabin Server', role: 'H', icon: '👨‍🍳', action: 'create' },
+            { text: 'Create New V - Vacation', role: 'V', icon: '🏖️', action: 'create' },
+            { text: '---' },
+            { text: 'Paste Assignment', action: 'paste', icon: '📄', disabled: !clipboard }
+        ];
+    }
+    
+    menuItems.forEach(menuItem => {
+        if (menuItem.text === '---') {
+            const separator = document.createElement('div');
+            separator.style.cssText = 'height: 1px; background: rgba(255, 255, 255, 0.1); margin: 4px 0;';
+            menu.appendChild(separator);
+        } else {
+            const menuElement = document.createElement('div');
+            const opacity = menuItem.disabled ? '0.5' : '1';
+            const cursor = menuItem.disabled ? 'not-allowed' : 'pointer';
+            
+            menuElement.style.cssText = `
+                padding: 10px 16px;
+                cursor: ${cursor};
+                color: #e2e8f0;
+                font-size: 14px;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                transition: background 0.2s;
+                opacity: ${opacity};
+            `;
+            menuElement.innerHTML = `<span style="font-size: 16px;">${menuItem.icon}</span><span>${menuItem.text}</span>`;
+            
+            if (!menuItem.disabled) {
+                menuElement.addEventListener('mouseenter', () => {
+                    menuElement.style.background = 'rgba(255, 255, 255, 0.1)';
+                });
+                menuElement.addEventListener('mouseleave', () => {
+                    menuElement.style.background = 'transparent';
+                });
+                
+                menuElement.addEventListener('click', () => {
+                    handleMenuAction(menuItem, properties);
+                    removeContextMenu();
+                });
+            }
+            
+            menu.appendChild(menuElement);
+        }
+    });
+    
+    document.body.appendChild(menu);
+    
+    // Position adjustment if menu goes off screen
+    const rect = menu.getBoundingClientRect();
+    if (rect.right > window.innerWidth) {
+        menu.style.left = (window.innerWidth - rect.width - 10) + 'px';
+    }
+    if (rect.bottom > window.innerHeight) {
+        menu.style.top = (window.innerHeight - rect.height - 10) + 'px';
+    }
+    
+    // Close menu when clicking outside
+    setTimeout(() => {
+        document.addEventListener('click', removeContextMenu, { once: true });
+    }, 100);
+}
+
+/**
+ * Handle context menu actions
+ */
+function handleMenuAction(menuItem, properties) {
+    switch (menuItem.action) {
+        case 'create':
+            createNewAssignment(properties.group, new Date(properties.time), menuItem.role);
+            break;
+        case 'copy':
+            copyAssignment(properties.item);
+            break;
+        case 'paste':
+            pasteAssignment(properties.group, new Date(properties.time));
+            break;
+        case 'move':
+            showMoveToRowDialog(properties.item);
+            break;
+        case 'delete':
+            deleteAssignment(properties.item);
+            break;
+        default:
+            if (menuItem.role) {
+                changeAssignmentCode(properties.item, menuItem.role);
+            }
+    }
+}
+
+/**
+ * Show dialog to select target row for moving
+ */
+function showMoveToRowDialog(itemId) {
+    const pilots = timeline.groupsData.get();
+    const currentItem = timeline.itemsData.get(itemId);
+    
+    const dialog = document.createElement('div');
+    dialog.id = 'move-dialog';
+    dialog.style.cssText = `
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(30, 30, 30, 0.95);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 12px;
+        padding: 20px;
+        z-index: 10001;
+        min-width: 300px;
+        backdrop-filter: blur(15px);
+        box-shadow: 0 12px 48px rgba(0, 0, 0, 0.4);
+        font-family: 'Inter', sans-serif;
+        color: #e2e8f0;
+    `;
+    
+    dialog.innerHTML = `
+        <h3 style="margin: 0 0 15px 0; color: #3b82f6;">Move Assignment</h3>
+        <p style="margin: 0 0 15px 0; opacity: 0.8;">Select target pilot row:</p>
+        <div id="pilot-list" style="max-height: 200px; overflow-y: auto;">
+            ${pilots.map(pilot => {
+                if (pilot.id === currentItem.group) return ''; // Skip current row
+                return `
+                    <div class="pilot-option" data-pilot-id="${pilot.id}" style="
+                        padding: 10px;
+                        margin: 5px 0;
+                        border: 1px solid rgba(255, 255, 255, 0.1);
+                        border-radius: 6px;
+                        cursor: pointer;
+                        transition: background 0.2s;
+                    ">${pilot.content}</div>
+                `;
+            }).join('')}
+        </div>
+        <div style="margin-top: 15px; text-align: right;">
+            <button id="cancel-move" style="
+                background: transparent;
+                border: 1px solid rgba(255, 255, 255, 0.3);
+                color: #e2e8f0;
+                padding: 8px 16px;
+                border-radius: 6px;
+                cursor: pointer;
+                margin-right: 10px;
+            ">Cancel</button>
+        </div>
+    `;
+    
+    document.body.appendChild(dialog);
+    
+    // Add event listeners
+    dialog.querySelectorAll('.pilot-option').forEach(option => {
+        option.addEventListener('mouseenter', () => {
+            option.style.background = 'rgba(59, 130, 246, 0.2)';
+        });
+        option.addEventListener('mouseleave', () => {
+            option.style.background = 'transparent';
+        });
+        option.addEventListener('click', () => {
+            const targetPilotId = parseInt(option.dataset.pilotId);
+            moveAssignmentToRow(itemId, targetPilotId);
+            dialog.remove();
+        });
+    });
+    
+    dialog.querySelector('#cancel-move').addEventListener('click', () => {
+        dialog.remove();
+    });
+    
+    // Close on outside click
+    setTimeout(() => {
+        document.addEventListener('click', (e) => {
+            if (!dialog.contains(e.target)) {
+                dialog.remove();
+            }
+        }, { once: true });
+    }, 100);
+}
+
+/**
+ * Placeholder functions for compatibility
  */
 function viewAllAssignments(pilotId) {
     showToast('View all assignments feature coming soon', 'info');
@@ -854,7 +1290,7 @@ function editAssignment(itemId) {
 }
 
 function showAddAssignmentModal(groupId, time) {
-    showToast('Add assignment feature coming soon', 'info');
+    createNewAssignment(groupId, new Date(time));
 }
 
 /**
