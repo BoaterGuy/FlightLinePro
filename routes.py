@@ -959,34 +959,52 @@ def update_crew_member(pilot_id):
         if not data:
             return jsonify({'error': 'No data provided'}), 400
         
-        # Update pilot fields
+        # Log the incoming data for debugging
+        logging.info(f"Updating pilot {pilot_id} with data: {data}")
+        
+        # Update pilot fields - handle empty strings as None
         if 'first_name' in data:
-            pilot.first_name = data['first_name']
+            pilot.first_name = data['first_name'] or None
         if 'last_name' in data:
-            pilot.last_name = data['last_name']
+            pilot.last_name = data['last_name'] or None
         if 'work_phone' in data:
-            pilot.work_phone = data['work_phone']
+            pilot.work_phone = data['work_phone'] or None
         if 'personal_phone' in data:
-            pilot.personal_phone = data['personal_phone']
+            pilot.personal_phone = data['personal_phone'] or None
         if 'work_email' in data:
-            pilot.work_email = data['work_email']
-            pilot.email = data['work_email']  # Keep email field in sync
+            pilot.work_email = data['work_email'] or None
+            pilot.email = data['work_email'] or pilot.email  # Keep email field in sync
+        if 'email' in data and not data.get('work_email'):
+            pilot.work_email = data['email'] or None
+            pilot.email = data['email'] or pilot.email
         if 'personal_email' in data:
-            pilot.personal_email = data['personal_email']
+            pilot.personal_email = data['personal_email'] or None
         if 'date_of_birth' in data and data['date_of_birth']:
-            pilot.date_of_birth = datetime.strptime(data['date_of_birth'], '%Y-%m-%d').date()
+            try:
+                pilot.date_of_birth = datetime.strptime(data['date_of_birth'], '%Y-%m-%d').date()
+            except ValueError:
+                logging.warning(f"Invalid date format for date_of_birth: {data['date_of_birth']}")
         if 'pilot_position' in data:
-            pilot.pilot_position = data['pilot_position']
+            pilot.pilot_position = data['pilot_position'] or None
         if 'base_location' in data:
-            pilot.base_location = data['base_location']
+            pilot.base_location = data['base_location'] or None
         if 'employee_id' in data:
-            pilot.employee_id = data['employee_id']
+            pilot.employee_id = data['employee_id'] or None
         if 'training_135299' in data and data['training_135299']:
-            pilot.training_135299 = datetime.strptime(data['training_135299'], '%Y-%m-%d').date()
+            try:
+                pilot.training_135299 = datetime.strptime(data['training_135299'], '%Y-%m-%d').date()
+            except ValueError:
+                logging.warning(f"Invalid date format for training_135299: {data['training_135299']}")
         if 'training_135293' in data and data['training_135293']:
-            pilot.training_135293 = datetime.strptime(data['training_135293'], '%Y-%m-%d').date()
+            try:
+                pilot.training_135293 = datetime.strptime(data['training_135293'], '%Y-%m-%d').date()
+            except ValueError:
+                logging.warning(f"Invalid date format for training_135293: {data['training_135293']}")
         if 'training_135297' in data and data['training_135297']:
-            pilot.training_135297 = datetime.strptime(data['training_135297'], '%Y-%m-%d').date()
+            try:
+                pilot.training_135297 = datetime.strptime(data['training_135297'], '%Y-%m-%d').date()
+            except ValueError:
+                logging.warning(f"Invalid date format for training_135297: {data['training_135297']}")
         
         pilot.updated_at = datetime.utcnow()
         db.session.commit()
