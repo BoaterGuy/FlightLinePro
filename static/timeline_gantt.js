@@ -1668,7 +1668,7 @@ function exportToCSV() {
 }
 
 /**
- * Update crew metrics overview cards
+ * Update crew metrics overview table
  */
 function updateCrewMetricsOverview() {
     if (!scheduleData || scheduleData.length === 0) {
@@ -1679,96 +1679,116 @@ function updateCrewMetricsOverview() {
     const overviewContainer = document.getElementById('crewMetricsOverview');
     if (!overviewContainer) return;
 
-    // Calculate fleet totals
-    const fleetTotals = {
-        daysAvailable: 0,
-        daysWorked: 0,
-        incentiveDays: 0,
-        requestedOff: 0,
-        activePilots: new Set(scheduleData.map(item => item.pilot_id || item.user_id)).size
-    };
-
+    // Calculate metrics per pilot
+    const pilotMetrics = {};
+    
+    // Group assignments by pilot
+    const pilotAssignments = {};
     scheduleData.forEach(assignment => {
-        const duration = calculateAssignmentDuration(assignment.start_date, assignment.end_date);
-        const code = assignment.duty_code;
-        
-        // Days Available: P, S, H, T, R
-        if (['P', 'S', 'H', 'T', 'R'].includes(code)) {
-            fleetTotals.daysAvailable += duration;
+        const pilotId = assignment.pilot_id || assignment.user_id;
+        if (!pilotAssignments[pilotId]) {
+            pilotAssignments[pilotId] = [];
         }
-        
-        // Days Worked: P, S, H, T, R, V
-        if (['P', 'S', 'H', 'T', 'R', 'V'].includes(code)) {
-            fleetTotals.daysWorked += duration;
-        }
-        
-        // Incentive Days: I
-        if (code === 'I') {
-            fleetTotals.incentiveDays += duration;
-        }
-        
-        // Requested Off: X
-        if (code === 'X') {
-            fleetTotals.requestedOff += duration;
-        }
+        pilotAssignments[pilotId].push(assignment);
     });
 
-    // Create overview cards
-    const overviewStats = [
-        {
-            title: 'Active Pilots',
-            value: fleetTotals.activePilots,
-            icon: 'fas fa-users',
-            color: 'primary'
-        },
-        {
-            title: 'Days Available',
-            value: fleetTotals.daysAvailable,
-            subtitle: 'P,S,H,T,R',
-            icon: 'fas fa-calendar-check',
-            color: 'success'
-        },
-        {
-            title: 'Days Worked',
-            value: fleetTotals.daysWorked,
-            subtitle: 'P,S,H,T,R,V',
-            icon: 'fas fa-briefcase',
-            color: 'info'
-        },
-        {
-            title: 'Incentive Days',
-            value: fleetTotals.incentiveDays,
-            subtitle: 'I',
-            icon: 'fas fa-star',
-            color: 'warning'
-        },
-        {
-            title: 'Requested Off',
-            value: fleetTotals.requestedOff,
-            subtitle: 'X',
-            icon: 'fas fa-calendar-times',
-            color: 'danger'
-        }
-    ];
+    // Calculate metrics for each pilot
+    Object.keys(pilotAssignments).forEach(pilotId => {
+        const pilot = pilotsData.find(p => p.id == pilotId);
+        const pilotName = pilot ? `${pilot.first_name || ''} ${pilot.last_name || ''}`.trim() || pilot.username : `Pilot ${pilotId}`;
+        
+        const assignments = pilotAssignments[pilotId];
+        
+        pilotMetrics[pilotId] = {
+            name: pilotName,
+            daysAvailable: 0,
+            daysWorked: 0,
+            incentiveDays: 0,
+            requestedOff: 0,
+            scheduleChanges: 0
+        };
+        
+        assignments.forEach(assignment => {
+            const duration = calculateAssignmentDuration(assignment.start_date, assignment.end_date);
+            const code = assignment.duty_code;
+            
+            // Days Available: P, S, H, T, R
+            if (['P', 'S', 'H', 'T', 'R'].includes(code)) {
+                pilotMetrics[pilotId].daysAvailable += duration;
+            }
+            
+            // Days Worked: P, S, H, T, R, V
+            if (['P', 'S', 'H', 'T', 'R', 'V'].includes(code)) {
+                pilotMetrics[pilotId].daysWorked += duration;
+            }
+            
+            // Incentive Days: I
+            if (code === 'I') {
+                pilotMetrics[pilotId].incentiveDays += duration;
+            }
+            
+            // Requested Off: X
+            if (code === 'X') {
+                pilotMetrics[pilotId].requestedOff += duration;
+            }
+        });
+    });
 
-    overviewContainer.innerHTML = '';
-    overviewStats.forEach(stat => {
-        const statCard = document.createElement('div');
-        statCard.className = 'col-md-2 mb-3';
-        statCard.innerHTML = `
-            <div class="stat-card">
-                <div class="stat-icon">
-                    <i class="${stat.icon}"></i>
-                </div>
-                <div class="stat-content">
-                    <div class="stat-value">${stat.value}</div>
-                    <div class="stat-label">${stat.title}</div>
-                    ${stat.subtitle ? `<div class="stat-subtitle">${stat.subtitle}</div>` : ''}
-                </div>
-            </div>
+    // Create metrics table
+    let tableHTML = `
+        <div class="table-responsive">
+            <table class="table table-dark table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>Pilot</th>
+                        <th>Days Available<br><small class="text-muted">P,S,H,T,R</small></th>
+                        <th>Days Worked<br><small class="text-muted">P,S,H,T,R,V</small></th>
+                        <th>Incentive Days<br><small class="text-muted">I</small></th>
+                        <th>Requested Off<br><small class="text-muted">X</small></th>
+                        <th>Schedule Changes<br><small class="text-muted">Coming Soon</small></th>
+                    </tr>
+                </thead>
+                <tbody>
+    `;
+    
+    Object.values(pilotMetrics).forEach(pilot => {
+        tableHTML += `
+            <tr>
+                <td class="fw-bold text-light">${pilot.name}</td>
+                <td class="text-center">
+                    <span class="badge ${pilot.daysAvailable === 0 ? 'bg-secondary' : pilot.daysAvailable > 20 ? 'bg-success' : 'bg-primary'} fs-6">
+                        ${pilot.daysAvailable}
+                    </span>
+                </td>
+                <td class="text-center">
+                    <span class="badge ${pilot.daysWorked === 0 ? 'bg-secondary' : pilot.daysWorked > 20 ? 'bg-info' : 'bg-primary'} fs-6">
+                        ${pilot.daysWorked}
+                    </span>
+                </td>
+                <td class="text-center">
+                    <span class="badge ${pilot.incentiveDays === 0 ? 'bg-secondary' : pilot.incentiveDays > 5 ? 'bg-warning' : 'bg-primary'} fs-6">
+                        ${pilot.incentiveDays}
+                    </span>
+                </td>
+                <td class="text-center">
+                    <span class="badge ${pilot.requestedOff === 0 ? 'bg-secondary' : pilot.requestedOff > 10 ? 'bg-danger' : 'bg-warning'} fs-6">
+                        ${pilot.requestedOff}
+                    </span>
+                </td>
+                <td class="text-center">
+                    <span class="badge bg-secondary fs-6">-</span>
+                </td>
+            </tr>
         `;
-        overviewContainer.appendChild(statCard);
     });
+    
+    tableHTML += `
+                </tbody>
+            </table>
+        </div>
+    `;
+    
+    overviewContainer.innerHTML = tableHTML;
 }
 
 /**

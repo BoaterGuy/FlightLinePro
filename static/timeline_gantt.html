@@ -139,6 +139,37 @@
             font-weight: 500;
         }
 
+        /* Crew metrics table styling */
+        .table-dark {
+            --bs-table-bg: rgba(15, 23, 42, 0.8);
+            --bs-table-striped-bg: rgba(30, 41, 59, 0.5);
+            --bs-table-hover-bg: rgba(51, 65, 85, 0.3);
+            border: 1px solid rgba(71, 85, 105, 0.3);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        .table-dark th {
+            background: rgba(30, 41, 59, 0.8);
+            border-color: rgba(71, 85, 105, 0.3);
+            color: #e2e8f0;
+            font-weight: 600;
+            padding: 1rem 0.75rem;
+        }
+        
+        .table-dark td {
+            border-color: rgba(71, 85, 105, 0.2);
+            padding: 0.75rem;
+            vertical-align: middle;
+        }
+        
+        .table-responsive {
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(71, 85, 105, 0.2);
+        }
+
         /* Timeline Styling */
         .vis-timeline {
             background-color: transparent !important;
@@ -646,13 +677,13 @@
             <div id="timelineContainer"></div>
         </div>
 
-        <!-- Crew Metrics Summary Cards -->
+        <!-- Crew Metrics Table -->
         <div class="stats-panel">
             <h5 class="mb-4">
-                <i class="fas fa-chart-bar me-2"></i>Crew Metrics Overview
+                <i class="fas fa-chart-bar me-2"></i>Crew Metrics by Pilot
             </h5>
-            <div class="row" id="crewMetricsOverview">
-                <!-- Dynamically populated with crew metrics -->
+            <div id="crewMetricsOverview">
+                <!-- Dynamically populated with crew metrics table -->
             </div>
         </div>
     </div>
