@@ -1013,6 +1013,7 @@ function redrawTimeline() {
         setTimeout(() => {
             customizeTimelineHeaders();
             addWeekendStyling();
+            addWeekendColumnIndicators(); // This now just removes old indicators
         }, 100);
     }
 }
@@ -1091,8 +1092,9 @@ function addDOWToDateLabels() {
             }
             
             // Calculate the actual date for this day based on timeline range
+            // Use the day number directly relative to the start of the month
             const currentDate = new Date(startDate);
-            currentDate.setDate(startDate.getDate() + index);
+            currentDate.setDate(day);
             
             const dayOfWeek = ['S', 'M', 'T', 'W', 'T', 'F', 'S'][currentDate.getDay()];
             const isWeekend = currentDate.getDay() === 0 || currentDate.getDay() === 6;
@@ -1129,80 +1131,16 @@ function addDOWToDateLabels() {
 }
 
 /**
- * Add weekend column indicators as vertical text overlays
+ * Remove weekend column indicators (no longer needed)
  */
 function addWeekendColumnIndicators() {
     const timelineContainer = document.getElementById('timelineContainer');
     if (!timelineContainer) return;
     
-    // Remove existing weekend indicators
+    // Remove all existing weekend indicators
     timelineContainer.querySelectorAll('.weekend-column-indicator').forEach(el => el.remove());
     
-    const range = timeline.getWindow();
-    const startDate = new Date(range.start);
-    const endDate = new Date(range.end);
-    
-    const contentArea = timelineContainer.querySelector('.vis-content');
-    if (!contentArea) return;
-    
-    let currentDate = new Date(startDate);
-    currentDate.setHours(0, 0, 0, 0);
-    let indicatorCount = 0;
-    
-    while (currentDate <= endDate) {
-        const dayOfWeek = currentDate.getDay();
-        
-        // Only add indicators for weekends
-        if (dayOfWeek === 0 || dayOfWeek === 6) {
-            const dayStart = new Date(currentDate);
-            const dayEnd = new Date(currentDate);
-            dayEnd.setDate(dayEnd.getDate() + 1);
-            
-            try {
-                // Use timeline's body instead of timeAxis for coordinate conversion
-                const startX = timeline.body.util.toScreen(dayStart);
-                const endX = timeline.body.util.toScreen(dayEnd);
-                const centerX = startX + (endX - startX) / 2;
-                
-                // Create vertical weekend indicator
-                const indicator = document.createElement('div');
-                indicator.className = 'weekend-column-indicator';
-                indicator.style.cssText = `
-                    position: absolute;
-                    left: ${centerX - 10}px;
-                    top: 20px;
-                    width: 20px;
-                    height: 60px;
-                    background: linear-gradient(180deg, rgba(255, 107, 107, 0.8) 0%, rgba(255, 107, 107, 0.3) 100%);
-                    border-radius: 10px;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    writing-mode: vertical-rl;
-                    text-orientation: mixed;
-                    font-size: 8px;
-                    font-weight: 800;
-                    color: white;
-                    text-shadow: 0 1px 2px rgba(0,0,0,0.8);
-                    pointer-events: none;
-                    z-index: 10;
-                    border: 1px solid rgba(255, 107, 107, 0.4);
-                `;
-                indicator.textContent = dayOfWeek === 0 ? 'SUN' : 'SAT';
-                
-                contentArea.appendChild(indicator);
-                indicatorCount++;
-            } catch (error) {
-                console.warn('Error positioning weekend indicator:', error);
-            }
-        }
-        
-        currentDate.setDate(currentDate.getDate() + 1);
-    }
-    
-    if (indicatorCount > 0) {
-        console.log('Added', indicatorCount, 'weekend column indicators');
-    }
+    console.log('Removed weekend column indicators - using background shading instead');
 }
 
 /**
