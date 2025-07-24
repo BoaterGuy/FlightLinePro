@@ -810,14 +810,17 @@ def get_all_pilots():
         
         result = []
         for pilot in pilots:
+            # Debug logging to see what data we have
+            logging.info(f"Processing pilot {pilot.id}: work_phone={pilot.work_phone}, work_email={pilot.work_email}")
+            
             pilot_data = {
                 'id': pilot.id,
                 'username': pilot.username,
                 'email': pilot.email,
                 'first_name': pilot.first_name,
                 'last_name': pilot.last_name,
-                'role': pilot.role,
-                'crew_role': pilot.crew_role,
+                'role': getattr(pilot, 'role', None),
+                'crew_role': getattr(pilot, 'crew_role', None),
                 'is_active': pilot.is_active,
                 'employee_id': pilot.employee_id,
                 'work_phone': pilot.work_phone,
@@ -827,8 +830,8 @@ def get_all_pilots():
                 'date_of_birth': pilot.date_of_birth.isoformat() if pilot.date_of_birth else None,
                 'pilot_position': pilot.pilot_position,
                 'base_location': pilot.base_location,
-                'pto_balance': pilot.pto_balance,
-                'pto_used': pilot.pto_used,
+                'pto_balance': pilot.pto_balance or 0,
+                'pto_used': pilot.pto_used or 0,
                 'training_135299': pilot.training_135299.isoformat() if pilot.training_135299 else None,
                 'training_135293': pilot.training_135293.isoformat() if pilot.training_135293 else None,
                 'training_135297': pilot.training_135297.isoformat() if pilot.training_135297 else None,
