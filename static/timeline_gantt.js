@@ -272,45 +272,25 @@ function initializeTimeline() {
         }, 100);
     };
 
-    // Add timeline event listeners for dynamic updates
-    timeline.on('rangechange', debouncedCustomization);
-    timeline.on('changed', debouncedCustomization);
+    // Timeline event listeners disabled for winglet compatibility
+    console.log('Timeline event listeners disabled to prevent conflicts with winglet bars');
     
-    // Additional events that may cause DOM redraw
-    timeline.on('itemover', debouncedCustomization);
-    timeline.on('itemout', debouncedCustomization);
-    timeline.on('select', debouncedCustomization);
-    timeline.on('itemupdate', debouncedCustomization);
-    
-    // Critical editing events that cause immediate DOM changes
+    // Critical editing events disabled for winglet compatibility
     timeline.on('itemMoving', () => {
-        // During active dragging, schedule immediate re-customization
-        setTimeout(() => {
-            customizeTimelineHeaders();
-            addWeekendStyling();
-            addWeekendColumnIndicators();
-        }, 10);
+        // Custom headers disabled during dragging for winglet compatibility
+        console.log('Item moving - custom headers disabled');
     });
     
     timeline.on('itemResizing', () => {
-        // During active resizing, schedule immediate re-customization
-        setTimeout(() => {
-            customizeTimelineHeaders();
-            addWeekendStyling();
-            addWeekendColumnIndicators();
-        }, 10);
+        // Custom headers disabled during resizing for winglet compatibility  
+        console.log('Item resizing - custom headers disabled');
     });
     
-    // Add weekend styling and custom headers after timeline is rendered
+    // Temporarily disable custom headers and styling to isolate winglet bar issues
     setTimeout(() => {
-        console.log('Initial timeline setup - adding headers and styling');
-        customizeTimelineHeaders();
-        addWeekendStyling();
-        addWeekendColumnIndicators();
-        
-        // Skip DOM observer to prevent hanging with winglet bars
-        console.log('✅ Winglet customization complete - DOM observer disabled for performance');
-    }, 1000);
+        console.log('Timeline setup complete - custom headers temporarily disabled for winglet compatibility');
+        console.log('✅ Winglet bars should now be visible without DOM conflicts');
+    }, 100);
     
     // Add custom CSS for winglet bars
     addWingletBarStyles();
@@ -996,11 +976,8 @@ function setTimelineView(view) {
     
     timeline.setWindow(start, end);
     
-    // Reapply custom headers and weekend styling after view change
-    setTimeout(() => {
-        customizeTimelineHeaders();
-        addWeekendStyling();
-    }, 300);
+    // Custom headers disabled for winglet compatibility
+    console.log('View changed - custom headers temporarily disabled');
     
     showToast(`Switched to ${view} view`, 'success');
 }
