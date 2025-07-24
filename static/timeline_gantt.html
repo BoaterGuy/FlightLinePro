@@ -385,11 +385,15 @@
                     <form id="addPilotForm">
                         <div class="mb-3">
                             <label for="pilotName" class="form-label">Full Name</label>
-                            <input type="text" class="form-control" id="pilotName" required>
+                            <input type="text" class="form-control" id="pilotName" required placeholder="John Smith">
                         </div>
                         <div class="mb-3">
                             <label for="pilotEmail" class="form-label">Email</label>
-                            <input type="email" class="form-control" id="pilotEmail" required>
+                            <input type="email" class="form-control" id="pilotEmail" required placeholder="john.smith@flaps.com">
+                        </div>
+                        <div class="mb-3">
+                            <label for="pilotEmployeeId" class="form-label">Employee ID</label>
+                            <input type="text" class="form-control" id="pilotEmployeeId" placeholder="JSMI">
                         </div>
                         <div class="mb-3">
                             <label for="pilotPosition" class="form-label">Position</label>
@@ -397,6 +401,15 @@
                                 <option value="PIC">Pilot in Command (PIC)</option>
                                 <option value="SIC">Second in Command (SIC)</option>
                                 <option value="CS">Cabin Server (CS)</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="pilotBaseLocation" class="form-label">Base Location</label>
+                            <select class="form-control" id="pilotBaseLocation">
+                                <option value="LAS">Las Vegas (LAS)</option>
+                                <option value="LAX">Los Angeles (LAX)</option>
+                                <option value="PHX">Phoenix (PHX)</option>
+                                <option value="DEN">Denver (DEN)</option>
                             </select>
                         </div>
                         <div class="mb-3">

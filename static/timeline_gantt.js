@@ -138,31 +138,37 @@ function initializeTimeline() {
     
     // Create groups (pilots)
     const groups = new vis.DataSet(
-        pilotsData.map(pilot => ({
-            id: pilot.id,
-            content: `<div style="font-weight: 500; color: #e2e8f0;">${pilot.name}</div>`,
-            title: `${pilot.name} - ${pilot.email}`
-        }))
+        pilotsData.map(pilot => {
+            const displayName = pilot.first_name && pilot.last_name ? 
+                `${pilot.first_name} ${pilot.last_name}` : 
+                pilot.username;
+            return {
+                id: pilot.id,
+                content: `<div style="font-weight: 500; color: #e2e8f0;">${displayName}</div>`,
+                title: `${displayName} - ${pilot.email} (${pilot.pilot_position || 'Pilot'})`
+            };
+        })
     );
     
-    // Create items (assignments)
+    // Create items (assignments) - adjust for database field names
     const items = new vis.DataSet(
         scheduleData.map(assignment => {
-            const dutyType = DUTY_TYPES[assignment.duty_code] || { color: '#6b7280', textColor: 'white' };
+            const dutyCode = assignment.code || assignment.duty_code;
+            const dutyType = DUTY_TYPES[dutyCode] || { color: '#6b7280', textColor: 'white' };
             
             return {
-                id: assignment.block_id || assignment.id,
+                id: assignment.blockId || assignment.block_id,
                 group: assignment.pilotId,
                 start: new Date(assignment.startDate),
                 end: new Date(assignment.endDate),
-                content: `<span style="font-weight: 500;">${assignment.duty_code}</span>`,
-                title: createTooltipContent(assignment),
+                content: `<span style="font-weight: 500;">${dutyCode}</span>`,
+                title: createTooltipContent(assignment, dutyCode),
                 style: `background-color: ${dutyType.color}; color: ${dutyType.textColor}; border: 1px solid ${dutyType.color};`,
-                duty_code: assignment.duty_code,
-                block_id: assignment.block_id || assignment.id,
+                duty_code: dutyCode,
+                block_id: assignment.blockId || assignment.block_id,
                 pilotId: assignment.pilotId,
-                flight_number: assignment.flight_number,
-                aircraft_tail: assignment.aircraft_tail,
+                flight_number: assignment.flightNumber,
+                aircraft_tail: assignment.aircraftTail,
                 notes: assignment.notes
             };
         })
@@ -272,20 +278,24 @@ function setupEventHandlers() {
 /**
  * Create tooltip content for assignment
  */
-function createTooltipContent(assignment) {
-    const dutyType = DUTY_TYPES[assignment.duty_code] || { name: 'Unknown' };
+function createTooltipContent(assignment, dutyCode) {
+    const code = dutyCode || assignment.code || assignment.duty_code;
+    const dutyType = DUTY_TYPES[code] || { name: 'Unknown' };
     const startDate = new Date(assignment.startDate).toLocaleDateString();
     const endDate = new Date(assignment.endDate).toLocaleDateString();
     
     let tooltip = `<b>${dutyType.name}</b><br>`;
     tooltip += `${startDate} - ${endDate}<br>`;
     
-    if (assignment.flight_number) {
-        tooltip += `Flight: ${assignment.flight_number}<br>`;
+    const flightNumber = assignment.flightNumber || assignment.flight_number;
+    const aircraftTail = assignment.aircraftTail || assignment.aircraft_tail;
+    
+    if (flightNumber) {
+        tooltip += `Flight: ${flightNumber}<br>`;
     }
     
-    if (assignment.aircraft_tail) {
-        tooltip += `Aircraft: ${assignment.aircraft_tail}<br>`;
+    if (aircraftTail) {
+        tooltip += `Aircraft: ${aircraftTail}<br>`;
     }
     
     if (assignment.notes) {
@@ -462,10 +472,17 @@ async function saveAssignment() {
  * Save new pilot
  */
 async function savePilot() {
+    const fullName = document.getElementById('pilotName').value;
+    const nameParts = fullName.split(' ');
+    
     const formData = {
-        name: document.getElementById('pilotName').value,
+        username: fullName.replace(/\s+/g, '').toLowerCase(),
         email: document.getElementById('pilotEmail').value,
-        position: document.getElementById('pilotPosition').value,
+        first_name: nameParts[0],
+        last_name: nameParts.slice(1).join(' '),
+        employee_id: document.getElementById('pilotEmployeeId').value,
+        pilot_position: document.getElementById('pilotPosition').value,
+        base_location: document.getElementById('pilotBaseLocation').value,
         pto_balance: parseInt(document.getElementById('pilotPtoBalance').value) || 30
     };
     
@@ -564,7 +581,10 @@ function populatePilotDropdown() {
     pilotsData.forEach(pilot => {
         const option = document.createElement('option');
         option.value = pilot.id;
-        option.textContent = `${pilot.name} (${pilot.email})`;
+        const displayName = pilot.first_name && pilot.last_name ? 
+            `${pilot.first_name} ${pilot.last_name}` : 
+            pilot.username;
+        option.textContent = `${displayName} (${pilot.email})`;
         select.appendChild(option);
     });
 }
@@ -588,19 +608,27 @@ function exportToCSV() {
     
     scheduleData.forEach(assignment => {
         const pilot = pilotsData.find(p => p.id === assignment.pilotId);
-        const dutyType = DUTY_TYPES[assignment.duty_code];
+        const code = assignment.code || assignment.duty_code;
+        const dutyType = DUTY_TYPES[code];
         const startDate = new Date(assignment.startDate).toLocaleDateString();
         const endDate = new Date(assignment.endDate).toLocaleDateString();
         const duration = Math.ceil((new Date(assignment.endDate) - new Date(assignment.startDate)) / (1000 * 60 * 60 * 24)) + 1;
         
+        const pilotName = pilot ? 
+            (pilot.first_name && pilot.last_name ? `${pilot.first_name} ${pilot.last_name}` : pilot.username) : 
+            'Unknown';
+        
+        const flightNumber = assignment.flightNumber || assignment.flight_number || '';
+        const aircraftTail = assignment.aircraftTail || assignment.aircraft_tail || '';
+        
         const row = [
-            `"${pilot ? pilot.name : 'Unknown'}"`,
-            `"${dutyType ? dutyType.name : assignment.duty_code}"`,
+            `"${pilotName}"`,
+            `"${dutyType ? dutyType.name : code}"`,
             startDate,
             endDate,
             duration,
-            `"${assignment.flight_number || ''}"`,
-            `"${assignment.aircraft_tail || ''}"`,
+            `"${flightNumber}"`,
+            `"${aircraftTail}"`,
             `"${assignment.notes || ''}"`
         ];
         csvData.push(row.join(','));
@@ -669,10 +697,11 @@ function calculateStatistics() {
         stats.activePilots.add(assignment.pilotId);
         
         const duration = Math.ceil((new Date(assignment.endDate) - new Date(assignment.startDate)) / (1000 * 60 * 60 * 24)) + 1;
+        const code = assignment.code || assignment.duty_code;
         
-        if (assignment.duty_code === 'P' || assignment.duty_code === 'S') {
+        if (code === 'P' || code === 'S') {
             stats.totalFlightDays += duration;
-        } else if (assignment.duty_code === 'V') {
+        } else if (code === 'V') {
             stats.totalVacationDays += duration;
         }
     });
