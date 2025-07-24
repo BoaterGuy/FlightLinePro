@@ -322,13 +322,15 @@ function editCrewMember(id) {
     
     document.getElementById('crewMemberModalTitle').textContent = 'Edit Crew Member';
     
-    // Populate form fields
+    // Populate form fields with debug logging
+    console.log('📝 Populating edit form with data:', editingCrewMember);
+    
     document.getElementById('crewMemberId').value = editingCrewMember.id;
     document.getElementById('firstName').value = editingCrewMember.first_name || '';
     document.getElementById('lastName').value = editingCrewMember.last_name || '';
     document.getElementById('workPhone').value = editingCrewMember.work_phone || '';
     document.getElementById('personalPhone').value = editingCrewMember.personal_phone || '';
-    document.getElementById('workEmail').value = editingCrewMember.email || editingCrewMember.work_email || '';
+    document.getElementById('workEmail').value = editingCrewMember.work_email || editingCrewMember.email || '';
     document.getElementById('personalEmail').value = editingCrewMember.personal_email || '';
     document.getElementById('dateOfBirth').value = editingCrewMember.date_of_birth || '';
     document.getElementById('training135299').value = editingCrewMember.training_135299 || '';
@@ -337,6 +339,9 @@ function editCrewMember(id) {
     document.getElementById('baseLocation').value = editingCrewMember.base_location || '';
     document.getElementById('employeeId').value = editingCrewMember.employee_id || '';
     document.getElementById('pilotPosition').value = editingCrewMember.pilot_position || 'PIC';
+    
+    console.log('📝 Form populated - Work Phone:', document.getElementById('workPhone').value);
+    console.log('📝 Form populated - Work Email:', document.getElementById('workEmail').value);
     
     const modal = new bootstrap.Modal(document.getElementById('crewMemberModal'));
     modal.show();
