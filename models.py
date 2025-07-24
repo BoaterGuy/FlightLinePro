@@ -44,6 +44,11 @@ class User(UserMixin, db.Model):
     training_135293 = db.Column(db.Date, nullable=True)  # 135.293 Date Completed  
     training_135297 = db.Column(db.Date, nullable=True)  # 135.297 Date Completed
     
+    # BASE MONTH fields - the month from which grace periods are calculated
+    base_month_135299 = db.Column(db.Date, nullable=True)  # 135.299 Base Month
+    base_month_135293 = db.Column(db.Date, nullable=True)  # 135.293 Base Month
+    base_month_135297 = db.Column(db.Date, nullable=True)  # 135.297 Base Month
+    
     # Status for crew management
     status = db.Column(db.String(20), default='active')  # active, suspended, removed
     

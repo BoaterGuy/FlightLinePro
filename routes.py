@@ -835,6 +835,9 @@ def get_all_pilots():
                 'training_135299': pilot.training_135299.isoformat() if pilot.training_135299 else None,
                 'training_135293': pilot.training_135293.isoformat() if pilot.training_135293 else None,
                 'training_135297': pilot.training_135297.isoformat() if pilot.training_135297 else None,
+                'base_month_135299': pilot.base_month_135299.isoformat() if pilot.base_month_135299 else None,
+                'base_month_135293': pilot.base_month_135293.isoformat() if pilot.base_month_135293 else None,
+                'base_month_135297': pilot.base_month_135297.isoformat() if pilot.base_month_135297 else None,
                 'street_address': pilot.street_address,
                 'city': pilot.city,
                 'state': pilot.state,
@@ -937,6 +940,9 @@ def create_crew_member():
             training_135299=datetime.strptime(data.get('training_135299'), '%Y-%m-%d').date() if data.get('training_135299') else None,
             training_135293=datetime.strptime(data.get('training_135293'), '%Y-%m-%d').date() if data.get('training_135293') else None,
             training_135297=datetime.strptime(data.get('training_135297'), '%Y-%m-%d').date() if data.get('training_135297') else None,
+            base_month_135299=datetime.strptime(data.get('base_month_135299'), '%Y-%m-%d').date() if data.get('base_month_135299') else None,
+            base_month_135293=datetime.strptime(data.get('base_month_135293'), '%Y-%m-%d').date() if data.get('base_month_135293') else None,
+            base_month_135297=datetime.strptime(data.get('base_month_135297'), '%Y-%m-%d').date() if data.get('base_month_135297') else None,
             status=data.get('status', 'active')
         )
         
@@ -1013,6 +1019,23 @@ def update_crew_member(pilot_id):
                 pilot.training_135297 = datetime.strptime(data['training_135297'], '%Y-%m-%d').date()
             except ValueError:
                 logging.warning(f"Invalid date format for training_135297: {data['training_135297']}")
+        
+        # Handle BASE MONTH fields
+        if 'base_month_135299' in data and data['base_month_135299']:
+            try:
+                pilot.base_month_135299 = datetime.strptime(data['base_month_135299'], '%Y-%m-%d').date()
+            except ValueError:
+                logging.warning(f"Invalid date format for base_month_135299: {data['base_month_135299']}")
+        if 'base_month_135293' in data and data['base_month_135293']:
+            try:
+                pilot.base_month_135293 = datetime.strptime(data['base_month_135293'], '%Y-%m-%d').date()
+            except ValueError:
+                logging.warning(f"Invalid date format for base_month_135293: {data['base_month_135293']}")
+        if 'base_month_135297' in data and data['base_month_135297']:
+            try:
+                pilot.base_month_135297 = datetime.strptime(data['base_month_135297'], '%Y-%m-%d').date()
+            except ValueError:
+                logging.warning(f"Invalid date format for base_month_135297: {data['base_month_135297']}")
         if 'street_address' in data:
             pilot.street_address = data['street_address'] or None
         if 'city' in data:

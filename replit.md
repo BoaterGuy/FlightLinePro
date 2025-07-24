@@ -125,7 +125,17 @@ Preferred communication style: Simple, everyday language.
 - **Universal Status Badges**: Training status badges appear next to crew member names throughout the entire system - Settings page, Contacts directory, and Timeline Gantt chart
 - **Clickable Pilot Names**: Pilot names in timeline crew metrics table are hyperlinked to automatically open their crew member data cards in settings page
 
-### July 24, 2025 - Timeline Performance Optimization & Console Log Cleanup
+### July 24, 2025 - BASE MONTH Integration for Advanced Training Tracking
+- **BASE MONTH Field Addition**: Added dedicated BASE MONTH fields for each 135 training type (135.299, 135.297, 135.293)
+- **Database Schema Enhancement**: Extended User model with base_month_135299, base_month_135293, base_month_135297 fields
+- **Advanced Calculation Logic**: Training status calculations now revolve around BASE MONTH instead of completion date
+- **Aviation Compliance**: BASE MONTH determines when training is current, in grace period, or expired per FAA regulations
+- **Legacy Support**: Automatic fallback to completion date calculation when BASE MONTH not set
+- **Professional UI**: Month input fields with clear labeling and explanatory text for BASE MONTH concept
+- **Backend Integration**: Full API support for creating and updating BASE MONTH fields through settings interface
+- **Precise Grace Periods**: All grace early/late calculations now reference BASE MONTH for accurate compliance tracking
+
+### July 24, 2025 - Timeline Performance Optimization & Console Log Cleanup  
 - **Performance Issue Resolution**: Fixed infinite loop in timeline customization causing repeated "Applying timeline customizations..." console logs
 - **DOM Observer Cleanup**: Disabled excessive DOM monitoring and MutationObservers that were causing performance degradation
 - **Event Listener Optimization**: Reduced timeline event listeners from 8+ events to only essential rangechange events

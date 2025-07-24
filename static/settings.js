@@ -24,9 +24,9 @@ function formatPhoneNumber(phoneNumber) {
 }
 
 /**
- * Calculate training status and next due date
+ * Calculate training status and next due date using BASE MONTH
  */
-function calculateTrainingStatus(completedDate, trainingType) {
+function calculateTrainingStatus(completedDate, trainingType, member = null) {
     if (!completedDate) {
         return { status: 'not-completed', nextDue: null, statusText: 'Not Completed', statusClass: 'text-danger' };
     }
@@ -37,52 +37,54 @@ function calculateTrainingStatus(completedDate, trainingType) {
     // Training validity periods
     const validityMonths = {
         '135299': 12,  // 12 months
-        '135297': 6,   // 6 months  
+        '135297': 6,   // 6 months
         '135293': 12   // 12 months
     };
     
     const validity = validityMonths[trainingType] || 12;
     
-    // Calculate base expiration (end of the validity month)
-    const baseExpiration = new Date(completed.getFullYear(), completed.getMonth() + validity + 1, 0);
+    // Get BASE MONTH if available, otherwise calculate from completion date
+    let baseMonth = null;
+    if (member) {
+        const baseMonthField = `base_month_${trainingType}`;
+        if (member[baseMonthField]) {
+            baseMonth = new Date(member[baseMonthField]);
+        }
+    }
     
-    // Grace periods
-    const graceEarly = new Date(baseExpiration.getFullYear(), baseExpiration.getMonth() - 1, 1);
-    const graceLate = new Date(baseExpiration.getFullYear(), baseExpiration.getMonth() + 2, 0);
+    // If no BASE MONTH set, calculate from completion date (legacy mode)
+    if (!baseMonth) {
+        baseMonth = new Date(completed.getFullYear(), completed.getMonth() + validity, 1);
+    }
     
-    // 39-day early warning threshold
+    // Ensure baseMonth is the first day of the month for calculations
+    baseMonth = new Date(baseMonth.getFullYear(), baseMonth.getMonth(), 1);
+    
+    // Calculate critical dates from BASE MONTH
+    const baseExpiration = new Date(baseMonth.getFullYear(), baseMonth.getMonth() + 1, 0); // End of BASE MONTH
+    const graceLate = new Date(baseMonth.getFullYear(), baseMonth.getMonth() + 2, 0); // End of grace month
+    const graceEarly = new Date(baseMonth.getFullYear(), baseMonth.getMonth() - 1, 1); // Start of early month
     const earlyWarning = new Date(baseExpiration);
-    earlyWarning.setDate(earlyWarning.getDate() - 39);
+    earlyWarning.setDate(earlyWarning.getDate() - 39); // 39 days before BASE MONTH expires
     
-    // Determine status with enhanced indicators
-    if (today < earlyWarning) {
-        const daysUntilWarning = Math.ceil((earlyWarning - today) / (1000 * 60 * 60 * 24));
+    if (today > graceLate) {
         return {
-            status: 'current',
+            status: 'expired',
             nextDue: baseExpiration,
-            statusText: `Current (${daysUntilWarning} days until early warning)`,
-            statusClass: 'text-success',
-            badgeClass: 'bg-success'
+            statusText: 'EXPIRED',
+            statusClass: 'text-danger fw-bold',
+            badgeClass: 'bg-dark text-white'
         };
-    } else if (today >= earlyWarning && today < graceEarly) {
-        const daysUntilGrace = Math.ceil((graceEarly - today) / (1000 * 60 * 60 * 24));
-        return {
-            status: 'early-warning',
-            nextDue: baseExpiration,
-            statusText: `39 Days Until Grace EARLY (${daysUntilGrace} days)`,
-            statusClass: 'text-info fw-bold',
-            badgeClass: 'bg-info'
-        };
-    } else if (today >= graceEarly && today < baseExpiration) {
-        const daysUntilDue = Math.ceil((baseExpiration - today) / (1000 * 60 * 60 * 24));
+    } else if (today >= graceEarly && today < baseMonth) {
+        const daysEarly = Math.ceil((baseMonth - today) / (1000 * 60 * 60 * 24));
         return {
             status: 'grace-early',
             nextDue: baseExpiration,
-            statusText: `In Grace EARLY Month (${daysUntilDue} days remaining)`,
+            statusText: `In Grace EARLY Month (${daysEarly} days early)`,
             statusClass: 'text-success fw-bold',
-            badgeClass: 'bg-success'
+            badgeClass: 'bg-success text-white'
         };
-    } else if (today.getFullYear() === baseExpiration.getFullYear() && today.getMonth() === baseExpiration.getMonth()) {
+    } else if (today.getFullYear() === baseMonth.getFullYear() && today.getMonth() === baseMonth.getMonth()) {
         const daysInBaseMonth = Math.ceil((baseExpiration - today) / (1000 * 60 * 60 * 24));
         return {
             status: 'base-month',
@@ -98,16 +100,25 @@ function calculateTrainingStatus(completedDate, trainingType) {
             nextDue: baseExpiration,
             statusText: `In Grace LATE Month (${daysOverdue} days overdue)`,
             statusClass: 'text-danger fw-bold',
-            badgeClass: 'bg-danger'
+            badgeClass: 'bg-danger text-white'
+        };
+    } else if (today >= earlyWarning) {
+        const daysUntilExpire = Math.ceil((baseExpiration - today) / (1000 * 60 * 60 * 24));
+        return {
+            status: 'early-warning',
+            nextDue: baseExpiration,
+            statusText: `39-Day Warning (${daysUntilExpire} days remaining)`,
+            statusClass: 'text-info fw-bold',
+            badgeClass: 'bg-info text-white'
         };
     } else {
-        const daysOverdue = Math.ceil((today - graceLate) / (1000 * 60 * 60 * 24));
+        const daysUntilWarning = Math.ceil((earlyWarning - today) / (1000 * 60 * 60 * 24));
         return {
-            status: 'expired',
+            status: 'current',
             nextDue: baseExpiration,
-            statusText: `EXPIRED (${daysOverdue} days past grace)`,
-            statusClass: 'text-danger fw-bold',
-            badgeClass: 'bg-dark'
+            statusText: `Current (${daysUntilWarning} days until warning)`,
+            statusClass: 'text-success',
+            badgeClass: 'bg-success text-white'
         };
     }
 }
@@ -133,7 +144,7 @@ function getTrainingStatusBadge(member) {
     trainings.forEach(trainingType => {
         const dateField = `training_${trainingType}`;
         if (member[dateField]) {
-            const status = calculateTrainingStatus(member[dateField], trainingType);
+            const status = calculateTrainingStatus(member[dateField], trainingType, member);
             const priority = statusPriority[status.status] || 0;
             
             if (priority > worstPriority) {
@@ -179,7 +190,7 @@ function renderTrainingDates(member) {
     return `
         <div class="training-dates">
             ${trainings.map(training => {
-                const status = calculateTrainingStatus(training.date, training.type);
+                const status = calculateTrainingStatus(training.date, training.type, member);
                 const completedDate = training.date ? new Date(training.date).toLocaleDateString() : 'Not Completed';
                 const nextDueDate = status.nextDue ? new Date(status.nextDue).toLocaleDateString() : 'N/A';
                 
@@ -552,6 +563,11 @@ function editCrewMember(id) {
     document.getElementById('training135299').value = editingCrewMember.training_135299 || '';
     document.getElementById('training135293').value = editingCrewMember.training_135293 || '';
     document.getElementById('training135297').value = editingCrewMember.training_135297 || '';
+    
+    // BASE MONTH fields - convert date to month format (YYYY-MM)
+    document.getElementById('baseMonth135299').value = formatDateToMonth(editingCrewMember.base_month_135299);
+    document.getElementById('baseMonth135293').value = formatDateToMonth(editingCrewMember.base_month_135293);
+    document.getElementById('baseMonth135297').value = formatDateToMonth(editingCrewMember.base_month_135297);
     document.getElementById('baseLocation').value = editingCrewMember.base_location || '';
     document.getElementById('employeeId').value = editingCrewMember.employee_id || '';
     document.getElementById('pilotPosition').value = editingCrewMember.pilot_position || 'PIC';
@@ -599,6 +615,9 @@ async function saveCrewMember() {
             training_135299: document.getElementById('training135299').value || null,
             training_135293: document.getElementById('training135293').value || null,
             training_135297: document.getElementById('training135297').value || null,
+            base_month_135299: formatMonthToDate(document.getElementById('baseMonth135299').value),
+            base_month_135293: formatMonthToDate(document.getElementById('baseMonth135293').value),
+            base_month_135297: formatMonthToDate(document.getElementById('baseMonth135297').value),
             base_location: document.getElementById('baseLocation').value,
             employee_id: document.getElementById('employeeId').value,
             pilot_position: document.getElementById('pilotPosition').value,
@@ -848,4 +867,24 @@ function formatDate(dateString) {
         month: 'short', 
         day: 'numeric' 
     });
+}
+
+/**
+ * Convert date to month format (YYYY-MM) for month input fields
+ */
+function formatDateToMonth(dateString) {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    return `${year}-${month}`;
+}
+
+/**
+ * Convert month format (YYYY-MM) to date for database storage
+ */
+function formatMonthToDate(monthString) {
+    if (!monthString) return null;
+    const [year, month] = monthString.split('-');
+    return `${year}-${month}-01`; // First day of the month
 }
