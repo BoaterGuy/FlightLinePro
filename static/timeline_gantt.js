@@ -156,11 +156,19 @@ function initializeTimeline() {
             const dutyCode = assignment.code || assignment.duty_code;
             const dutyType = DUTY_TYPES[dutyCode] || { color: '#6b7280', textColor: 'white' };
             
+            // Ensure dates are properly formatted
+            const startDate = new Date(assignment.startDate);
+            const endDate = new Date(assignment.endDate);
+            
+            // Add one day to end date to make it inclusive (vis-timeline uses exclusive end dates)
+            const inclusiveEndDate = new Date(endDate);
+            inclusiveEndDate.setDate(inclusiveEndDate.getDate() + 1);
+            
             return {
                 id: assignment.blockId || assignment.block_id,
                 group: assignment.pilotId,
-                start: new Date(assignment.startDate),
-                end: new Date(assignment.endDate),
+                start: startDate,
+                end: inclusiveEndDate,
                 content: `<span style="font-weight: 500;">${dutyCode}</span>`,
                 title: createTooltipContent(assignment, dutyCode),
                 style: `background-color: ${dutyType.color}; color: ${dutyType.textColor}; border: 1px solid ${dutyType.color};`,
@@ -174,7 +182,7 @@ function initializeTimeline() {
         })
     );
     
-    // Timeline options
+    // Timeline options with enhanced header formatting
     const options = {
         groupOrder: 'id',
         editable: {
@@ -194,28 +202,31 @@ function initializeTimeline() {
             item: 10,
             axis: 5
         },
+        timeAxis: {
+            scale: 'day',
+            step: 1
+        },
         format: {
-            minorLabels: {
-                millisecond: 'SSS',
-                second: 's',
-                minute: 'HH:mm',
-                hour: 'HH:mm',
-                weekday: 'ddd D',
-                day: 'D',
-                week: 'w',
-                month: 'MMM',
-                year: 'YYYY'
+            minorLabels: function(date, scale, step) {
+                // Ensure date is a Date object
+                const dateObj = date instanceof Date ? date : new Date(date);
+                const day = dateObj.getDate();
+                const dayOfWeek = ['S', 'M', 'T', 'W', 'T', 'F', 'S'][dateObj.getDay()];
+                return `<div style="text-align: center; line-height: 1.2;">
+                    <div style="font-size: 14px; font-weight: 600; color: #e2e8f0;">${day}</div>
+                    <div style="font-size: 11px; color: #94a3b8; margin-top: 2px;">${dayOfWeek}</div>
+                </div>`;
             },
-            majorLabels: {
-                millisecond: 'HH:mm:ss',
-                second: 'D MMMM HH:mm',
-                minute: 'ddd D MMMM',
-                hour: 'ddd D MMMM',
-                weekday: 'MMMM YYYY',
-                day: 'MMMM YYYY',
-                week: 'MMMM YYYY',
-                month: 'YYYY',
-                year: ''
+            majorLabels: function(date, scale, step) {
+                // Ensure date is a Date object
+                const dateObj = date instanceof Date ? date : new Date(date);
+                const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+                    'July', 'August', 'September', 'October', 'November', 'December'];
+                const month = monthNames[dateObj.getMonth()];
+                const year = dateObj.getFullYear();
+                return `<div style="font-weight: 700; color: #3b82f6; font-size: 15px; text-transform: uppercase; letter-spacing: 1px;">
+                    ${month} ${year}
+                </div>`;
             }
         }
     };
@@ -228,6 +239,11 @@ function initializeTimeline() {
     
     // Event handlers
     setupEventHandlers();
+    
+    // Add weekend styling after timeline is rendered
+    setTimeout(() => {
+        addWeekendStyling();
+    }, 500);
     
     console.log('✅ Timeline initialized successfully');
 }
@@ -336,6 +352,12 @@ function setTimelineView(view) {
     }
     
     timeline.setWindow(start, end);
+    
+    // Reapply weekend styling after view change
+    setTimeout(() => {
+        addWeekendStyling();
+    }, 300);
+    
     showToast(`Switched to ${view} view`, 'success');
 }
 
@@ -756,3 +778,69 @@ document.addEventListener('click', function(event) {
         hideContextMenu();
     }
 });
+
+/**
+ * Add weekend styling to timeline columns
+ */
+function addWeekendStyling() {
+    if (!timeline) return;
+    
+    try {
+        // Get the timeline container
+        const timelineContainer = document.getElementById('timelineContainer');
+        if (!timelineContainer) return;
+        
+        // Use vis-timeline's built-in weekend detection by examining the actual dates
+        const window = timeline.getWindow();
+        const start = new Date(window.start);
+        const end = new Date(window.end);
+        
+        // Apply weekend styling to vertical grid lines
+        const gridElements = timelineContainer.querySelectorAll('.vis-grid.vis-vertical');
+        gridElements.forEach(grid => {
+            // Extract the date from the grid's position
+            const leftPos = grid.style.left;
+            if (leftPos) {
+                // Get the corresponding date for this grid position
+                const range = timeline.getWindow();
+                const totalWidth = timelineContainer.querySelector('.vis-content')?.offsetWidth || 1000;
+                const leftPx = parseFloat(leftPos);
+                const timeRatio = leftPx / totalWidth;
+                const timeSpan = range.end - range.start;
+                const gridTime = new Date(range.start.getTime() + (timeSpan * timeRatio));
+                
+                const dayOfWeek = gridTime.getDay();
+                if (dayOfWeek === 0 || dayOfWeek === 6) { // Sunday or Saturday
+                    grid.style.backgroundColor = 'rgba(239, 68, 68, 0.08)';
+                    grid.classList.add('timeline-weekend');
+                }
+            }
+        });
+        
+        // Apply weekend styling to background items
+        const backgroundItems = timelineContainer.querySelectorAll('.vis-background .vis-item');
+        backgroundItems.forEach(item => {
+            const itemStart = item.dataset.start ? new Date(item.dataset.start) : null;
+            if (itemStart) {
+                const dayOfWeek = itemStart.getDay();
+                if (dayOfWeek === 0 || dayOfWeek === 6) {
+                    item.style.backgroundColor = 'rgba(239, 68, 68, 0.05)';
+                    item.classList.add('timeline-weekend');
+                }
+            }
+        });
+        
+    } catch (error) {
+        console.warn('Error applying weekend styling:', error);
+    }
+}
+
+/**
+ * Enhanced timeline redraw with weekend styling
+ */
+function redrawTimeline() {
+    if (timeline) {
+        timeline.redraw();
+        setTimeout(addWeekendStyling, 100);
+    }
+}

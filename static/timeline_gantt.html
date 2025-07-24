@@ -161,6 +161,56 @@
             box-shadow: 0 0 10px rgba(59, 130, 246, 0.5) !important;
         }
 
+        /* Enhanced Timeline Header Styling */
+        .vis-time-axis {
+            background-color: rgba(30, 41, 59, 0.95) !important;
+            border-bottom: 2px solid var(--primary-blue) !important;
+        }
+
+        .vis-time-axis .vis-text {
+            color: #e2e8f0 !important;
+            font-weight: 600 !important;
+            font-size: 13px !important;
+        }
+
+        .vis-time-axis .vis-text.vis-major {
+            color: var(--primary-blue) !important;
+            font-weight: 700 !important;
+            font-size: 14px !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.5px !important;
+        }
+
+        .vis-time-axis .vis-text.vis-minor {
+            color: #cbd5e1 !important;
+            font-weight: 500 !important;
+        }
+
+        .vis-time-axis .vis-grid.vis-minor {
+            border-color: rgba(100, 116, 139, 0.3) !important;
+        }
+
+        .vis-time-axis .vis-grid.vis-major {
+            border-color: rgba(59, 130, 246, 0.4) !important;
+            border-width: 1px !important;
+        }
+
+        /* Weekend Column Styling */
+        .vis-time-axis .vis-grid.vis-saturday,
+        .vis-time-axis .vis-grid.vis-sunday {
+            background-color: rgba(239, 68, 68, 0.1) !important;
+        }
+
+        .vis-content .vis-background .vis-saturday,
+        .vis-content .vis-background .vis-sunday {
+            background-color: rgba(239, 68, 68, 0.05) !important;
+        }
+
+        /* Custom weekend styling */
+        .timeline-weekend {
+            background-color: rgba(239, 68, 68, 0.1) !important;
+        }
+
         /* Context Menu */
         .context-menu {
             position: fixed;
