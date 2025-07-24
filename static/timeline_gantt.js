@@ -924,10 +924,8 @@ function addWeekendStyling() {
     }
     
     try {
-        console.log('Adding weekend styling...');
         const timelineContainer = document.getElementById('timelineContainer');
         if (!timelineContainer) {
-            console.log('Timeline container not found');
             return;
         }
         
@@ -937,20 +935,16 @@ function addWeekendStyling() {
         // Get the content area where we'll add weekend overlays
         const contentArea = timelineContainer.querySelector('.vis-content');
         if (!contentArea) {
-            console.log('Content area not found');
             return;
         }
         
         const range = timeline.getWindow();
         if (!range || !range.start || !range.end) {
-            console.log('Timeline range not available');
             return;
         }
         
         const startDate = new Date(range.start);
         const endDate = new Date(range.end);
-        
-        console.log('Weekend styling range:', startDate, 'to', endDate);
         
         // Calculate each day and add weekend styling
         let currentDate = new Date(startDate);
@@ -1004,7 +998,10 @@ function addWeekendStyling() {
             dayCount++;
         }
         
-        console.log('Added', weekendCount, 'weekend overlays');
+        // Reduced logging - only show count if debugging is needed
+        if (weekendCount > 0 && window.debugTimeline) {
+            console.log('Added', weekendCount, 'weekend overlays');
+        }
         
     } catch (error) {
         console.error('Error applying weekend styling:', error);
@@ -1098,10 +1095,27 @@ function addDOWToDateLabels() {
                 }
             }
             
-            // Calculate the actual date for this day based on timeline range
-            // Use the day number directly relative to the start of the month
-            const currentDate = new Date(startDate);
+            // Calculate the correct date for this day label
+            // Create a date based on the day number within the current month/year context
+            const range = timeline.getWindow();
+            const currentDate = new Date(range.start);
+            
+            // Find the month that contains this day number
+            // First, try the start month
             currentDate.setDate(day);
+            
+            // If this day doesn't exist in the start month, it might be in the next month
+            if (currentDate.getDate() !== day) {
+                currentDate.setMonth(currentDate.getMonth() + 1);
+                currentDate.setDate(day);
+            }
+            
+            // If still not right, fall back to timeline range calculation
+            if (currentDate < range.start || currentDate > range.end) {
+                // Use a simpler approach: add days from range start
+                const daysSinceStart = day - new Date(range.start).getDate();
+                currentDate.setTime(range.start.getTime() + (daysSinceStart * 24 * 60 * 60 * 1000));
+            }
             
             const dayOfWeek = ['S', 'M', 'T', 'W', 'T', 'F', 'S'][currentDate.getDay()];
             const isWeekend = currentDate.getDay() === 0 || currentDate.getDay() === 6;
@@ -1132,7 +1146,8 @@ function addDOWToDateLabels() {
         }
     });
     
-    if (updatedCount > 0) {
+    // Reduced logging to prevent console spam
+    if (updatedCount > 0 && window.debugTimeline) {
         console.log('Updated DOW indicators for', updatedCount, 'date labels');
     }
 }
@@ -1147,7 +1162,7 @@ function addWeekendColumnIndicators() {
     // Remove all existing weekend indicators
     timelineContainer.querySelectorAll('.weekend-column-indicator').forEach(el => el.remove());
     
-    console.log('Removed weekend column indicators - using background shading instead');
+    // Silently remove indicators - no need for console spam
 }
 
 /**
@@ -1177,13 +1192,13 @@ function startDOMObserver() {
         });
         
         if (needsUpdate) {
-            console.log('DOM change detected, refreshing customizations');
-            // Immediate refresh for DOM changes
-            setTimeout(() => {
+            // Debounced refresh to prevent spam
+            clearTimeout(window.dowUpdateTimeout);
+            window.dowUpdateTimeout = setTimeout(() => {
                 customizeTimelineHeaders();
                 addWeekendStyling();
                 addWeekendColumnIndicators();
-            }, 5);
+            }, 800); // Increased delay to reduce frequency
         }
     });
     
@@ -1197,13 +1212,14 @@ function startDOMObserver() {
         characterDataOldValue: true
     });
     
-    // Also observe the entire timeline container for broader changes
+    // Reduce frequency of content observer
     const contentObserver = new MutationObserver(() => {
-        setTimeout(() => {
+        clearTimeout(window.contentUpdateTimeout);
+        window.contentUpdateTimeout = setTimeout(() => {
             customizeTimelineHeaders();
             addWeekendStyling();
             addWeekendColumnIndicators();
-        }, 20);
+        }, 1000); // Much longer delay
     });
     
     contentObserver.observe(timelineContainer, {
@@ -1214,7 +1230,7 @@ function startDOMObserver() {
     // Set up continuous monitoring during editing sessions
     startContinuousMonitoring();
     
-    console.log('Enhanced DOM observer started for timeline customizations');
+    // Observer started - reduced logging
 }
 
 /**
