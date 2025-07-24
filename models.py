@@ -1,6 +1,7 @@
 from datetime import datetime
 from app_new import db
 from flask_login import UserMixin
+from werkzeug.security import generate_password_hash, check_password_hash
 from sqlalchemy import UniqueConstraint
 
 
@@ -14,7 +15,7 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.String(256), nullable=True)  # Allow null for crew members added via settings
     first_name = db.Column(db.String(50), nullable=True)
     last_name = db.Column(db.String(50), nullable=True)
-    role = db.Column(db.String(20), nullable=False, default='pilot')  # admin, manager, pilot, crew
+    role = db.Column(db.String(20), nullable=False, default='pilot')  # commander, pilot, cabin_server, scheduler, crew_scheduler
     crew_role = db.Column(db.String(20), nullable=False, default='Pilot')  # Pilot, Cabin Server
     is_active = db.Column(db.Boolean, default=True)
     employee_id = db.Column(db.String(20), unique=True, nullable=True)
@@ -59,6 +60,31 @@ class User(UserMixin, db.Model):
     
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    def set_password(self, password):
+        """Set password hash"""
+        self.password_hash = generate_password_hash(password)
+    
+    def check_password(self, password):
+        """Check password against hash"""
+        if not self.password_hash:
+            return False
+        return check_password_hash(self.password_hash, password)
+    
+    def has_role(self, role):
+        """Check if user has specific role"""
+        return self.role == role
+    
+    def has_permission(self, permission):
+        """Check if user has specific permission based on role"""
+        role_permissions = {
+            'commander': ['view_all', 'edit_all', 'schedule', 'manage_crew', 'admin'],
+            'crew_scheduler': ['view_all', 'edit_all', 'schedule', 'manage_crew'],
+            'scheduler': ['view_all', 'schedule', 'manage_schedule'],
+            'pilot': ['view_own', 'edit_own', 'view_schedule'],
+            'cabin_server': ['view_own', 'edit_own', 'view_schedule']
+        }
+        return permission in role_permissions.get(self.role, [])
 
     def __repr__(self):
         return f'<User {self.username}>'

@@ -1,23 +1,23 @@
 import json
 import logging
 from datetime import datetime, date, timedelta
-from flask import jsonify, make_response, send_from_directory, request
+from flask import jsonify, make_response, send_from_directory, request, redirect, url_for
+from flask_login import login_required, current_user
 from app_new import app, db
 from models import User, PilotSchedule, ScheduleBlock, DutyType
+from auth import auth_bp, require_permission
 
+
+# Register authentication blueprint
+app.register_blueprint(auth_bp, url_prefix='/auth')
 
 @app.route('/')
+@login_required
 def index():
-    """Serve the main dashboard with cache busting"""
-    with open('static/index.html', 'r') as f:
-        content = f.read()
-    response = make_response(content)
-    response.headers['Content-Type'] = 'text/html'
-    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
-    response.headers['Pragma'] = 'no-cache'
-    response.headers['Expires'] = '0'
-    response.headers['Last-Modified'] = datetime.now().strftime('%a, %d %b %Y %H:%M:%S GMT')
-    return response
+    """Redirect to timeline gantt (main interface) after authentication"""
+    if current_user.role == 'commander':
+        return redirect(url_for('settings'))
+    return redirect(url_for('timeline_gantt'))
 
 
 @app.route('/calendar')
@@ -75,8 +75,11 @@ def serve_structured_gantt_js():
 
 
 @app.route('/settings')
+@login_required
 def settings_page():
-    """Serve the settings and crew management page"""
+    """Serve the settings and crew management page with role-based access"""
+    if not current_user.has_permission('manage_crew'):
+        return redirect(url_for('auth.login'))
     return send_from_directory('static', 'settings.html')
 
 
@@ -99,8 +102,11 @@ def serve_professional_gantt_js():
 
 
 @app.route('/timeline-gantt')
+@login_required
 def timeline_gantt():
     """Serve the timeline Gantt chart page (vis-timeline, no licensing issues)"""
+    if not current_user.has_permission('view_schedule'):
+        return redirect(url_for('auth.login'))
     return send_from_directory('static', 'timeline_gantt.html')
 
 

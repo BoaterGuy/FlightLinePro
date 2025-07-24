@@ -1,0 +1,99 @@
+"""
+Authentication routes and login management for FLAPS
+"""
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session
+from flask_login import login_user, logout_user, login_required, current_user
+from werkzeug.security import check_password_hash
+from models import User, db
+from app_new import login_manager
+import logging
+
+auth_bp = Blueprint('auth', __name__)
+
+@login_manager.user_loader
+def load_user(user_id):
+    return User.query.get(int(user_id))
+
+@auth_bp.route('/login', methods=['GET', 'POST'])
+def login():
+    """Login page and authentication"""
+    if request.method == 'POST':
+        username = request.form.get('username')
+        password = request.form.get('password')
+        
+        if not username or not password:
+            flash('Please enter both username and password.', 'error')
+            return render_template('auth/login.html')
+        
+        # Find user by username or email
+        user = User.query.filter(
+            (User.username == username) | (User.email == username)
+        ).first()
+        
+        if user and user.check_password(password):
+            if user.is_active:
+                login_user(user, remember=True)
+                session['user_role'] = user.role
+                session['user_permissions'] = get_user_permissions(user.role)
+                
+                logging.info(f"User {user.username} ({user.role}) logged in successfully")
+                
+                # Redirect based on role
+                next_page = request.args.get('next')
+                if next_page:
+                    return redirect(next_page)
+                elif user.role == 'commander':
+                    return redirect(url_for('settings'))
+                elif user.role in ['crew_scheduler', 'scheduler']:
+                    return redirect(url_for('timeline_gantt'))
+                else:
+                    return redirect(url_for('timeline_gantt'))  # Default to timeline
+            else:
+                flash('Your account has been deactivated. Please contact your administrator.', 'error')
+        else:
+            flash('Invalid username or password.', 'error')
+            logging.warning(f"Failed login attempt for username: {username}")
+    
+    return render_template('auth/login.html')
+
+@auth_bp.route('/logout')
+@login_required
+def logout():
+    """Logout current user"""
+    username = current_user.username
+    logout_user()
+    session.clear()
+    flash(f'You have been logged out successfully.', 'success')
+    logging.info(f"User {username} logged out")
+    return redirect(url_for('auth.login'))
+
+@auth_bp.route('/profile')
+@login_required
+def profile():
+    """User profile page"""
+    return render_template('auth/profile.html', user=current_user)
+
+def get_user_permissions(role):
+    """Get permissions for a specific role"""
+    role_permissions = {
+        'commander': ['view_all', 'edit_all', 'schedule', 'manage_crew', 'admin'],
+        'crew_scheduler': ['view_all', 'edit_all', 'schedule', 'manage_crew'],
+        'scheduler': ['view_all', 'schedule', 'manage_schedule'],
+        'pilot': ['view_own', 'edit_own', 'view_schedule'],
+        'cabin_server': ['view_own', 'edit_own', 'view_schedule']
+    }
+    return role_permissions.get(role, [])
+
+def require_permission(permission):
+    """Decorator to require specific permission"""
+    def decorator(f):
+        def decorated_function(*args, **kwargs):
+            if not current_user.is_authenticated:
+                return redirect(url_for('auth.login'))
+            if not current_user.has_permission(permission):
+                flash('You do not have permission to access this page.', 'error')
+                return redirect(url_for('timeline_gantt'))
+            return f(*args, **kwargs)
+        decorated_function.__name__ = f.__name__
+        return decorated_function
+    return decorator
