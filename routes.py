@@ -247,8 +247,8 @@ def get_sample_schedule_data():
         return jsonify([])
 
 
-@app.route('/api/pilots', methods=['GET'])
-def get_pilots():
+@app.route('/api/pilots_old', methods=['GET'])
+def get_pilots_old():
     """Get all pilots"""
     pilots = User.query.filter_by(role='pilot').all()
     pilots_data = []
