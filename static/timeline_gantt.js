@@ -946,8 +946,9 @@ function addWeekendStyling() {
         const startDate = new Date(range.start);
         const endDate = new Date(range.end);
         
-        // Calculate each day and add weekend styling
+        // Calculate each day and add weekend styling - align with corrected DOW headers
         let currentDate = new Date(startDate);
+        currentDate.setDate(currentDate.getDate() - 1); // Subtract 1 day to align with header correction
         currentDate.setHours(0, 0, 0, 0);
         let weekendCount = 0;
         const maxDays = 100; // Safety limit
@@ -1098,13 +1099,12 @@ function addDOWToDateLabels() {
                 }
             }
             
-            // CRITICAL FIX: Use simple index-based calculation for accurate DOW alignment
-            // Each label position corresponds to a sequential day from timeline start
+            // CRITICAL FIX: Timeline DOW headers are 1 day ahead - subtract 1 day to align
             let currentDate = new Date(startDate);
-            currentDate.setDate(startDate.getDate() + index);
+            currentDate.setDate(startDate.getDate() + index - 1);
             
-            // Debug info for August 1st specifically
-            if (day === 1 && window.debugTimeline) {
+            // Debug info for key dates to verify alignment
+            if ((day === 18 || day === 1) && window.debugTimeline) {
                 console.log(`Day ${day} at index ${index}:`, currentDate.toDateString(), 
                           'DOW:', ['S', 'M', 'T', 'W', 'T', 'F', 'S'][currentDate.getDay()]);
             }
