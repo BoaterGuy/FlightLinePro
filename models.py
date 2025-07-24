@@ -26,6 +26,13 @@ class User(UserMixin, db.Model):
     personal_email = db.Column(db.String(120), nullable=True)
     date_of_birth = db.Column(db.Date, nullable=True)
     
+    # Address Information
+    street_address = db.Column(db.String(255), nullable=True)
+    city = db.Column(db.String(100), nullable=True)
+    state = db.Column(db.String(50), nullable=True)
+    zip_code = db.Column(db.String(20), nullable=True)
+    country = db.Column(db.String(100), default='United States', nullable=True)
+    
     # Pilot specific information
     pilot_position = db.Column(db.String(20), nullable=True)  # PIC, SIC, CS
     base_location = db.Column(db.String(50), nullable=True)

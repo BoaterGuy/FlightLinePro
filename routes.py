@@ -835,6 +835,11 @@ def get_all_pilots():
                 'training_135299': pilot.training_135299.isoformat() if pilot.training_135299 else None,
                 'training_135293': pilot.training_135293.isoformat() if pilot.training_135293 else None,
                 'training_135297': pilot.training_135297.isoformat() if pilot.training_135297 else None,
+                'street_address': pilot.street_address,
+                'city': pilot.city,
+                'state': pilot.state,
+                'zip_code': pilot.zip_code,
+                'country': pilot.country,
                 'status': pilot.status or 'active',
                 'created_at': pilot.created_at.isoformat() if pilot.created_at else None,
                 'updated_at': pilot.updated_at.isoformat() if pilot.updated_at else None
@@ -1008,6 +1013,16 @@ def update_crew_member(pilot_id):
                 pilot.training_135297 = datetime.strptime(data['training_135297'], '%Y-%m-%d').date()
             except ValueError:
                 logging.warning(f"Invalid date format for training_135297: {data['training_135297']}")
+        if 'street_address' in data:
+            pilot.street_address = data['street_address'] or None
+        if 'city' in data:
+            pilot.city = data['city'] or None
+        if 'state' in data:
+            pilot.state = data['state'] or None
+        if 'zip_code' in data:
+            pilot.zip_code = data['zip_code'] or None
+        if 'country' in data:
+            pilot.country = data['country'] or None
         
         pilot.updated_at = datetime.utcnow()
         

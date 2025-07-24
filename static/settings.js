@@ -340,6 +340,13 @@ function editCrewMember(id) {
     document.getElementById('employeeId').value = editingCrewMember.employee_id || '';
     document.getElementById('pilotPosition').value = editingCrewMember.pilot_position || 'PIC';
     
+    // Address fields
+    document.getElementById('streetAddress').value = editingCrewMember.street_address || '';
+    document.getElementById('city').value = editingCrewMember.city || '';
+    document.getElementById('state').value = editingCrewMember.state || '';
+    document.getElementById('zipCode').value = editingCrewMember.zip_code || '';
+    document.getElementById('country').value = editingCrewMember.country || 'United States';
+    
     console.log('📝 Form populated - Work Phone:', document.getElementById('workPhone').value);
     console.log('📝 Form populated - Work Email:', document.getElementById('workEmail').value);
     
@@ -379,6 +386,11 @@ async function saveCrewMember() {
             base_location: document.getElementById('baseLocation').value,
             employee_id: document.getElementById('employeeId').value,
             pilot_position: document.getElementById('pilotPosition').value,
+            street_address: document.getElementById('streetAddress').value || null,
+            city: document.getElementById('city').value || null,
+            state: document.getElementById('state').value || null,
+            zip_code: document.getElementById('zipCode').value || null,
+            country: document.getElementById('country').value || null,
             username: (document.getElementById('firstName').value + document.getElementById('lastName').value).toLowerCase().replace(/\s+/g, ''),
             is_active: true
         };
