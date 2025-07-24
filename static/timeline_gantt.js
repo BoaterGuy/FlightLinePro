@@ -1675,6 +1675,8 @@ function updateCrewMetricsOverview() {
         console.log('No schedule data available for crew metrics overview');
         return;
     }
+    
+    console.log(`📊 Crew Metrics using same dataset: ${scheduleData.length} assignments from ${pilotsData.length} pilots`);
 
     const overviewContainer = document.getElementById('crewMetricsOverview');
     if (!overviewContainer) return;
@@ -1682,15 +1684,17 @@ function updateCrewMetricsOverview() {
     // Calculate metrics per pilot
     const pilotMetrics = {};
     
-    // Group assignments by pilot
+    // Group assignments by pilot - using same scheduleData as timeline
     const pilotAssignments = {};
     scheduleData.forEach(assignment => {
-        const pilotId = assignment.pilot_id || assignment.user_id;
+        const pilotId = assignment.pilotId || assignment.pilot_id || assignment.user_id;
         if (!pilotAssignments[pilotId]) {
             pilotAssignments[pilotId] = [];
         }
         pilotAssignments[pilotId].push(assignment);
     });
+    
+    console.log(`📊 Grouped assignments by pilot:`, Object.keys(pilotAssignments).map(pid => `Pilot ${pid}: ${pilotAssignments[pid].length} assignments`));
 
     // Calculate metrics for each pilot
     Object.keys(pilotAssignments).forEach(pilotId => {
@@ -2522,6 +2526,8 @@ function calculateAndDisplayCrewMetrics() {
         console.log('No schedule data available for metrics calculation');
         return;
     }
+    
+    console.log(`📊 Detailed Crew Metrics using same dataset: ${scheduleData.length} assignments from ${pilotsData.length} pilots`);
     
     const metrics = {};
     const fleetTotals = {
