@@ -1418,6 +1418,38 @@ function showMoveToRowDialog(itemId) {
 }
 
 /**
+ * Clear all active filters
+ */
+function clearAllFilters() {
+    // Remove active class from all filter badges
+    document.querySelectorAll('.filter-badge.active').forEach(badge => {
+        badge.classList.remove('active');
+    });
+    
+    // Reset active filters
+    if (typeof activeFilters !== 'undefined') {
+        activeFilters.clear();
+    }
+    
+    // Show all items in timeline
+    if (timeline && scheduleData) {
+        const items = new vis.DataSet(scheduleData.map(assignment => ({
+            id: assignment.id,
+            group: assignment.pilotId,
+            content: `<span class="duty-${assignment.duty_code}">${assignment.duty_code}</span>`,
+            start: new Date(assignment.start_date),
+            end: new Date(assignment.end_date),
+            duty_code: assignment.duty_code,
+            className: `duty-${assignment.duty_code}`,
+            title: createTooltipContent(assignment, assignment.duty_code)
+        })));
+        timeline.setItems(items);
+    }
+    
+    console.log('🔄 All filters cleared');
+}
+
+/**
  * Placeholder functions for compatibility
  */
 function viewAllAssignments(pilotId) {

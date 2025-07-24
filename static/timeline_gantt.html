@@ -62,26 +62,33 @@
             border-color: var(--primary-blue);
         }
 
+        .filter-section {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
         .filter-badges {
             display: flex;
             flex-wrap: wrap;
-            gap: 0.5rem;
-            margin-top: 1rem;
+            gap: 0.375rem;
+            align-items: center;
         }
 
         .filter-badge {
-            padding: 0.25rem 0.75rem;
-            border-radius: 20px;
-            font-size: 0.875rem;
+            padding: 0.2rem 0.6rem;
+            border-radius: 16px;
+            font-size: 0.7rem;
             font-weight: 500;
             cursor: pointer;
-            transition: all 0.3s ease;
+            transition: all 0.2s ease;
             border: 2px solid transparent;
+            white-space: nowrap;
         }
 
         .filter-badge.active {
             border-color: white;
-            box-shadow: 0 0 15px rgba(255, 255, 255, 0.3);
+            box-shadow: 0 0 12px rgba(255, 255, 255, 0.3);
         }
 
         /* Duty Type Colors */
@@ -110,8 +117,8 @@
             backdrop-filter: blur(20px);
             border: 1px solid var(--glass-border);
             border-radius: 8px;
-            padding: 1rem;
-            margin-bottom: 1rem;
+            padding: 0.75rem;
+            margin-bottom: 0.5rem;
         }
 
         .compact-metrics-panel h6 {
@@ -667,11 +674,16 @@
                 </div>
                 
                 <div class="col-lg-4">
-                    <h5 class="mb-3">
-                        <i class="fas fa-filter me-2"></i>Code Filters
+                    <h5 class="mb-2">
+                        <i class="fas fa-filter me-2"></i>Assignment Filters
                     </h5>
-                    <div class="filter-badges" id="codeFilters">
-                        <!-- Dynamically populated -->
+                    <div class="filter-section">
+                        <div class="filter-badges" id="codeFilters">
+                            <!-- Dynamically populated -->
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-light mt-1" onclick="clearAllFilters()">
+                            <i class="fas fa-times me-1"></i>Clear All
+                        </button>
                     </div>
                 </div>
                 
@@ -710,7 +722,7 @@
         </div>
 
         <!-- Compact Crew Metrics Overview -->
-        <div class="compact-metrics-panel mt-3">
+        <div class="compact-metrics-panel mt-2">
             <h6 class="mb-2 text-muted">
                 <i class="fas fa-chart-bar me-2"></i>Crew Activity Summary
             </h6>
