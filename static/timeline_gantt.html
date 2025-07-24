@@ -102,17 +102,10 @@
             padding: 1rem;
             min-height: 400px;
             overflow: visible;
-            margin-bottom: 2rem;
+            margin-bottom: 1rem;
         }
 
-        .stats-panel {
-            background: var(--glass-bg);
-            backdrop-filter: blur(20px);
-            border: 1px solid var(--glass-border);
-            border-radius: 12px;
-            padding: 1.5rem;
-            margin-top: 1.5rem;
-        }
+
 
         .stat-card {
             background: rgba(59, 130, 246, 0.1);
@@ -635,7 +628,7 @@
         </div>
     </nav>
 
-    <div class="container-fluid mt-4">
+    <div class="container-fluid mt-3">
         <!-- Control Panel -->
         <div class="control-panel">
             <div class="row align-items-center">
@@ -688,7 +681,7 @@
         </div>
 
         <!-- Timeline Chart -->
-        <div class="mb-4">
+        <div class="mb-2">
             <h4 class="mb-3">
                 <i class="fas fa-calendar-alt me-2"></i>FLAPS - Flight Line Assignment & Pairing System
             </h4>
@@ -702,14 +695,16 @@
             </div>
         </div>
 
-        <!-- Crew Metrics Table -->
-        <div class="stats-panel">
-            <h5 class="mb-4">
-                <i class="fas fa-chart-bar me-2"></i>Crew Metrics by Pilot
-            </h5>
-            <div id="crewMetricsOverview">
-                <!-- Dynamically populated with crew metrics table -->
-            </div>
+        <!-- Hidden Crew Metrics Overview (accessible via Crew Metrics button) -->
+        <div id="crewMetricsOverview" style="display: none;">
+            <!-- Dynamically populated with crew metrics table when needed -->
+        </div>
+        
+        <!-- Compact Footer -->
+        <div class="text-center mt-2 mb-3">
+            <small class="text-muted">
+                <i class="fas fa-plane me-1"></i>FLAPS - Flight Line Assignment & Pairing System
+            </small>
         </div>
     </div>
 
