@@ -6,6 +6,45 @@ let crewMembers = [];
 let editingCrewMember = null;
 
 /**
+ * Format phone number to (XXX) XXX-XXXX format
+ */
+function formatPhoneNumber(phoneNumber) {
+    if (!phoneNumber) return null;
+    
+    // Remove all non-digits
+    const digits = phoneNumber.toString().replace(/\D/g, '');
+    
+    // Check if we have a valid US phone number (10 digits)
+    if (digits.length === 10) {
+        return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+    }
+    
+    // Return original if not 10 digits
+    return phoneNumber;
+}
+
+/**
+ * Format phone input as user types
+ */
+function formatPhoneInput(input) {
+    // Get just the digits
+    const digits = input.value.replace(/\D/g, '');
+    
+    // Format based on length
+    let formatted = '';
+    if (digits.length >= 6) {
+        formatted = `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6, 10)}`;
+    } else if (digits.length >= 3) {
+        formatted = `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
+    } else if (digits.length > 0) {
+        formatted = `(${digits}`;
+    }
+    
+    // Set the formatted value
+    input.value = formatted;
+}
+
+/**
  * Initialize the settings page
  */
 document.addEventListener('DOMContentLoaded', function() {
@@ -102,11 +141,11 @@ function createCrewMemberCard(member) {
                     </div>
                     <div class="contact-item">
                         <i class="fas fa-phone"></i>
-                        <span>${member.work_phone || 'N/A'}</span>
+                        <span>${formatPhoneNumber(member.work_phone) || 'N/A'}</span>
                     </div>
                     <div class="contact-item">
                         <i class="fas fa-mobile-alt"></i>
-                        <span>${member.personal_phone || 'N/A'}</span>
+                        <span>${formatPhoneNumber(member.personal_phone) || 'N/A'}</span>
                     </div>
                 </div>
                 ${renderTrainingDates(member)}
@@ -279,13 +318,13 @@ function createContactCard(member) {
                     <div class="contact-item">
                         <i class="fas fa-phone"></i>
                         <a href="tel:${member.work_phone || ''}" class="text-decoration-none">
-                            ${member.work_phone || 'N/A'}
+                            ${formatPhoneNumber(member.work_phone) || 'N/A'}
                         </a>
                     </div>
                     <div class="contact-item">
                         <i class="fas fa-mobile-alt"></i>
                         <a href="tel:${member.personal_phone || ''}" class="text-decoration-none">
-                            ${member.personal_phone || 'N/A'}
+                            ${formatPhoneNumber(member.personal_phone) || 'N/A'}
                         </a>
                     </div>
                     <div class="contact-item">
@@ -328,8 +367,8 @@ function editCrewMember(id) {
     document.getElementById('crewMemberId').value = editingCrewMember.id;
     document.getElementById('firstName').value = editingCrewMember.first_name || '';
     document.getElementById('lastName').value = editingCrewMember.last_name || '';
-    document.getElementById('workPhone').value = editingCrewMember.work_phone || '';
-    document.getElementById('personalPhone').value = editingCrewMember.personal_phone || '';
+    document.getElementById('workPhone').value = formatPhoneNumber(editingCrewMember.work_phone) || '';
+    document.getElementById('personalPhone').value = formatPhoneNumber(editingCrewMember.personal_phone) || '';
     document.getElementById('workEmail').value = editingCrewMember.work_email || editingCrewMember.email || '';
     document.getElementById('personalEmail').value = editingCrewMember.personal_email || '';
     document.getElementById('dateOfBirth').value = editingCrewMember.date_of_birth || '';
