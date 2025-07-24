@@ -316,15 +316,31 @@ function initializeTimeline() {
 }
 
 /**
- * Check for overlaps only with critical duty codes (P, S, H)
+ * Check for overlaps with specific rules:
+ * - P can only overlap with V, X, T, R, I (NOT with P, S, H)
+ * - S can only overlap with V, X, T, R, I (NOT with P, S, H) 
+ * - H can only overlap with V, X, T, R, I (NOT with P, S, H)
+ * - V, X, T, R, I can overlap with anything
  */
 function checkCriticalCodeOverlap(movingItem, allItems) {
-    const CRITICAL_CODES = ['P', 'S', 'H']; // Codes that cannot overlap
-    
     // Get the duty code of the moving item
     const movingCode = movingItem.duty_code || movingItem.content?.replace(/<[^>]*>/g, '').trim();
     
-    // Only check overlaps if the moving item is a critical code OR if it might overlap with critical codes
+    // Define overlap rules: what each code CANNOT overlap with
+    const OVERLAP_RESTRICTIONS = {
+        'P': ['P', 'S', 'H'],  // P cannot overlap with P, S, H
+        'S': ['P', 'S', 'H'],  // S cannot overlap with P, S, H
+        'H': ['P', 'S', 'H']   // H cannot overlap with P, S, H
+        // V, X, T, R, I have no restrictions (can overlap with anything)
+    };
+    
+    // If moving code has no restrictions, allow all overlaps
+    const restrictedCodes = OVERLAP_RESTRICTIONS[movingCode];
+    if (!restrictedCodes) {
+        return null; // No restrictions, allow overlap
+    }
+    
+    // Check for overlaps with restricted codes
     for (const existingItem of allItems) {
         // Skip checking against itself
         if (existingItem.id === movingItem.id) continue;
@@ -334,12 +350,10 @@ function checkCriticalCodeOverlap(movingItem, allItems) {
         
         const existingCode = existingItem.duty_code || existingItem.content?.replace(/<[^>]*>/g, '').trim();
         
-        // Check if either item has a critical code
-        const movingIsCritical = CRITICAL_CODES.includes(movingCode);
-        const existingIsCritical = CRITICAL_CODES.includes(existingCode);
-        
-        // Only prevent overlap if at least one item has a critical code
-        if (!movingIsCritical && !existingIsCritical) continue;
+        // Check if this existing code is restricted for the moving code
+        if (!restrictedCodes.includes(existingCode)) {
+            continue; // This overlap is allowed
+        }
         
         // Check for time overlap
         const movingStart = new Date(movingItem.start);
@@ -353,7 +367,7 @@ function checkCriticalCodeOverlap(movingItem, allItems) {
         }
     }
     
-    return null; // No critical overlap found
+    return null; // No restricted overlap found
 }
 
 /**
@@ -501,10 +515,24 @@ function setupEventHandlers() {
     });
 }
 
+// Debounce toast notifications to prevent spam
+let lastToastMessage = '';
+let lastToastTime = 0;
+
 /**
- * Show toast notification
+ * Show toast notification with debouncing
  */
 function showToast(message, type = 'info') {
+    const now = Date.now();
+    
+    // Prevent duplicate messages within 2 seconds
+    if (message === lastToastMessage && (now - lastToastTime) < 2000) {
+        return;
+    }
+    
+    lastToastMessage = message;
+    lastToastTime = now;
+    
     // Remove existing toasts
     const existingToasts = document.querySelectorAll('.toast-notification');
     existingToasts.forEach(toast => toast.remove());
@@ -534,32 +562,35 @@ function showToast(message, type = 'info') {
         animation: slideIn 0.3s ease-out;
     `;
     
-    // Add animation styles
-    const style = document.createElement('style');
-    style.textContent = `
-        @keyframes slideIn {
-            from { transform: translateX(100%); opacity: 0; }
-            to { transform: translateX(0); opacity: 1; }
-        }
-        @keyframes slideOut {
-            from { transform: translateX(0); opacity: 1; }
-            to { transform: translateX(100%); opacity: 0; }
-        }
-        .toast-content {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-    `;
-    document.head.appendChild(style);
+    // Add animation styles if not already present
+    if (!document.querySelector('#toast-styles')) {
+        const style = document.createElement('style');
+        style.id = 'toast-styles';
+        style.textContent = `
+            @keyframes slideIn {
+                from { transform: translateX(100%); opacity: 0; }
+                to { transform: translateX(0); opacity: 1; }
+            }
+            @keyframes slideOut {
+                from { transform: translateX(0); opacity: 1; }
+                to { transform: translateX(100%); opacity: 0; }
+            }
+            .toast-content {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+        `;
+        document.head.appendChild(style);
+    }
     
     document.body.appendChild(toast);
     
-    // Auto-remove after 5 seconds
+    // Auto-remove after 4 seconds
     setTimeout(() => {
         toast.style.animation = 'slideOut 0.3s ease-in';
         setTimeout(() => toast.remove(), 300);
-    }, 5000);
+    }, 4000);
 }
 
 /**
