@@ -48,7 +48,9 @@ function calculateTrainingStatus(completedDate, trainingType, member = null) {
     if (member) {
         const baseMonthField = `base_month_${trainingType}`;
         if (member[baseMonthField]) {
-            baseMonth = new Date(member[baseMonthField]);
+            // BASE MONTH is stored as YYYY-MM-DD but we only care about year and month
+            const baseDate = new Date(member[baseMonthField]);
+            baseMonth = new Date(baseDate.getFullYear(), baseDate.getMonth(), 1);
         }
     }
     
@@ -56,9 +58,6 @@ function calculateTrainingStatus(completedDate, trainingType, member = null) {
     if (!baseMonth) {
         baseMonth = new Date(completed.getFullYear(), completed.getMonth() + validity, 1);
     }
-    
-    // Ensure baseMonth is the first day of the month for calculations
-    baseMonth = new Date(baseMonth.getFullYear(), baseMonth.getMonth(), 1);
     
     // Calculate critical dates from BASE MONTH
     const baseExpiration = new Date(baseMonth.getFullYear(), baseMonth.getMonth() + 1, 0); // End of BASE MONTH

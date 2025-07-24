@@ -435,24 +435,28 @@
                                 <h6 class="text-info mb-3">
                                     <i class="fas fa-calendar-alt me-2"></i>BASE MONTH Fields
                                 </h6>
-                                <div class="form-text mb-3">BASE MONTH is the calendar month from which all grace period calculations are derived. This field determines when training is considered current, in grace period, or expired.</div>
+                                <div class="form-text mb-3">
+                                    <strong>BASE MONTH</strong> is the calendar month from which all expiration calculations revolve. 
+                                    Only the <strong>month and year</strong> matter - this establishes which month is considered the "base" for grace periods.
+                                    <br><strong>Example:</strong> If BASE MONTH is "2025-03", then Grace Early = Feb 2025, Base Month = Mar 2025, Grace Late = Apr 2025.
+                                </div>
                             </div>
                         </div>
                         <div class="row">
                             <div class="col-md-4 mb-3">
                                 <label for="baseMonth135299" class="form-label">135.299 BASE MONTH</label>
                                 <input type="month" class="form-control" id="baseMonth135299">
-                                <div class="form-text">Month from which grace periods calculated</div>
+                                <div class="form-text">Base calendar month for expiration calculations</div>
                             </div>
                             <div class="col-md-4 mb-3">
                                 <label for="baseMonth135293" class="form-label">135.293 BASE MONTH</label>
                                 <input type="month" class="form-control" id="baseMonth135293">
-                                <div class="form-text">Month from which grace periods calculated</div>
+                                <div class="form-text">Base calendar month for expiration calculations</div>
                             </div>
                             <div class="col-md-4 mb-3">
                                 <label for="baseMonth135297" class="form-label">135.297 BASE MONTH</label>
                                 <input type="month" class="form-control" id="baseMonth135297">
-                                <div class="form-text">Month from which grace periods calculated</div>
+                                <div class="form-text">Base calendar month for expiration calculations</div>
                             </div>
                         </div>
 
