@@ -230,14 +230,24 @@ function initializeTimeline() {
                 year: ''
             }
         },
-        // Selective overlap prevention for critical duty codes
+        // Selective overlap prevention for critical duty codes - consolidated approach
         onMoving: function(item, callback) {
             const overlappingItem = checkCriticalCodeOverlap(item, items.get());
             if (overlappingItem) {
+                // Only show warning on first violation in a drag sequence
                 showOverlapWarning(item, overlappingItem);
                 callback(null); // Prevent the move
             } else {
                 callback(item); // Allow the move
+            }
+        },
+        onUpdate: function(item, callback) {
+            const overlappingItem = checkCriticalCodeOverlap(item, items.get());
+            if (overlappingItem) {
+                // Suppress warnings on update events - user already saw warning during move
+                callback(null); // Prevent the update
+            } else {
+                callback(item); // Allow the update
             }
         },
         onAdd: function(item, callback) {
@@ -370,10 +380,24 @@ function checkCriticalCodeOverlap(movingItem, allItems) {
     return null; // No restricted overlap found
 }
 
+// Global overlap warning throttling
+let lastOverlapWarning = 0;
+let isOverlapWarningActive = false;
+
 /**
- * Show overlap warning message
+ * Show overlap warning message with aggressive throttling
  */
 function showOverlapWarning(movingItem, overlappingItem) {
+    const now = Date.now();
+    
+    // Extremely aggressive throttling for overlap warnings
+    if (isOverlapWarningActive || (now - lastOverlapWarning) < 2000) {
+        return; // Ignore duplicate warnings within 2 seconds
+    }
+    
+    isOverlapWarningActive = true;
+    lastOverlapWarning = now;
+    
     const movingCode = movingItem.duty_code || movingItem.content?.replace(/<[^>]*>/g, '').trim();
     const overlappingCode = overlappingItem.duty_code || overlappingItem.content?.replace(/<[^>]*>/g, '').trim();
     
@@ -384,6 +408,11 @@ function showOverlapWarning(movingItem, overlappingItem) {
         `Cannot overlap critical duty codes! ${movingDuty} (${movingCode}) cannot overlap with ${overlappingDuty} (${overlappingCode}).`,
         'error'
     );
+    
+    // Reset warning state after 2.5 seconds
+    setTimeout(() => {
+        isOverlapWarningActive = false;
+    }, 2500);
 }
 
 // State tracking for editing
@@ -515,27 +544,50 @@ function setupEventHandlers() {
     });
 }
 
-// Debounce toast notifications to prevent spam
+// Enhanced toast debouncing system to prevent spam
 let lastToastMessage = '';
 let lastToastTime = 0;
+let toastTimeoutId = null;
+let isToastActive = false;
 
 /**
- * Show toast notification with debouncing
+ * Show toast notification with aggressive debouncing for overlaps
  */
 function showToast(message, type = 'info') {
     const now = Date.now();
     
-    // Prevent duplicate messages within 2 seconds
-    if (message === lastToastMessage && (now - lastToastTime) < 2000) {
-        return;
+    // For overlap error messages, use aggressive debouncing
+    if (type === 'error' && message.includes('overlap')) {
+        // If same overlap message within 3 seconds, ignore completely
+        if (message === lastToastMessage && (now - lastToastTime) < 3000) {
+            return;
+        }
+        
+        // If any toast is currently active for overlaps, ignore new ones
+        if (isToastActive && (now - lastToastTime) < 1500) {
+            return;
+        }
+    } else {
+        // For other messages, use standard debouncing
+        if (message === lastToastMessage && (now - lastToastTime) < 2000) {
+            return;
+        }
+    }
+    
+    // Clear any existing timeout
+    if (toastTimeoutId) {
+        clearTimeout(toastTimeoutId);
     }
     
     lastToastMessage = message;
     lastToastTime = now;
+    isToastActive = true;
     
-    // Remove existing toasts
+    // Remove existing toasts immediately
     const existingToasts = document.querySelectorAll('.toast-notification');
-    existingToasts.forEach(toast => toast.remove());
+    existingToasts.forEach(toast => {
+        toast.remove();
+    });
     
     const toast = document.createElement('div');
     toast.className = `toast-notification toast-${type}`;
@@ -586,11 +638,15 @@ function showToast(message, type = 'info') {
     
     document.body.appendChild(toast);
     
-    // Auto-remove after 4 seconds
-    setTimeout(() => {
+    // Auto-remove with longer delay for error messages
+    const displayTime = type === 'error' ? 3000 : 2500;
+    toastTimeoutId = setTimeout(() => {
         toast.style.animation = 'slideOut 0.3s ease-in';
-        setTimeout(() => toast.remove(), 300);
-    }, 4000);
+        setTimeout(() => {
+            toast.remove();
+            isToastActive = false; // Reset active state when toast is removed
+        }, 300);
+    }, displayTime);
 }
 
 /**
