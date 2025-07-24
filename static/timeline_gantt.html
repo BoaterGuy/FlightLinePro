@@ -165,8 +165,9 @@
         .vis-time-axis {
             background-color: rgba(30, 41, 59, 0.95) !important;
             border-bottom: 3px solid var(--primary-blue) !important;
-            height: 80px !important;
+            height: 105px !important;
             overflow: visible !important;
+            position: relative !important;
         }
 
         .vis-time-axis .vis-text {
@@ -192,6 +193,7 @@
             align-items: center !important;
             justify-content: center !important;
             overflow: visible !important;
+            font-size: 16px !important;
         }
 
         /* Minor grid lines (daily) */
@@ -247,6 +249,16 @@
         .vis-item.vis-background.weekend-bg-item {
             background-color: rgba(255, 107, 107, 0.08) !important;
             border: 1px solid rgba(255, 107, 107, 0.2) !important;
+        }
+
+        /* DOW Header Row Styling */
+        .dow-header-row {
+            background-color: rgba(30, 41, 59, 0.95) !important;
+            border-top: 1px solid rgba(100, 116, 139, 0.3) !important;
+        }
+
+        .dow-header-row div {
+            border-right: 1px solid rgba(100, 116, 139, 0.2) !important;
         }
 
         /* Context Menu */

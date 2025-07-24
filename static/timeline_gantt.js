@@ -807,44 +807,55 @@ function addWeekendStyling() {
         const timelineContainer = document.getElementById('timelineContainer');
         if (!timelineContainer) return;
         
+        // Remove existing weekend backgrounds
+        timelineContainer.querySelectorAll('.weekend-background').forEach(bg => bg.remove());
+        
+        // Create weekend column overlays that align with the timeline grid
         const range = timeline.getWindow();
         const startDate = new Date(range.start);
         const endDate = new Date(range.end);
         
-        // Remove existing weekend backgrounds
-        timelineContainer.querySelectorAll('.weekend-background').forEach(bg => bg.remove());
+        const contentPanel = timelineContainer.querySelector('.vis-content .vis-panel');
+        if (!contentPanel) return;
         
-        // Use vis-timeline's built-in background items for weekend highlighting
-        // This approach moves with the timeline automatically
-        const weekendItems = [];
-        
+        // Calculate each day and add weekend styling
         let currentDate = new Date(startDate);
-        const oneDayMs = 24 * 60 * 60 * 1000;
+        currentDate.setHours(0, 0, 0, 0); // Normalize to start of day
         
-        while (currentDate < endDate) {
+        while (currentDate <= endDate) {
             const dayOfWeek = currentDate.getDay();
             
-            if (dayOfWeek === 0 || dayOfWeek === 6) { // Weekend
-                const weekendStart = new Date(currentDate);
-                const weekendEnd = new Date(currentDate);
-                weekendEnd.setDate(weekendEnd.getDate() + 1);
+            // Only highlight Saturday (6) and Sunday (0)
+            if (dayOfWeek === 0 || dayOfWeek === 6) {
+                const dayStart = new Date(currentDate);
+                const dayEnd = new Date(currentDate);
+                dayEnd.setDate(dayEnd.getDate() + 1);
                 
-                // Create a background item for this weekend day
-                weekendItems.push({
-                    start: weekendStart,
-                    end: weekendEnd,
-                    type: 'background',
-                    className: 'weekend-bg-item'
-                });
+                // Convert dates to timeline x coordinates
+                const startX = timeline.timeAxis.toScreen(dayStart);
+                const endX = timeline.timeAxis.toScreen(dayEnd);
+                const width = endX - startX;
+                
+                // Create weekend overlay
+                const weekendOverlay = document.createElement('div');
+                weekendOverlay.className = 'weekend-background';
+                weekendOverlay.style.cssText = `
+                    position: absolute;
+                    left: ${startX}px;
+                    width: ${width}px;
+                    top: 0;
+                    bottom: 0;
+                    background-color: rgba(255, 107, 107, 0.08);
+                    border-left: 1px solid rgba(255, 107, 107, 0.15);
+                    border-right: 1px solid rgba(255, 107, 107, 0.15);
+                    pointer-events: none;
+                    z-index: 1;
+                `;
+                
+                contentPanel.appendChild(weekendOverlay);
             }
             
             currentDate.setDate(currentDate.getDate() + 1);
-        }
-        
-        // Add weekend background items to timeline
-        if (weekendItems.length > 0) {
-            const backgroundDataSet = new vis.DataSet(weekendItems);
-            timeline.setItems(timeline.itemsData.get().concat(weekendItems));
         }
         
     } catch (error) {
@@ -875,56 +886,8 @@ function customizeTimelineHeaders() {
         const timelineContainer = document.getElementById('timelineContainer');
         if (!timelineContainer) return;
         
-        const range = timeline.getWindow();
-        const startDate = new Date(range.start);
-        
-        // Find all minor label elements (day numbers)
-        const minorLabels = timelineContainer.querySelectorAll('.vis-time-axis .vis-text.vis-minor');
-        
-        minorLabels.forEach((label) => {
-            const text = label.textContent.trim();
-            
-            // Skip if already customized
-            if (label.querySelector('div')) return;
-            
-            // Check if this is a day number
-            if (/^\d+$/.test(text)) {
-                const day = parseInt(text);
-                
-                // Get the label's position to calculate the actual date
-                const labelRect = label.getBoundingClientRect();
-                const containerRect = timelineContainer.getBoundingClientRect();
-                const relativePosition = (labelRect.left - containerRect.left) / containerRect.width;
-                
-                // Calculate the date based on timeline range and position
-                const timeSpan = range.end.getTime() - range.start.getTime();
-                const labelTime = range.start.getTime() + (timeSpan * relativePosition);
-                const labelDate = new Date(labelTime);
-                
-                // Ensure we use the correct day from the label text
-                const adjustedDate = new Date(labelDate);
-                adjustedDate.setDate(day);
-                
-                const dayOfWeek = ['S', 'M', 'T', 'W', 'T', 'F', 'S'][adjustedDate.getDay()];
-                const isWeekend = adjustedDate.getDay() === 0 || adjustedDate.getDay() === 6;
-                
-                const dayColor = isWeekend ? '#ff6b6b' : '#e2e8f0';
-                const dowColor = isWeekend ? '#ff8e8e' : '#94a3b8';
-                
-                // Replace the content with custom HTML
-                label.innerHTML = `
-                    <div style="text-align: center; line-height: 1.1; padding: 4px; height: 80px; display: flex; flex-direction: column; justify-content: center;">
-                        <div style="font-size: 16px; font-weight: 700; color: ${dayColor}; margin-bottom: 2px;">${day}</div>
-                        <div style="font-size: 11px; font-weight: 600; color: ${dowColor}; text-transform: uppercase;">${dayOfWeek}</div>
-                    </div>
-                `;
-                
-                // Add weekend class for CSS styling
-                if (isWeekend) {
-                    label.classList.add('weekend-text');
-                }
-            }
-        });
+        // Add DOW header row if it doesn't exist
+        addDOWHeaderRow();
         
         // Enhance major labels (months)
         const majorLabels = timelineContainer.querySelectorAll('.vis-time-axis .vis-text.vis-major');
@@ -946,4 +909,78 @@ function customizeTimelineHeaders() {
     } catch (error) {
         console.warn('Error customizing timeline headers:', error);
     }
+}
+
+/**
+ * Add a separate DOW header row below the date row
+ */
+function addDOWHeaderRow() {
+    const timelineContainer = document.getElementById('timelineContainer');
+    if (!timelineContainer) return;
+    
+    // Check if DOW row already exists
+    if (timelineContainer.querySelector('.dow-header-row')) return;
+    
+    const timeAxis = timelineContainer.querySelector('.vis-time-axis');
+    if (!timeAxis) return;
+    
+    const range = timeline.getWindow();
+    const startDate = new Date(range.start);
+    const endDate = new Date(range.end);
+    
+    // Create DOW header row
+    const dowRow = document.createElement('div');
+    dowRow.className = 'dow-header-row';
+    dowRow.style.cssText = `
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 25px;
+        background-color: rgba(30, 41, 59, 0.95);
+        border-top: 1px solid rgba(100, 116, 139, 0.3);
+        display: flex;
+        z-index: 10;
+    `;
+    
+    // Calculate each day's DOW
+    let currentDate = new Date(startDate);
+    currentDate.setHours(0, 0, 0, 0);
+    
+    while (currentDate <= endDate) {
+        const dayOfWeek = ['S', 'M', 'T', 'W', 'T', 'F', 'S'][currentDate.getDay()];
+        const isWeekend = currentDate.getDay() === 0 || currentDate.getDay() === 6;
+        
+        // Convert to timeline x coordinates
+        const dayStart = new Date(currentDate);
+        const dayEnd = new Date(currentDate);
+        dayEnd.setDate(dayEnd.getDate() + 1);
+        
+        const startX = timeline.timeAxis.toScreen(dayStart);
+        const endX = timeline.timeAxis.toScreen(dayEnd);
+        const width = endX - startX;
+        
+        // Create DOW cell
+        const dowCell = document.createElement('div');
+        dowCell.style.cssText = `
+            position: absolute;
+            left: ${startX}px;
+            width: ${width}px;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: ${isWeekend ? '#ff8e8e' : '#94a3b8'};
+            border-right: 1px solid rgba(100, 116, 139, 0.2);
+        `;
+        dowCell.textContent = dayOfWeek;
+        
+        dowRow.appendChild(dowCell);
+        currentDate.setDate(currentDate.getDate() + 1);
+    }
+    
+    timeAxis.appendChild(dowRow);
 }
