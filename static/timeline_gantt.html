@@ -164,7 +164,8 @@
         /* Enhanced Timeline Header Styling */
         .vis-time-axis {
             background-color: rgba(30, 41, 59, 0.95) !important;
-            border-bottom: 2px solid var(--primary-blue) !important;
+            border-bottom: 3px solid var(--primary-blue) !important;
+            height: 60px !important;
         }
 
         .vis-time-axis .vis-text {
@@ -175,40 +176,62 @@
 
         .vis-time-axis .vis-text.vis-major {
             color: var(--primary-blue) !important;
-            font-weight: 700 !important;
-            font-size: 14px !important;
+            font-weight: 800 !important;
+            font-size: 16px !important;
             text-transform: uppercase !important;
-            letter-spacing: 0.5px !important;
+            letter-spacing: 1.5px !important;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3) !important;
         }
 
         .vis-time-axis .vis-text.vis-minor {
-            color: #cbd5e1 !important;
-            font-weight: 500 !important;
+            color: #e2e8f0 !important;
+            font-weight: 700 !important;
+            height: 100% !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
         }
 
+        /* Minor grid lines (daily) */
         .vis-time-axis .vis-grid.vis-minor {
-            border-color: rgba(100, 116, 139, 0.3) !important;
-        }
-
-        .vis-time-axis .vis-grid.vis-major {
-            border-color: rgba(59, 130, 246, 0.4) !important;
+            border-color: rgba(100, 116, 139, 0.4) !important;
             border-width: 1px !important;
         }
 
-        /* Weekend Column Styling */
-        .vis-time-axis .vis-grid.vis-saturday,
-        .vis-time-axis .vis-grid.vis-sunday {
-            background-color: rgba(239, 68, 68, 0.1) !important;
+        /* Major grid lines (monthly) - make them prominent */
+        .vis-time-axis .vis-grid.vis-major {
+            border-color: var(--primary-blue) !important;
+            border-width: 3px !important;
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.3) !important;
         }
 
-        .vis-content .vis-background .vis-saturday,
-        .vis-content .vis-background .vis-sunday {
-            background-color: rgba(239, 68, 68, 0.05) !important;
+        /* Month divider lines extending down the entire timeline */
+        .vis-content .vis-grid.vis-major {
+            border-left: 3px solid var(--primary-blue) !important;
+            box-shadow: 2px 0 8px rgba(59, 130, 246, 0.2) !important;
+            background: linear-gradient(to right, rgba(59, 130, 246, 0.1) 0px, transparent 3px) !important;
+        }
+
+        /* Weekend Column Styling - make it more visible */
+        .vis-grid.weekend-column {
+            background-color: rgba(255, 107, 107, 0.15) !important;
+            border-left: 1px solid rgba(255, 107, 107, 0.3) !important;
+        }
+
+        .vis-time-axis .vis-grid.weekend-column {
+            background-color: rgba(255, 107, 107, 0.2) !important;
+        }
+
+        /* Weekend text styling */
+        .vis-time-axis .vis-text.weekend-text {
+            color: #ff6b6b !important;
+            background-color: rgba(255, 107, 107, 0.1) !important;
+            border-radius: 4px !important;
         }
 
         /* Custom weekend styling */
         .timeline-weekend {
-            background-color: rgba(239, 68, 68, 0.1) !important;
+            background-color: rgba(255, 107, 107, 0.15) !important;
         }
 
         /* Context Menu */
