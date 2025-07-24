@@ -343,7 +343,33 @@ function setupEventHandlers() {
                 isEditing = false;
                 currentlyEditingItem = null;
                 clearRowHighlight();
-            }, 200);
+                
+                // Re-enable tooltips
+                const timelineContainer = document.getElementById('timelineContainer');
+                if (timelineContainer) {
+                    timelineContainer.style.removeProperty('--tooltip-display');
+                }
+                
+                // Remove force-hidden class from tooltips
+                const nativeTooltips = document.querySelectorAll('.vis-tooltip.force-hidden');
+                nativeTooltips.forEach(tooltip => {
+                    tooltip.classList.remove('force-hidden');
+                });
+            }, 300);
+        }
+    });
+    
+    // Hide tooltips immediately on mouse down (before drag starts)
+    timeline.on('mouseDown', function(properties) {
+        if (properties.item) {
+            hideAllTooltips();
+        }
+    });
+    
+    // Hide tooltips when item is selected
+    timeline.on('select', function(properties) {
+        if (properties.items && properties.items.length > 0) {
+            hideAllTooltips();
         }
     });
     
@@ -1278,13 +1304,21 @@ function hideAllTooltips() {
         customTooltip = null;
     }
     
-    // Hide native vis-timeline tooltips
+    // Hide native vis-timeline tooltips more aggressively
     const nativeTooltips = document.querySelectorAll('.vis-tooltip');
     nativeTooltips.forEach(tooltip => {
-        tooltip.style.display = 'none';
-        tooltip.style.visibility = 'hidden';
-        tooltip.style.opacity = '0';
+        tooltip.style.display = 'none !important';
+        tooltip.style.visibility = 'hidden !important';
+        tooltip.style.opacity = '0 !important';
+        tooltip.style.pointerEvents = 'none !important';
+        tooltip.classList.add('force-hidden');
     });
+    
+    // Also prevent new tooltips from showing
+    const timelineContainer = document.getElementById('timelineContainer');
+    if (timelineContainer) {
+        timelineContainer.style.setProperty('--tooltip-display', 'none', 'important');
+    }
 }
 
 /**

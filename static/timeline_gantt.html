@@ -361,10 +361,17 @@
         
         /* Ensure tooltips can be hidden during editing */
         .vis-tooltip[style*="display: none"],
-        .vis-tooltip[style*="visibility: hidden"] {
+        .vis-tooltip[style*="visibility: hidden"],
+        .vis-tooltip.force-hidden {
             display: none !important;
             visibility: hidden !important;
             opacity: 0 !important;
+            pointer-events: none !important;
+        }
+        
+        /* Prevent tooltip showing during editing */
+        #timelineContainer[style*="--tooltip-display: none"] .vis-tooltip {
+            display: none !important;
         }
 
         /* Context Menu */
