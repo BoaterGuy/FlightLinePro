@@ -11,13 +11,34 @@ class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False)
-    password_hash = db.Column(db.String(256), nullable=False)
+    password_hash = db.Column(db.String(256), nullable=True)  # Allow null for crew members added via settings
     first_name = db.Column(db.String(50), nullable=True)
     last_name = db.Column(db.String(50), nullable=True)
     role = db.Column(db.String(20), nullable=False, default='pilot')  # admin, manager, pilot, crew
     crew_role = db.Column(db.String(20), nullable=False, default='Pilot')  # Pilot, Cabin Server
     is_active = db.Column(db.Boolean, default=True)
     employee_id = db.Column(db.String(20), unique=True, nullable=True)
+    
+    # Enhanced contact information
+    work_phone = db.Column(db.String(20), nullable=True)
+    personal_phone = db.Column(db.String(20), nullable=True)
+    work_email = db.Column(db.String(120), nullable=True)
+    personal_email = db.Column(db.String(120), nullable=True)
+    date_of_birth = db.Column(db.Date, nullable=True)
+    
+    # Pilot specific information
+    pilot_position = db.Column(db.String(20), nullable=True)  # PIC, SIC, CS
+    base_location = db.Column(db.String(50), nullable=True)
+    pto_balance = db.Column(db.Integer, default=28)
+    pto_used = db.Column(db.Integer, default=0)
+    
+    # Training dates
+    training_135299 = db.Column(db.Date, nullable=True)  # 135.299 Date Completed
+    training_135293 = db.Column(db.Date, nullable=True)  # 135.293 Date Completed  
+    training_135297 = db.Column(db.Date, nullable=True)  # 135.297 Date Completed
+    
+    # Status for crew management
+    status = db.Column(db.String(20), default='active')  # active, suspended, removed
     
     # Relationships
     pilot_schedules = db.relationship('PilotSchedule', backref='user', lazy=True)

@@ -74,6 +74,18 @@ def serve_structured_gantt_js():
     return send_from_directory('static', 'structured_gantt.js', mimetype='application/javascript')
 
 
+@app.route('/settings')
+def settings_page():
+    """Serve the settings and crew management page"""
+    return send_from_directory('static', 'settings.html')
+
+
+@app.route('/settings.js')
+def settings_js():
+    """Serve the settings JavaScript file"""
+    return send_from_directory('static', 'settings.js', mimetype='application/javascript')
+
+
 @app.route('/professional-gantt')
 def professional_gantt():
     """Serve the professional Gantt chart interface"""
@@ -785,3 +797,208 @@ def get_schedule_statistics():
     except Exception as e:
         logging.error(f"Error retrieving statistics: {e}")
         return jsonify({'error': 'Failed to retrieve statistics'}), 500
+
+
+# Enhanced Crew Management API Endpoints
+
+@app.route('/api/pilots', methods=['GET'])
+def get_all_pilots():
+    """Enhanced API endpoint to get all pilots with full crew information"""
+    try:
+        # Get all pilots with their information
+        pilots = User.query.all()
+        
+        result = []
+        for pilot in pilots:
+            pilot_data = {
+                'id': pilot.id,
+                'username': pilot.username,
+                'email': pilot.email,
+                'first_name': pilot.first_name,
+                'last_name': pilot.last_name,
+                'role': pilot.role,
+                'crew_role': pilot.crew_role,
+                'is_active': pilot.is_active,
+                'employee_id': pilot.employee_id,
+                'work_phone': pilot.work_phone,
+                'personal_phone': pilot.personal_phone,
+                'work_email': pilot.work_email,
+                'personal_email': pilot.personal_email,
+                'date_of_birth': pilot.date_of_birth.isoformat() if pilot.date_of_birth else None,
+                'pilot_position': pilot.pilot_position,
+                'base_location': pilot.base_location,
+                'pto_balance': pilot.pto_balance,
+                'pto_used': pilot.pto_used,
+                'training_135299': pilot.training_135299.isoformat() if pilot.training_135299 else None,
+                'training_135293': pilot.training_135293.isoformat() if pilot.training_135293 else None,
+                'training_135297': pilot.training_135297.isoformat() if pilot.training_135297 else None,
+                'status': pilot.status or 'active',
+                'created_at': pilot.created_at.isoformat() if pilot.created_at else None,
+                'updated_at': pilot.updated_at.isoformat() if pilot.updated_at else None
+            }
+            result.append(pilot_data)
+        
+        logging.info(f"Retrieved {len(result)} pilots for settings")
+        return jsonify(result)
+        
+    except Exception as e:
+        logging.error(f"Error retrieving pilots: {e}")
+        return jsonify({'error': 'Failed to retrieve pilots'}), 500
+
+
+@app.route('/api/pilots/<int:pilot_id>/status', methods=['PUT'])
+def update_pilot_status_api(pilot_id):
+    """Update pilot status (active, suspended, removed)"""
+    pilot = User.query.get_or_404(pilot_id)
+    
+    try:
+        data = request.json
+        if not data or 'status' not in data:
+            return jsonify({'error': 'Status is required'}), 400
+        
+        valid_statuses = ['active', 'suspended', 'removed']
+        new_status = data['status']
+        
+        if new_status not in valid_statuses:
+            return jsonify({'error': f'Invalid status. Must be one of: {", ".join(valid_statuses)}'}), 400
+        
+        pilot.status = new_status
+        pilot.is_active = (new_status == 'active')
+        pilot.updated_at = datetime.utcnow()
+        
+        db.session.commit()
+        
+        logging.info(f"Updated pilot {pilot.first_name} {pilot.last_name} status to: {new_status}")
+        
+        return jsonify({
+            'success': True,
+            'message': f'Crew member status updated to {new_status}'
+        })
+        
+    except Exception as e:
+        logging.error(f"Error updating pilot status: {e}")
+        db.session.rollback()
+        return jsonify({'error': 'Failed to update crew member status'}), 500
+
+
+@app.route('/api/pilots', methods=['POST'])
+def create_crew_member():
+    """Create a new crew member via settings page"""
+    try:
+        data = request.json
+        if not data:
+            return jsonify({'error': 'No data provided'}), 400
+        
+        # Validate required fields
+        if not data.get('first_name') or not data.get('last_name'):
+            return jsonify({'error': 'First name and last name are required'}), 400
+        
+        if not data.get('work_email') and not data.get('email'):
+            return jsonify({'error': 'Work email is required'}), 400
+        
+        # Create unique username
+        username = f"{data.get('first_name', '').lower()}{data.get('last_name', '').lower()}".replace(' ', '')
+        
+        # Check if username already exists and make it unique
+        existing_user = User.query.filter_by(username=username).first()
+        if existing_user:
+            counter = 1
+            while User.query.filter_by(username=f"{username}{counter}").first():
+                counter += 1
+            username = f"{username}{counter}"
+        
+        # Create new crew member
+        new_pilot = User(
+            username=username,
+            email=data.get('work_email') or data.get('email'),
+            first_name=data.get('first_name'),
+            last_name=data.get('last_name'),
+            role=data.get('role', 'pilot'),
+            crew_role=data.get('crew_role', 'Pilot'),
+            is_active=data.get('is_active', True),
+            employee_id=data.get('employee_id'),
+            work_phone=data.get('work_phone'),
+            personal_phone=data.get('personal_phone'),
+            work_email=data.get('work_email'),
+            personal_email=data.get('personal_email'),
+            date_of_birth=datetime.strptime(data.get('date_of_birth'), '%Y-%m-%d').date() if data.get('date_of_birth') else None,
+            pilot_position=data.get('pilot_position', 'PIC'),
+            base_location=data.get('base_location'),
+            pto_balance=data.get('pto_balance', 28),
+            pto_used=data.get('pto_used', 0),
+            training_135299=datetime.strptime(data.get('training_135299'), '%Y-%m-%d').date() if data.get('training_135299') else None,
+            training_135293=datetime.strptime(data.get('training_135293'), '%Y-%m-%d').date() if data.get('training_135293') else None,
+            training_135297=datetime.strptime(data.get('training_135297'), '%Y-%m-%d').date() if data.get('training_135297') else None,
+            status=data.get('status', 'active')
+        )
+        
+        db.session.add(new_pilot)
+        db.session.commit()
+        
+        logging.info(f"Created new crew member: {new_pilot.first_name} {new_pilot.last_name}")
+        
+        return jsonify({
+            'success': True,
+            'id': new_pilot.id,
+            'message': 'Crew member added successfully'
+        })
+        
+    except Exception as e:
+        logging.error(f"Error creating crew member: {e}")
+        db.session.rollback()
+        return jsonify({'error': 'Failed to create crew member'}), 500
+
+
+@app.route('/api/pilots/<int:pilot_id>', methods=['PUT'])
+def update_crew_member(pilot_id):
+    """Update crew member information"""
+    pilot = User.query.get_or_404(pilot_id)
+    
+    try:
+        data = request.json
+        if not data:
+            return jsonify({'error': 'No data provided'}), 400
+        
+        # Update pilot fields
+        if 'first_name' in data:
+            pilot.first_name = data['first_name']
+        if 'last_name' in data:
+            pilot.last_name = data['last_name']
+        if 'work_phone' in data:
+            pilot.work_phone = data['work_phone']
+        if 'personal_phone' in data:
+            pilot.personal_phone = data['personal_phone']
+        if 'work_email' in data:
+            pilot.work_email = data['work_email']
+            pilot.email = data['work_email']  # Keep email field in sync
+        if 'personal_email' in data:
+            pilot.personal_email = data['personal_email']
+        if 'date_of_birth' in data and data['date_of_birth']:
+            pilot.date_of_birth = datetime.strptime(data['date_of_birth'], '%Y-%m-%d').date()
+        if 'pilot_position' in data:
+            pilot.pilot_position = data['pilot_position']
+        if 'base_location' in data:
+            pilot.base_location = data['base_location']
+        if 'employee_id' in data:
+            pilot.employee_id = data['employee_id']
+        if 'training_135299' in data and data['training_135299']:
+            pilot.training_135299 = datetime.strptime(data['training_135299'], '%Y-%m-%d').date()
+        if 'training_135293' in data and data['training_135293']:
+            pilot.training_135293 = datetime.strptime(data['training_135293'], '%Y-%m-%d').date()
+        if 'training_135297' in data and data['training_135297']:
+            pilot.training_135297 = datetime.strptime(data['training_135297'], '%Y-%m-%d').date()
+        
+        pilot.updated_at = datetime.utcnow()
+        db.session.commit()
+        
+        logging.info(f"Updated crew member: {pilot.first_name} {pilot.last_name}")
+        
+        return jsonify({
+            'success': True,
+            'message': 'Crew member updated successfully'
+        })
+        
+    except Exception as e:
+        logging.error(f"Error updating crew member: {e}")
+        db.session.rollback()
+        return jsonify({'error': 'Failed to update crew member'}), 500

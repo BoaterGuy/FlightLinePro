@@ -118,6 +118,25 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
+### July 24, 2025 - Comprehensive Settings Page & Crew Management System
+- **Complete Settings Interface**: Created professional settings page with tabbed navigation (Crew Management, Contacts Directory, System Settings)
+- **Full Crew Member CRUD**: Add/Edit/Suspend/Remove crew members with comprehensive contact information and training certification tracking
+- **Enhanced User Model**: Extended database with work/personal phones, emails, DOB, pilot position, base location, PTO balance, and training dates (135.299/293/297)
+- **Three Status System**: Active (available for scheduling), Suspended (leave of absence), Removed (retain schedule but mark unavailable)
+- **Dual-Purpose Design**: Settings page doubles as contacts directory with search/filter functionality for crew member information
+- **Professional UI**: Glassmorphism dark theme matching FLAPS design with Bootstrap 5 components and responsive layout
+- **Complete API Integration**: Full REST API endpoints for crew member creation, editing, status updates, and comprehensive data retrieval
+- **Settings Navigation**: Added Settings button to timeline interface for easy access to crew management functionality
+- **Database Integration**: All crew information stored in PostgreSQL with proper relationships and data validation
+- **Real-Time Updates**: Settings changes reflect immediately in timeline and crew metrics without requiring page refresh
+
+### July 24, 2025 - Enhanced Crew Metrics Field Mapping Fix
+- **API Field Compatibility**: Fixed crew metrics counting by supporting both API format (startDate/endDate/code) and database format (start_date/end_date/duty_code)
+- **Universal Field Handling**: Added fallback logic to handle different naming conventions between API responses and database structures
+- **Center Column Alignment**: All crew metrics table columns now center-justified except left-aligned pilot names for professional appearance
+- **Comprehensive Debugging**: Added detailed console logging showing assignment processing with pilot IDs, codes, and calculated durations
+- **Data Structure Verification**: Sample assignment objects logged to verify exact field names from API responses match processing logic
+
 ### July 24, 2025 - Comprehensive Crew Metrics Analytics Dashboard
 - **Complete Statistics System**: Added "Crew Metrics" panel with comprehensive pilot scheduling analytics
 - **Five Key Metrics**: Days Available (P,S,H,T,R), Days Worked (P,S,H,T,R,V), Incentive Days (I), Requested Off (X), Schedule Changes (coming soon)

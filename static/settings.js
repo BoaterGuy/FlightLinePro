@@ -1,0 +1,605 @@
+/**
+ * FLAPS Settings & Crew Management JavaScript
+ */
+
+let crewMembers = [];
+let editingCrewMember = null;
+
+/**
+ * Initialize the settings page
+ */
+document.addEventListener('DOMContentLoaded', function() {
+    loadCrewMembers();
+    initializeEventListeners();
+});
+
+/**
+ * Load crew members from API
+ */
+async function loadCrewMembers() {
+    showLoading(true);
+    
+    try {
+        console.log('📊 Loading crew members...');
+        
+        const response = await fetch('/api/pilots');
+        crewMembers = await response.json();
+        
+        console.log(`✅ Loaded ${crewMembers.length} crew members`);
+        
+        renderCrewMembers();
+        renderContactsDirectory();
+        updateCrewCount();
+        
+    } catch (error) {
+        console.error('❌ Error loading crew members:', error);
+        showToast('Error loading crew members', 'error');
+    } finally {
+        showLoading(false);
+    }
+}
+
+/**
+ * Render crew members list
+ */
+function renderCrewMembers() {
+    const container = document.getElementById('crewMembersList');
+    
+    if (crewMembers.length === 0) {
+        container.innerHTML = `
+            <div class="text-center py-5">
+                <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">No crew members found</h5>
+                <p class="text-muted">Add your first crew member to get started</p>
+                <button class="btn btn-primary" onclick="showAddCrewModal()">
+                    <i class="fas fa-user-plus me-2"></i>Add Crew Member
+                </button>
+            </div>
+        `;
+        return;
+    }
+    
+    container.innerHTML = '';
+    crewMembers.forEach(member => {
+        const memberCard = createCrewMemberCard(member);
+        container.appendChild(memberCard);
+    });
+}
+
+/**
+ * Create crew member card element
+ */
+function createCrewMemberCard(member) {
+    const card = document.createElement('div');
+    card.className = `crew-member-card ${member.status || 'active'}`;
+    
+    const statusBadge = getStatusBadge(member.status || 'active');
+    const fullName = `${member.first_name || ''} ${member.last_name || ''}`.trim() || member.username;
+    
+    card.innerHTML = `
+        <div class="d-flex justify-content-between align-items-start">
+            <div class="flex-grow-1">
+                <div class="d-flex align-items-center mb-2">
+                    <h5 class="mb-0 me-3">${fullName}</h5>
+                    ${statusBadge}
+                </div>
+                <div class="contact-info">
+                    <div class="contact-item">
+                        <i class="fas fa-id-badge"></i>
+                        <span>${member.employee_id || 'N/A'}</span>
+                    </div>
+                    <div class="contact-item">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <span>${member.base_location || 'N/A'}</span>
+                    </div>
+                    <div class="contact-item">
+                        <i class="fas fa-user-tie"></i>
+                        <span>${member.pilot_position || 'N/A'}</span>
+                    </div>
+                    <div class="contact-item">
+                        <i class="fas fa-envelope"></i>
+                        <span>${member.email || member.work_email || 'N/A'}</span>
+                    </div>
+                    <div class="contact-item">
+                        <i class="fas fa-phone"></i>
+                        <span>${member.work_phone || 'N/A'}</span>
+                    </div>
+                    <div class="contact-item">
+                        <i class="fas fa-mobile-alt"></i>
+                        <span>${member.personal_phone || 'N/A'}</span>
+                    </div>
+                </div>
+                ${renderTrainingDates(member)}
+            </div>
+            <div class="d-flex flex-column gap-2 ms-3">
+                <button class="btn btn-sm btn-primary" onclick="editCrewMember(${member.id})">
+                    <i class="fas fa-edit"></i>
+                </button>
+                ${renderActionButtons(member)}
+            </div>
+        </div>
+    `;
+    
+    return card;
+}
+
+/**
+ * Render training dates
+ */
+function renderTrainingDates(member) {
+    const trainingDates = [];
+    
+    if (member.training_135299) {
+        trainingDates.push(`135.299: ${formatDate(member.training_135299)}`);
+    }
+    if (member.training_135293) {
+        trainingDates.push(`135.293: ${formatDate(member.training_135293)}`);
+    }
+    if (member.training_135297) {
+        trainingDates.push(`135.297: ${formatDate(member.training_135297)}`);
+    }
+    
+    if (trainingDates.length === 0) return '';
+    
+    return `
+        <div class="training-dates mt-3">
+            ${trainingDates.map(date => `
+                <div class="training-item">
+                    <i class="fas fa-certificate text-warning me-2"></i>
+                    <small>${date}</small>
+                </div>
+            `).join('')}
+        </div>
+    `;
+}
+
+/**
+ * Render action buttons based on status
+ */
+function renderActionButtons(member) {
+    const status = member.status || 'active';
+    
+    switch (status) {
+        case 'active':
+            return `
+                <button class="btn btn-sm btn-warning" onclick="suspendCrewMember(${member.id})">
+                    <i class="fas fa-pause"></i>
+                </button>
+                <button class="btn btn-sm btn-danger" onclick="removeCrewMember(${member.id})">
+                    <i class="fas fa-user-times"></i>
+                </button>
+            `;
+        case 'suspended':
+            return `
+                <button class="btn btn-sm btn-success" onclick="reactivateCrewMember(${member.id})">
+                    <i class="fas fa-play"></i>
+                </button>
+                <button class="btn btn-sm btn-danger" onclick="removeCrewMember(${member.id})">
+                    <i class="fas fa-user-times"></i>
+                </button>
+            `;
+        case 'removed':
+            return `
+                <button class="btn btn-sm btn-success" onclick="reactivateCrewMember(${member.id})">
+                    <i class="fas fa-undo"></i>
+                </button>
+            `;
+        default:
+            return '';
+    }
+}
+
+/**
+ * Get status badge
+ */
+function getStatusBadge(status) {
+    const badges = {
+        active: '<span class="badge active">Active</span>',
+        suspended: '<span class="badge suspended">Suspended</span>',
+        removed: '<span class="badge removed">Removed</span>'
+    };
+    return badges[status] || badges.active;
+}
+
+/**
+ * Render contacts directory
+ */
+function renderContactsDirectory() {
+    const container = document.getElementById('contactsList');
+    let filteredMembers = [...crewMembers];
+    
+    // Apply search filter
+    const searchTerm = document.getElementById('contactSearch')?.value.toLowerCase() || '';
+    if (searchTerm) {
+        filteredMembers = filteredMembers.filter(member => {
+            const fullName = `${member.first_name || ''} ${member.last_name || ''}`.trim().toLowerCase();
+            const email = (member.email || member.work_email || '').toLowerCase();
+            return fullName.includes(searchTerm) || email.includes(searchTerm);
+        });
+    }
+    
+    // Apply status filter
+    const statusFilter = document.getElementById('statusFilter')?.value || '';
+    if (statusFilter) {
+        filteredMembers = filteredMembers.filter(member => (member.status || 'active') === statusFilter);
+    }
+    
+    if (filteredMembers.length === 0) {
+        container.innerHTML = `
+            <div class="text-center py-5">
+                <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">No contacts found</h5>
+                <p class="text-muted">Try adjusting your search or filter criteria</p>
+            </div>
+        `;
+        return;
+    }
+    
+    container.innerHTML = '';
+    filteredMembers.forEach(member => {
+        const contactCard = createContactCard(member);
+        container.appendChild(contactCard);
+    });
+}
+
+/**
+ * Create contact card
+ */
+function createContactCard(member) {
+    const card = document.createElement('div');
+    card.className = 'crew-member-card';
+    
+    const fullName = `${member.first_name || ''} ${member.last_name || ''}`.trim() || member.username;
+    const statusBadge = getStatusBadge(member.status || 'active');
+    
+    card.innerHTML = `
+        <div class="row">
+            <div class="col-md-6">
+                <div class="d-flex align-items-center mb-3">
+                    <h5 class="mb-0 me-3">${fullName}</h5>
+                    ${statusBadge}
+                </div>
+                <div class="contact-info">
+                    <div class="contact-item">
+                        <i class="fas fa-envelope"></i>
+                        <a href="mailto:${member.email || member.work_email || ''}" class="text-decoration-none">
+                            ${member.email || member.work_email || 'N/A'}
+                        </a>
+                    </div>
+                    <div class="contact-item">
+                        <i class="fas fa-envelope-open"></i>
+                        <a href="mailto:${member.personal_email || ''}" class="text-decoration-none">
+                            ${member.personal_email || 'N/A'}
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="contact-info">
+                    <div class="contact-item">
+                        <i class="fas fa-phone"></i>
+                        <a href="tel:${member.work_phone || ''}" class="text-decoration-none">
+                            ${member.work_phone || 'N/A'}
+                        </a>
+                    </div>
+                    <div class="contact-item">
+                        <i class="fas fa-mobile-alt"></i>
+                        <a href="tel:${member.personal_phone || ''}" class="text-decoration-none">
+                            ${member.personal_phone || 'N/A'}
+                        </a>
+                    </div>
+                    <div class="contact-item">
+                        <i class="fas fa-birthday-cake"></i>
+                        <span>${member.date_of_birth ? formatDate(member.date_of_birth) : 'N/A'}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    return card;
+}
+
+/**
+ * Show add crew member modal
+ */
+function showAddCrewModal() {
+    editingCrewMember = null;
+    document.getElementById('crewMemberModalTitle').textContent = 'Add Crew Member';
+    document.getElementById('crewMemberForm').reset();
+    document.getElementById('crewMemberId').value = '';
+    
+    const modal = new bootstrap.Modal(document.getElementById('crewMemberModal'));
+    modal.show();
+}
+
+/**
+ * Edit crew member
+ */
+function editCrewMember(id) {
+    editingCrewMember = crewMembers.find(m => m.id === id);
+    if (!editingCrewMember) return;
+    
+    document.getElementById('crewMemberModalTitle').textContent = 'Edit Crew Member';
+    
+    // Populate form fields
+    document.getElementById('crewMemberId').value = editingCrewMember.id;
+    document.getElementById('firstName').value = editingCrewMember.first_name || '';
+    document.getElementById('lastName').value = editingCrewMember.last_name || '';
+    document.getElementById('workPhone').value = editingCrewMember.work_phone || '';
+    document.getElementById('personalPhone').value = editingCrewMember.personal_phone || '';
+    document.getElementById('workEmail').value = editingCrewMember.email || editingCrewMember.work_email || '';
+    document.getElementById('personalEmail').value = editingCrewMember.personal_email || '';
+    document.getElementById('dateOfBirth').value = editingCrewMember.date_of_birth || '';
+    document.getElementById('training135299').value = editingCrewMember.training_135299 || '';
+    document.getElementById('training135293').value = editingCrewMember.training_135293 || '';
+    document.getElementById('training135297').value = editingCrewMember.training_135297 || '';
+    document.getElementById('baseLocation').value = editingCrewMember.base_location || '';
+    document.getElementById('employeeId').value = editingCrewMember.employee_id || '';
+    document.getElementById('pilotPosition').value = editingCrewMember.pilot_position || 'PIC';
+    
+    const modal = new bootstrap.Modal(document.getElementById('crewMemberModal'));
+    modal.show();
+}
+
+/**
+ * Save crew member
+ */
+async function saveCrewMember() {
+    const form = document.getElementById('crewMemberForm');
+    if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+    }
+    
+    showLoading(true);
+    
+    try {
+        const formData = {
+            first_name: document.getElementById('firstName').value,
+            last_name: document.getElementById('lastName').value,
+            work_phone: document.getElementById('workPhone').value,
+            personal_phone: document.getElementById('personalPhone').value,
+            email: document.getElementById('workEmail').value,
+            work_email: document.getElementById('workEmail').value,
+            personal_email: document.getElementById('personalEmail').value,
+            date_of_birth: document.getElementById('dateOfBirth').value || null,
+            training_135299: document.getElementById('training135299').value || null,
+            training_135293: document.getElementById('training135293').value || null,
+            training_135297: document.getElementById('training135297').value || null,
+            base_location: document.getElementById('baseLocation').value,
+            employee_id: document.getElementById('employeeId').value,
+            pilot_position: document.getElementById('pilotPosition').value,
+            username: (document.getElementById('firstName').value + document.getElementById('lastName').value).toLowerCase().replace(/\s+/g, ''),
+            is_active: true
+        };
+        
+        const id = document.getElementById('crewMemberId').value;
+        const isEditing = id && id !== '';
+        
+        const url = isEditing ? `/api/pilots/${id}` : '/api/pilots';
+        const method = isEditing ? 'PUT' : 'POST';
+        
+        const response = await fetch(url, {
+            method: method,
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(formData)
+        });
+        
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const result = await response.json();
+        
+        showToast(isEditing ? 'Crew member updated successfully' : 'Crew member added successfully', 'success');
+        
+        // Close modal
+        const modal = bootstrap.Modal.getInstance(document.getElementById('crewMemberModal'));
+        modal.hide();
+        
+        // Reload data
+        await loadCrewMembers();
+        
+    } catch (error) {
+        console.error('❌ Error saving crew member:', error);
+        showToast('Error saving crew member', 'error');
+    } finally {
+        showLoading(false);
+    }
+}
+
+/**
+ * Suspend crew member
+ */
+function suspendCrewMember(id) {
+    const member = crewMembers.find(m => m.id === id);
+    if (!member) return;
+    
+    const fullName = `${member.first_name || ''} ${member.last_name || ''}`.trim() || member.username;
+    
+    showConfirmation(
+        'Suspend Crew Member',
+        `Are you sure you want to suspend ${fullName}? They will remain in the system but be marked as unavailable for scheduling.`,
+        () => updateCrewMemberStatus(id, 'suspended')
+    );
+}
+
+/**
+ * Remove crew member
+ */
+function removeCrewMember(id) {
+    const member = crewMembers.find(m => m.id === id);
+    if (!member) return;
+    
+    const fullName = `${member.first_name || ''} ${member.last_name || ''}`.trim() || member.username;
+    
+    showConfirmation(
+        'Remove Crew Member',
+        `Are you sure you want to remove ${fullName}? Their schedule will remain intact but they will be marked as removed. You can transfer their schedule to a new member later.`,
+        () => updateCrewMemberStatus(id, 'removed')
+    );
+}
+
+/**
+ * Reactivate crew member
+ */
+function reactivateCrewMember(id) {
+    const member = crewMembers.find(m => m.id === id);
+    if (!member) return;
+    
+    const fullName = `${member.first_name || ''} ${member.last_name || ''}`.trim() || member.username;
+    
+    showConfirmation(
+        'Reactivate Crew Member',
+        `Are you sure you want to reactivate ${fullName}? They will be marked as active and available for scheduling.`,
+        () => updateCrewMemberStatus(id, 'active')
+    );
+}
+
+/**
+ * Update crew member status
+ */
+async function updateCrewMemberStatus(id, status) {
+    showLoading(true);
+    
+    try {
+        const response = await fetch(`/api/pilots/${id}/status`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ status: status })
+        });
+        
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const statusLabels = {
+            active: 'activated',
+            suspended: 'suspended',
+            removed: 'removed'
+        };
+        
+        showToast(`Crew member ${statusLabels[status]} successfully`, 'success');
+        await loadCrewMembers();
+        
+    } catch (error) {
+        console.error('❌ Error updating crew member status:', error);
+        showToast('Error updating crew member status', 'error');
+    } finally {
+        showLoading(false);
+    }
+}
+
+/**
+ * Initialize event listeners
+ */
+function initializeEventListeners() {
+    // Search and filter for contacts
+    const contactSearch = document.getElementById('contactSearch');
+    if (contactSearch) {
+        contactSearch.addEventListener('input', renderContactsDirectory);
+    }
+    
+    const statusFilter = document.getElementById('statusFilter');
+    if (statusFilter) {
+        statusFilter.addEventListener('change', renderContactsDirectory);
+    }
+    
+    // Tab change handlers
+    const tabButtons = document.querySelectorAll('[data-bs-toggle="pill"]');
+    tabButtons.forEach(button => {
+        button.addEventListener('shown.bs.tab', function(e) {
+            const target = e.target.getAttribute('data-bs-target');
+            if (target === '#contacts') {
+                renderContactsDirectory();
+            }
+        });
+    });
+}
+
+/**
+ * Update crew count
+ */
+function updateCrewCount() {
+    const activeCount = crewMembers.filter(m => (m.status || 'active') === 'active').length;
+    const crewCountElement = document.getElementById('crewCount');
+    if (crewCountElement) {
+        crewCountElement.textContent = activeCount;
+    }
+}
+
+/**
+ * Show confirmation dialog
+ */
+function showConfirmation(title, message, onConfirm) {
+    document.getElementById('confirmationTitle').textContent = title;
+    document.getElementById('confirmationMessage').textContent = message;
+    
+    const confirmBtn = document.getElementById('confirmActionBtn');
+    confirmBtn.onclick = () => {
+        const modal = bootstrap.Modal.getInstance(document.getElementById('confirmationModal'));
+        modal.hide();
+        onConfirm();
+    };
+    
+    const modal = new bootstrap.Modal(document.getElementById('confirmationModal'));
+    modal.show();
+}
+
+/**
+ * Show loading overlay
+ */
+function showLoading(show) {
+    const overlay = document.getElementById('loadingOverlay');
+    overlay.style.display = show ? 'flex' : 'none';
+}
+
+/**
+ * Show toast notification
+ */
+function showToast(message, type = 'info') {
+    const toastContainer = document.querySelector('.toast-container');
+    
+    const toast = document.createElement('div');
+    toast.className = `toast show`;
+    toast.setAttribute('role', 'alert');
+    
+    const bgClass = type === 'success' ? 'bg-success' : 
+                   type === 'error' ? 'bg-danger' : 
+                   type === 'warning' ? 'bg-warning' : 'bg-info';
+    
+    toast.innerHTML = `
+        <div class="toast-header ${bgClass} text-white">
+            <strong class="me-auto">FLAPS Settings</strong>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
+        </div>
+        <div class="toast-body">
+            ${message}
+        </div>
+    `;
+    
+    toastContainer.appendChild(toast);
+    
+    // Auto-remove after 5 seconds
+    setTimeout(() => {
+        toast.remove();
+    }, 5000);
+}
+
+/**
+ * Format date for display
+ */
+function formatDate(dateString) {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { 
+        year: 'numeric', 
+        month: 'short', 
+        day: 'numeric' 
+    });
+}
