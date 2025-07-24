@@ -380,6 +380,8 @@ async function saveCrewMember() {
         const url = isEditing ? `/api/pilots/${id}` : '/api/pilots';
         const method = isEditing ? 'PUT' : 'POST';
         
+        console.log(`🔧 ${method} request to ${url}:`, formData);
+        
         const response = await fetch(url, {
             method: method,
             headers: {
@@ -388,11 +390,16 @@ async function saveCrewMember() {
             body: JSON.stringify(formData)
         });
         
+        console.log(`📡 Response status: ${response.status}`);
+        
         if (!response.ok) {
+            const errorText = await response.text();
+            console.error(`❌ HTTP error! status: ${response.status}, body: ${errorText}`);
             throw new Error(`HTTP error! status: ${response.status}`);
         }
         
         const result = await response.json();
+        console.log('✅ Save result:', result);
         
         showToast(isEditing ? 'Crew member updated successfully' : 'Crew member added successfully', 'success');
         
