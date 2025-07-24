@@ -310,7 +310,7 @@ function setupEventHandlers() {
         if (properties && properties.item) {
             isEditing = true;
             currentlyEditingItem = properties.item;
-            hideAllTooltips();
+            hideTooltipForItem(properties.item); // Hide only for this specific item
             
             // Highlight the active row
             try {
@@ -328,7 +328,7 @@ function setupEventHandlers() {
         if (properties && properties.item) {
             isEditing = true;
             currentlyEditingItem = properties.item;
-            hideAllTooltips();
+            hideTooltipForItem(properties.item); // Hide only for this specific item
             
             // Highlight the active row
             try {
@@ -358,42 +358,49 @@ function setupEventHandlers() {
                 currentlyEditingItem = null;
                 clearRowHighlight();
                 
-                // Re-enable tooltips
+                // Re-enable tooltips for all items
                 const timelineContainer = document.getElementById('timelineContainer');
                 if (timelineContainer) {
                     timelineContainer.style.removeProperty('--tooltip-display');
+                    timelineContainer.removeAttribute('data-hide-tooltip-for');
                 }
                 
-                // Remove force-hidden class from tooltips
-                const nativeTooltips = document.querySelectorAll('.vis-tooltip.force-hidden');
+                // Remove temp-hidden and force-hidden classes from tooltips
+                const nativeTooltips = document.querySelectorAll('.vis-tooltip.force-hidden, .vis-tooltip.temp-hidden');
                 nativeTooltips.forEach(tooltip => {
-                    tooltip.classList.remove('force-hidden');
+                    tooltip.classList.remove('force-hidden', 'temp-hidden');
+                    tooltip.style.removeProperty('display');
+                    tooltip.style.removeProperty('visibility');
+                    tooltip.style.removeProperty('opacity');
                 });
             }, 300);
         }
     });
     
-    // Hide tooltips immediately on mouse down (before drag starts)
+    // Hide tooltip only for the specific item being clicked
     timeline.on('mouseDown', function(properties) {
         if (properties && properties.item) {
-            hideAllTooltips();
+            hideTooltipForItem(properties.item);
         }
     });
     
-    // Hide tooltips when item is selected
+    // Hide tooltip only for selected item
     timeline.on('select', function(properties) {
         if (properties && properties.items && Array.isArray(properties.items) && properties.items.length > 0) {
-            hideAllTooltips();
+            properties.items.forEach(itemId => {
+                hideTooltipForItem(itemId);
+            });
         }
     });
     
-    // Simple hover handling - hide completely during editing
+    // Smart hover handling - hide only for the item being edited
     timeline.on('itemover', function(properties) {
-        if (isEditing) {
-            hideAllTooltips();
+        if (isEditing && properties.item === currentlyEditingItem) {
+            // Hide tooltip only for the item currently being edited
+            hideTooltipForItem(properties.item);
             return;
         }
-        // Let vis-timeline handle native tooltip when not editing
+        // Allow tooltips for all other items, even during editing
     });
     
     timeline.on('itemout', function(properties) {
@@ -1286,6 +1293,32 @@ function hideAllTooltips() {
     const timelineContainer = document.getElementById('timelineContainer');
     if (timelineContainer) {
         timelineContainer.style.setProperty('--tooltip-display', 'none', 'important');
+    }
+}
+
+/**
+ * Hide tooltip only for a specific item
+ */
+function hideTooltipForItem(itemId) {
+    // Hide custom tooltips
+    if (customTooltip) {
+        customTooltip.remove();
+        customTooltip = null;
+    }
+    
+    // Hide native tooltips but only temporarily
+    const nativeTooltips = document.querySelectorAll('.vis-tooltip');
+    nativeTooltips.forEach(tooltip => {
+        tooltip.style.display = 'none';
+        tooltip.style.visibility = 'hidden';
+        tooltip.style.opacity = '0';
+        tooltip.classList.add('temp-hidden');
+    });
+    
+    // Mark this specific item as having hidden tooltip
+    const timelineContainer = document.getElementById('timelineContainer');
+    if (timelineContainer) {
+        timelineContainer.setAttribute('data-hide-tooltip-for', itemId);
     }
 }
 
