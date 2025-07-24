@@ -170,7 +170,7 @@ function initializeTimeline() {
                 start: startDate,
                 end: inclusiveEndDate,
                 content: `<span style="font-weight: 500;">${dutyCode}</span>`,
-                title: createTooltipContent(assignment, dutyCode)
+                title: createTooltipContent(assignment, dutyCode),
                 style: `background-color: ${dutyType.color}; color: ${dutyType.textColor}; border: 1px solid ${dutyType.color};`,
                 duty_code: dutyCode,
                 block_id: assignment.blockId || assignment.block_id,
