@@ -307,35 +307,49 @@ let customTooltip = null;
 function setupEventHandlers() {
     // Track editing states first
     timeline.on('itemMoving', function(properties) {
-        isEditing = true;
-        currentlyEditingItem = properties.item;
-        hideAllTooltips();
-        
-        // Highlight the active row
-        const item = timeline.itemsData.get(properties.item);
-        if (item) {
-            highlightActiveRow(item.group);
+        if (properties && properties.item) {
+            isEditing = true;
+            currentlyEditingItem = properties.item;
+            hideAllTooltips();
+            
+            // Highlight the active row
+            try {
+                const item = timeline.itemsData.get(properties.item);
+                if (item && item.group) {
+                    highlightActiveRow(item.group);
+                }
+            } catch (error) {
+                console.warn('Error highlighting row during item move:', error);
+            }
         }
     });
     
     timeline.on('itemResizing', function(properties) {
-        isEditing = true;
-        currentlyEditingItem = properties.item;
-        hideAllTooltips();
-        
-        // Highlight the active row
-        const item = timeline.itemsData.get(properties.item);
-        if (item) {
-            highlightActiveRow(item.group);
+        if (properties && properties.item) {
+            isEditing = true;
+            currentlyEditingItem = properties.item;
+            hideAllTooltips();
+            
+            // Highlight the active row
+            try {
+                const item = timeline.itemsData.get(properties.item);
+                if (item && item.group) {
+                    highlightActiveRow(item.group);
+                }
+            } catch (error) {
+                console.warn('Error highlighting row during item resize:', error);
+            }
         }
     });
     
     // End editing state
     timeline.on('changed', function(properties) {
-        if (properties.items && properties.items.length > 0) {
+        if (properties && properties.items && Array.isArray(properties.items) && properties.items.length > 0) {
             // Update database
             properties.items.forEach(itemId => {
-                updateAssignmentInDatabase(itemId);
+                if (itemId) {
+                    updateAssignmentInDatabase(itemId);
+                }
             });
             
             // Reset editing state after a short delay
@@ -361,14 +375,14 @@ function setupEventHandlers() {
     
     // Hide tooltips immediately on mouse down (before drag starts)
     timeline.on('mouseDown', function(properties) {
-        if (properties.item) {
+        if (properties && properties.item) {
             hideAllTooltips();
         }
     });
     
     // Hide tooltips when item is selected
     timeline.on('select', function(properties) {
-        if (properties.items && properties.items.length > 0) {
+        if (properties && properties.items && Array.isArray(properties.items) && properties.items.length > 0) {
             hideAllTooltips();
         }
     });
@@ -897,8 +911,8 @@ document.addEventListener('click', function(event) {
  * Add weekend styling to timeline columns
  */
 function addWeekendStyling() {
-    if (!timeline) {
-        console.log('Timeline not available for weekend styling');
+    if (!timeline || !timeline.body || !timeline.body.util) {
+        console.log('Timeline or body utilities not available for weekend styling');
         return;
     }
     
@@ -921,6 +935,11 @@ function addWeekendStyling() {
         }
         
         const range = timeline.getWindow();
+        if (!range || !range.start || !range.end) {
+            console.log('Timeline range not available');
+            return;
+        }
+        
         const startDate = new Date(range.start);
         const endDate = new Date(range.end);
         
@@ -930,8 +949,10 @@ function addWeekendStyling() {
         let currentDate = new Date(startDate);
         currentDate.setHours(0, 0, 0, 0);
         let weekendCount = 0;
+        const maxDays = 100; // Safety limit
+        let dayCount = 0;
         
-        while (currentDate <= endDate) {
+        while (currentDate <= endDate && dayCount < maxDays) {
             const dayOfWeek = currentDate.getDay();
             
             // Only highlight Saturday (6) and Sunday (0)
@@ -940,32 +961,40 @@ function addWeekendStyling() {
                 const dayEnd = new Date(currentDate);
                 dayEnd.setDate(dayEnd.getDate() + 1);
                 
-                // Convert dates to timeline x coordinates
-                const startX = timeline.timeAxis.toScreen(dayStart);
-                const endX = timeline.timeAxis.toScreen(dayEnd);
-                const width = endX - startX;
-                
-                // Create weekend overlay
-                const weekendOverlay = document.createElement('div');
-                weekendOverlay.className = 'weekend-background';
-                weekendOverlay.style.cssText = `
-                    position: absolute;
-                    left: ${startX}px;
-                    width: ${width}px;
-                    top: 0;
-                    bottom: 0;
-                    background-color: rgba(255, 107, 107, 0.12);
-                    border-left: 1px solid rgba(255, 107, 107, 0.2);
-                    border-right: 1px solid rgba(255, 107, 107, 0.2);
-                    pointer-events: none;
-                    z-index: 1;
-                `;
-                
-                contentArea.appendChild(weekendOverlay);
-                weekendCount++;
+                // Convert dates to timeline x coordinates using body.util
+                try {
+                    const startX = timeline.body.util.toScreen(dayStart);
+                    const endX = timeline.body.util.toScreen(dayEnd);
+                    
+                    if (startX !== null && endX !== null && !isNaN(startX) && !isNaN(endX)) {
+                        const width = endX - startX;
+                        
+                        // Create weekend overlay
+                        const weekendOverlay = document.createElement('div');
+                        weekendOverlay.className = 'weekend-background';
+                        weekendOverlay.style.cssText = `
+                            position: absolute;
+                            left: ${startX}px;
+                            width: ${width}px;
+                            top: 0;
+                            bottom: 0;
+                            background-color: rgba(255, 107, 107, 0.12);
+                            border-left: 1px solid rgba(255, 107, 107, 0.2);
+                            border-right: 1px solid rgba(255, 107, 107, 0.2);
+                            pointer-events: none;
+                            z-index: 1;
+                        `;
+                        
+                        contentArea.appendChild(weekendOverlay);
+                        weekendCount++;
+                    }
+                } catch (coordError) {
+                    console.warn('Error converting coordinates for weekend styling:', coordError);
+                }
             }
             
             currentDate.setDate(currentDate.getDate() + 1);
+            dayCount++;
         }
         
         console.log('Added', weekendCount, 'weekend overlays');
@@ -1130,8 +1159,9 @@ function addWeekendColumnIndicators() {
             dayEnd.setDate(dayEnd.getDate() + 1);
             
             try {
-                const startX = timeline.timeAxis.toScreen(dayStart);
-                const endX = timeline.timeAxis.toScreen(dayEnd);
+                // Use timeline's body instead of timeAxis for coordinate conversion
+                const startX = timeline.body.util.toScreen(dayStart);
+                const endX = timeline.body.util.toScreen(dayEnd);
                 const centerX = startX + (endX - startX) / 2;
                 
                 // Create vertical weekend indicator
