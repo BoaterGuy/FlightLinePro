@@ -872,61 +872,7 @@ function setTimelineView(view) {
     showToast(`Switched to ${view} view`, 'success');
 }
 
-/**
- * Show context menu
- */
-function showContextMenu(event, properties) {
-    const contextMenu = document.getElementById('contextMenu');
-    const menuItems = [];
-    
-    if (properties.item) {
-        // Context menu for existing item
-        menuItems.push(
-            `<div class="context-menu-item" onclick="editAssignment(${properties.item})">
-                <i class="fas fa-edit me-2"></i>Edit Assignment
-            </div>`,
-            `<div class="context-menu-item" onclick="changeCode(${properties.item})">
-                <i class="fas fa-exchange-alt me-2"></i>Change Code
-            </div>`,
-            `<div class="context-menu-divider"></div>`,
-            `<div class="context-menu-item" onclick="deleteAssignment(${properties.item})">
-                <i class="fas fa-trash me-2"></i>Delete Assignment
-            </div>`
-        );
-    } else if (properties.group !== undefined) {
-        // Context menu for group area
-        menuItems.push(
-            `<div class="context-menu-item" onclick="showAddAssignmentModal(${properties.group}, new Date(${properties.time}))">
-                <i class="fas fa-plus me-2"></i>Add Assignment
-            </div>`,
-            `<div class="context-menu-item" onclick="viewAllAssignments(${properties.group})">
-                <i class="fas fa-list me-2"></i>View All Assignments
-            </div>`,
-            `<div class="context-menu-divider"></div>`,
-            `<div class="context-menu-item" onclick="showAddPilotModal()">
-                <i class="fas fa-user-plus me-2"></i>Add New Pilot
-            </div>`
-        );
-    } else {
-        // Context menu for empty area
-        menuItems.push(
-            `<div class="context-menu-item" onclick="showAddPilotModal()">
-                <i class="fas fa-user-plus me-2"></i>Add New Pilot
-            </div>`,
-            `<div class="context-menu-item" onclick="refreshData()">
-                <i class="fas fa-sync-alt me-2"></i>Refresh Data
-            </div>`
-        );
-    }
-    
-    contextMenu.innerHTML = menuItems.join('');
-    contextMenu.style.display = 'block';
-    contextMenu.style.left = event.pageX + 'px';
-    contextMenu.style.top = event.pageY + 'px';
-    
-    // Hide context menu when clicking elsewhere
-    document.addEventListener('click', hideContextMenu, { once: true });
-}
+// Old context menu function removed - using the new dynamic one above
 
 /**
  * Hide context menu
