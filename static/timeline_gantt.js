@@ -1751,12 +1751,12 @@ function updateCrewMetricsOverview() {
             <table class="table table-dark table-striped table-hover">
                 <thead>
                     <tr>
-                        <th>Pilot</th>
-                        <th>Days Available<br><small class="text-muted">P,S,H,T,R</small></th>
-                        <th>Days Worked<br><small class="text-muted">P,S,H,T,R,V</small></th>
-                        <th>Incentive Days<br><small class="text-muted">I</small></th>
-                        <th>Requested Off<br><small class="text-muted">X</small></th>
-                        <th>Schedule Changes<br><small class="text-muted">Coming Soon</small></th>
+                        <th class="text-start">Pilot</th>
+                        <th class="text-center">Days Available<br><small class="text-muted">P,S,H,T,R</small></th>
+                        <th class="text-center">Days Worked<br><small class="text-muted">P,S,H,T,R,V</small></th>
+                        <th class="text-center">Incentive Days<br><small class="text-muted">I</small></th>
+                        <th class="text-center">Requested Off<br><small class="text-muted">X</small></th>
+                        <th class="text-center">Schedule Changes<br><small class="text-muted">Coming Soon</small></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -1765,7 +1765,7 @@ function updateCrewMetricsOverview() {
     Object.values(pilotMetrics).forEach(pilot => {
         tableHTML += `
             <tr>
-                <td class="fw-bold text-light">${pilot.name}</td>
+                <td class="fw-bold text-light text-start">${pilot.name}</td>
                 <td class="text-center">
                     <span class="badge ${pilot.daysAvailable === 0 ? 'bg-secondary' : pilot.daysAvailable > 20 ? 'bg-success' : 'bg-primary'} fs-6">
                         ${pilot.daysAvailable}
