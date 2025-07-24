@@ -411,8 +411,10 @@ async function saveCrewMember() {
         const modal = bootstrap.Modal.getInstance(document.getElementById('crewMemberModal'));
         modal.hide();
         
-        // Reload data
+        // Reload data and ensure UI updates
+        console.log('🔄 Reloading crew members data...');
         await loadCrewMembers();
+        console.log('✅ Crew members data reloaded');
         
     } catch (error) {
         console.error('❌ Error saving crew member:', error);

@@ -1007,7 +1007,15 @@ def update_crew_member(pilot_id):
                 logging.warning(f"Invalid date format for training_135297: {data['training_135297']}")
         
         pilot.updated_at = datetime.utcnow()
+        
+        # Log the pilot object before commit to see what's being saved
+        logging.info(f"Before commit - Pilot data: work_phone={pilot.work_phone}, personal_phone={pilot.personal_phone}, work_email={pilot.work_email}, personal_email={pilot.personal_email}")
+        
         db.session.commit()
+        
+        # Log after commit to verify data was saved
+        db.session.refresh(pilot)
+        logging.info(f"After commit - Pilot data: work_phone={pilot.work_phone}, personal_phone={pilot.personal_phone}, work_email={pilot.work_email}, personal_email={pilot.personal_email}")
         
         logging.info(f"Updated crew member: {pilot.first_name} {pilot.last_name}")
         
