@@ -796,86 +796,74 @@ function addWeekendStyling() {
         const startDate = new Date(range.start);
         const endDate = new Date(range.end);
         
-        // Remove existing weekend styling
-        timelineContainer.querySelectorAll('.weekend-column, .weekend-text').forEach(el => {
-            el.classList.remove('weekend-column', 'weekend-text');
-        });
+        // Remove existing weekend backgrounds
+        timelineContainer.querySelectorAll('.weekend-background').forEach(bg => bg.remove());
         
-        // Apply weekend styling to all grid lines
-        const allGrids = timelineContainer.querySelectorAll('.vis-grid.vis-vertical');
-        allGrids.forEach((grid, index) => {
-            // Calculate the date for this grid line
-            const totalGrids = allGrids.length;
-            const timeSpan = endDate.getTime() - startDate.getTime();
-            const gridTime = new Date(startDate.getTime() + (timeSpan * index / totalGrids));
+        // Apply weekend highlighting using timeline's coordinate system
+        const timelineElement = timelineContainer.querySelector('.vis-content');
+        if (!timelineElement) return;
+        
+        // Get the timeline's dimensions and date range
+        const timelineRect = timelineElement.getBoundingClientRect();
+        const totalTimespan = endDate.getTime() - startDate.getTime();
+        
+        // Calculate each day and apply weekend styling
+        let currentDate = new Date(startDate);
+        const oneDayMs = 24 * 60 * 60 * 1000;
+        
+        while (currentDate < endDate) {
+            const dayOfWeek = currentDate.getDay();
             
-            const dayOfWeek = gridTime.getDay();
-            if (dayOfWeek === 0 || dayOfWeek === 6) { // Sunday or Saturday
+            if (dayOfWeek === 0 || dayOfWeek === 6) { // Weekend
+                // Calculate position using timeline's coordinate system
+                const dayStart = currentDate.getTime();
+                const dayEnd = dayStart + oneDayMs;
+                
+                // Convert to timeline coordinates
+                const startOffset = (dayStart - startDate.getTime()) / totalTimespan;
+                const endOffset = (dayEnd - startDate.getTime()) / totalTimespan;
+                
+                // Create weekend column overlay
+                const weekendColumn = document.createElement('div');
+                weekendColumn.className = 'weekend-background';
+                weekendColumn.style.cssText = `
+                    position: absolute;
+                    top: 0;
+                    bottom: 0;
+                    left: ${startOffset * 100}%;
+                    width: ${(endOffset - startOffset) * 100}%;
+                    background-color: rgba(255, 107, 107, 0.12);
+                    pointer-events: none;
+                    z-index: 1;
+                    border-left: 1px solid rgba(255, 107, 107, 0.2);
+                    border-right: 1px solid rgba(255, 107, 107, 0.2);
+                `;
+                
+                timelineElement.appendChild(weekendColumn);
+            }
+            
+            currentDate.setDate(currentDate.getDate() + 1);
+        }
+        
+        // Apply weekend styling to vertical grid lines
+        const gridLines = timelineContainer.querySelectorAll('.vis-grid.vis-vertical');
+        gridLines.forEach(grid => {
+            // Reset previous styling
+            grid.style.backgroundColor = '';
+            grid.classList.remove('weekend-column');
+            
+            // Get grid position and calculate corresponding date
+            const gridRect = grid.getBoundingClientRect();
+            const timelineRect = timelineElement.getBoundingClientRect();
+            const relativePosition = (gridRect.left - timelineRect.left) / timelineRect.width;
+            const gridTime = startDate.getTime() + (totalTimespan * relativePosition);
+            const gridDate = new Date(gridTime);
+            
+            if (gridDate.getDay() === 0 || gridDate.getDay() === 6) {
                 grid.classList.add('weekend-column');
                 grid.style.backgroundColor = 'rgba(255, 107, 107, 0.15)';
             }
         });
-        
-        // Apply weekend styling to header text elements
-        const textElements = timelineContainer.querySelectorAll('.vis-time-axis .vis-text.vis-minor');
-        textElements.forEach(textEl => {
-            // Check if this text element represents a weekend day
-            const textContent = textEl.textContent || textEl.innerHTML;
-            if (textContent.includes('S') && (textContent.includes('1') || textContent.includes('2') || textContent.includes('3') || 
-                textContent.includes('4') || textContent.includes('5') || textContent.includes('6') || 
-                textContent.includes('7') || textContent.includes('8') || textContent.includes('9') || textContent.includes('0'))) {
-                // This is likely a day with 'S' (Saturday or Sunday)
-                const dayMatch = textContent.match(/\d+/);
-                if (dayMatch) {
-                    const day = parseInt(dayMatch[0]);
-                    // Create a test date to check day of week
-                    const testDate = new Date(startDate);
-                    testDate.setDate(day);
-                    
-                    if (testDate.getDay() === 0 || testDate.getDay() === 6) {
-                        textEl.classList.add('weekend-text');
-                    }
-                }
-            }
-        });
-        
-        // Apply weekend background to content area
-        const contentArea = timelineContainer.querySelector('.vis-content');
-        if (contentArea) {
-            // Create weekend background stripes
-            let currentDate = new Date(startDate);
-            const millisecondsPerDay = 24 * 60 * 60 * 1000;
-            
-            while (currentDate <= endDate) {
-                if (currentDate.getDay() === 0 || currentDate.getDay() === 6) {
-                    // Create a weekend background element
-                    const weekendBg = document.createElement('div');
-                    weekendBg.className = 'weekend-background';
-                    weekendBg.style.cssText = `
-                        position: absolute;
-                        top: 0;
-                        bottom: 0;
-                        background-color: rgba(255, 107, 107, 0.08);
-                        pointer-events: none;
-                        z-index: 1;
-                    `;
-                    
-                    // Calculate position
-                    const dayStart = new Date(currentDate);
-                    const dayEnd = new Date(currentDate);
-                    dayEnd.setDate(dayEnd.getDate() + 1);
-                    
-                    const leftPercent = ((dayStart.getTime() - startDate.getTime()) / (endDate.getTime() - startDate.getTime())) * 100;
-                    const widthPercent = (millisecondsPerDay / (endDate.getTime() - startDate.getTime())) * 100;
-                    
-                    weekendBg.style.left = leftPercent + '%';
-                    weekendBg.style.width = widthPercent + '%';
-                    
-                    contentArea.appendChild(weekendBg);
-                }
-                currentDate.setDate(currentDate.getDate() + 1);
-            }
-        }
         
     } catch (error) {
         console.warn('Error applying weekend styling:', error);
@@ -930,9 +918,9 @@ function customizeTimelineHeaders() {
                 
                 // Replace the content with custom HTML
                 label.innerHTML = `
-                    <div style="text-align: center; line-height: 1.1; padding: 2px; height: 100%; display: flex; flex-direction: column; justify-content: center;">
-                        <div style="font-size: 15px; font-weight: 700; color: ${dayColor}; margin-bottom: 1px;">${day}</div>
-                        <div style="font-size: 10px; font-weight: 600; color: ${dowColor}; text-transform: uppercase;">${dayOfWeek}</div>
+                    <div style="text-align: center; line-height: 1.1; padding: 4px; height: 80px; display: flex; flex-direction: column; justify-content: center;">
+                        <div style="font-size: 16px; font-weight: 700; color: ${dayColor}; margin-bottom: 2px;">${day}</div>
+                        <div style="font-size: 11px; font-weight: 600; color: ${dowColor}; text-transform: uppercase;">${dayOfWeek}</div>
                     </div>
                 `;
                 
