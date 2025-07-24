@@ -169,9 +169,9 @@ function initializeTimeline() {
                 group: assignment.pilotId,
                 start: startDate,
                 end: inclusiveEndDate,
-                content: `<span style="font-weight: 500;">${dutyCode}</span>`,
+                content: createWingletBar(dutyCode, dutyType),
                 title: createTooltipContent(assignment, dutyCode),
-                style: `background-color: ${dutyType.color}; color: ${dutyType.textColor}; border: 1px solid ${dutyType.color};`,
+                className: 'custom-timeline-item',
                 duty_code: dutyCode,
                 block_id: assignment.blockId || assignment.block_id,
                 pilotId: assignment.pilotId,
@@ -312,7 +312,140 @@ function initializeTimeline() {
         startDOMObserver();
     }, 1000);
     
-    console.log('✅ Timeline initialized successfully with selective overlap prevention');
+    // Add custom CSS for winglet bars
+    addWingletBarStyles();
+    
+    console.log('✅ Timeline initialized successfully with selective overlap prevention and winglet bars');
+}
+
+/**
+ * Create winglet bar HTML for timeline items
+ */
+function createWingletBar(dutyCode, dutyType) {
+    return `
+        <div class="winglet-container">
+            <div class="winglet-left" style="border-right-color: ${dutyType.color};"></div>
+            <div class="winglet-bar" style="background-color: ${dutyType.color}; color: ${dutyType.textColor};">
+                <span class="duty-code">${dutyCode}</span>
+            </div>
+            <div class="winglet-right" style="border-left-color: ${dutyType.color};"></div>
+        </div>
+    `;
+}
+
+/**
+ * Add custom CSS styles for winglet bars
+ */
+function addWingletBarStyles() {
+    const existingStyle = document.getElementById('winglet-styles');
+    if (existingStyle) return; // Already added
+    
+    const style = document.createElement('style');
+    style.id = 'winglet-styles';
+    style.textContent = `
+        /* Custom timeline item styling */
+        .vis-item.custom-timeline-item {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+            overflow: visible !important;
+            height: 12px !important;
+        }
+        
+        /* Winglet container */
+        .winglet-container {
+            display: flex;
+            align-items: center;
+            height: 12px;
+            width: 100%;
+            position: relative;
+        }
+        
+        /* Left winglet - angled end */
+        .winglet-left {
+            width: 0;
+            height: 0;
+            border-top: 6px solid transparent;
+            border-bottom: 6px solid transparent;
+            border-right: 8px solid #3b82f6; /* Default color, overridden inline */
+            flex-shrink: 0;
+        }
+        
+        /* Center bar */
+        .winglet-bar {
+            flex: 1;
+            height: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            position: relative;
+            min-width: 20px;
+        }
+        
+        /* Right winglet - angled end */
+        .winglet-right {
+            width: 0;
+            height: 0;
+            border-top: 6px solid transparent;
+            border-bottom: 6px solid transparent;
+            border-left: 8px solid #3b82f6; /* Default color, overridden inline */
+            flex-shrink: 0;
+        }
+        
+        /* Duty code text */
+        .duty-code {
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+            font-family: 'Inter', sans-serif;
+        }
+        
+        /* Hover effects */
+        .vis-item.custom-timeline-item:hover .winglet-container {
+            filter: brightness(1.1);
+            transform: scale(1.02);
+            transition: all 0.2s ease;
+        }
+        
+        /* Selection effects */
+        .vis-item.custom-timeline-item.vis-selected .winglet-container {
+            filter: brightness(1.2) saturate(1.3);
+            transform: scale(1.05);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        /* Alternative SVG-based winglet design */
+        .winglet-svg {
+            height: 12px;
+            width: 100%;
+            overflow: visible;
+        }
+        
+        .winglet-svg-path {
+            filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.2));
+        }
+        
+        /* Compact styling for short duration items */
+        .vis-item.custom-timeline-item[style*="width: 1"] .winglet-left,
+        .vis-item.custom-timeline-item[style*="width: 2"] .winglet-left {
+            border-right-width: 4px;
+        }
+        
+        .vis-item.custom-timeline-item[style*="width: 1"] .winglet-right,
+        .vis-item.custom-timeline-item[style*="width: 2"] .winglet-right {
+            border-left-width: 4px;
+        }
+        
+        .vis-item.custom-timeline-item[style*="width: 1"] .winglet-left,
+        .vis-item.custom-timeline-item[style*="width: 1"] .winglet-right {
+            border-top-width: 4px;
+            border-bottom-width: 4px;
+        }
+    `;
+    
+    document.head.appendChild(style);
 }
 
 /**
@@ -713,11 +846,11 @@ function changeAssignmentCode(itemId, newCode) {
     const dutyType = DUTY_TYPES[newCode];
     if (!dutyType) return;
     
-    // Update the item visually
+    // Update the item visually with new winglet bar
     const updatedItem = {
         ...item,
-        content: `<span style="font-weight: 500;">${newCode}</span>`,
-        style: `background-color: ${dutyType.color}; color: ${dutyType.textColor}; border: 1px solid ${dutyType.color};`,
+        content: createWingletBar(newCode, dutyType),
+        className: 'custom-timeline-item',
         duty_code: newCode,
         title: createTooltipContent({
             ...item,
