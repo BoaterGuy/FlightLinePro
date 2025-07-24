@@ -86,6 +86,18 @@ def serve_professional_gantt_js():
     return send_from_directory('static', 'professional_gantt.js', mimetype='application/javascript')
 
 
+@app.route('/timeline-gantt')
+def timeline_gantt():
+    """Serve the timeline Gantt chart page (vis-timeline, no licensing issues)"""
+    return send_from_directory('static', 'timeline_gantt.html')
+
+
+@app.route('/timeline_gantt.js')
+def serve_timeline_gantt_js():
+    """Serve the timeline Gantt JavaScript file"""
+    return send_from_directory('static', 'timeline_gantt.js', mimetype='application/javascript')
+
+
 @app.route('/api/schedule')
 def get_schedule():
     """API endpoint to return pilot schedule data from database"""

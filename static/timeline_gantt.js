@@ -1,0 +1,729 @@
+/**
+ * Professional Timeline Gantt Chart for Pilot Scheduling
+ * Using vis-timeline library (free, no licensing issues)
+ */
+
+// Global variables
+let timeline = null;
+let scheduleData = [];
+let filteredCodes = new Set();
+let currentView = 'month';
+let pilotsData = [];
+
+// Duty type configurations
+const DUTY_TYPES = {
+    'P': { name: 'Pilot in Command', color: '#1e40af', textColor: 'white' },
+    'S': { name: 'Second in Command', color: '#3b82f6', textColor: 'white' },
+    'H': { name: 'Cabin Server', color: '#ea580c', textColor: 'white' },
+    'I': { name: 'Incentive', color: '#059669', textColor: 'white' },
+    'T': { name: 'Travel to Training', color: '#7c2d12', textColor: 'white' },
+    'R': { name: 'Recurrent', color: '#7c3aed', textColor: 'white' },
+    'X': { name: 'Requested Off', color: '#dc2626', textColor: 'white' },
+    'V': { name: 'Vacation', color: '#eab308', textColor: 'black' }
+};
+
+/**
+ * Initialize the timeline gantt chart
+ */
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('🚀 Initializing Timeline Gantt Chart...');
+    
+    // Initialize filter badges
+    initializeFilters();
+    
+    // Load data and initialize chart
+    loadScheduleData();
+});
+
+/**
+ * Initialize code filter badges
+ */
+function initializeFilters() {
+    const filtersContainer = document.getElementById('codeFilters');
+    
+    Object.entries(DUTY_TYPES).forEach(([code, config]) => {
+        const badge = document.createElement('div');
+        badge.className = `filter-badge duty-${code}`;
+        badge.textContent = `${code} - ${config.name}`;
+        badge.style.backgroundColor = config.color;
+        badge.style.color = config.textColor;
+        badge.dataset.code = code;
+        
+        badge.addEventListener('click', () => toggleFilter(code, badge));
+        filtersContainer.appendChild(badge);
+    });
+}
+
+/**
+ * Toggle code filter
+ */
+function toggleFilter(code, badge) {
+    if (filteredCodes.has(code)) {
+        filteredCodes.delete(code);
+        badge.classList.remove('active');
+    } else {
+        filteredCodes.add(code);
+        badge.classList.add('active');
+    }
+    
+    applyFilters();
+}
+
+/**
+ * Apply filters to timeline
+ */
+function applyFilters() {
+    if (!timeline) return;
+    
+    const items = timeline.itemsData;
+    const filteredItems = [];
+    
+    items.forEach(item => {
+        const shouldShow = filteredCodes.size === 0 || filteredCodes.has(item.duty_code);
+        
+        if (shouldShow) {
+            filteredItems.push(item);
+        }
+    });
+    
+    // Update timeline with filtered items
+    const filteredDataset = new vis.DataSet(filteredItems);
+    timeline.setItems(filteredDataset);
+    
+    showToast(`Showing ${filteredItems.length} assignments`, 'info');
+}
+
+/**
+ * Load schedule data from API
+ */
+async function loadScheduleData() {
+    showLoading(true);
+    
+    try {
+        console.log('📊 Loading schedule data...');
+        
+        // Load pilots and schedule data in parallel
+        const [pilotsResponse, scheduleResponse] = await Promise.all([
+            fetch('/api/pilots'),
+            fetch('/api/gantt-schedule')
+        ]);
+        
+        pilotsData = await pilotsResponse.json();
+        scheduleData = await scheduleResponse.json();
+        
+        console.log(`✅ Loaded ${pilotsData.length} pilots and ${scheduleData.length} assignments`);
+        
+        // Initialize timeline
+        initializeTimeline();
+        
+        // Update statistics
+        updateStatistics();
+        
+        // Populate pilot dropdown
+        populatePilotDropdown();
+        
+    } catch (error) {
+        console.error('❌ Error loading data:', error);
+        showToast('Error loading schedule data', 'error');
+    } finally {
+        showLoading(false);
+    }
+}
+
+/**
+ * Initialize timeline chart
+ */
+function initializeTimeline() {
+    const container = document.getElementById('timelineContainer');
+    
+    // Create groups (pilots)
+    const groups = new vis.DataSet(
+        pilotsData.map(pilot => ({
+            id: pilot.id,
+            content: `<div style="font-weight: 500; color: #e2e8f0;">${pilot.name}</div>`,
+            title: `${pilot.name} - ${pilot.email}`
+        }))
+    );
+    
+    // Create items (assignments)
+    const items = new vis.DataSet(
+        scheduleData.map(assignment => {
+            const dutyType = DUTY_TYPES[assignment.duty_code] || { color: '#6b7280', textColor: 'white' };
+            
+            return {
+                id: assignment.block_id || assignment.id,
+                group: assignment.pilotId,
+                start: new Date(assignment.startDate),
+                end: new Date(assignment.endDate),
+                content: `<span style="font-weight: 500;">${assignment.duty_code}</span>`,
+                title: createTooltipContent(assignment),
+                style: `background-color: ${dutyType.color}; color: ${dutyType.textColor}; border: 1px solid ${dutyType.color};`,
+                duty_code: assignment.duty_code,
+                block_id: assignment.block_id || assignment.id,
+                pilotId: assignment.pilotId,
+                flight_number: assignment.flight_number,
+                aircraft_tail: assignment.aircraft_tail,
+                notes: assignment.notes
+            };
+        })
+    );
+    
+    // Timeline options
+    const options = {
+        groupOrder: 'id',
+        editable: {
+            add: true,
+            updateTime: true,
+            updateGroup: true,
+            remove: true
+        },
+        selectable: true,
+        multiselect: false,
+        stack: false,
+        showCurrentTime: true,
+        zoomMin: 1000 * 60 * 60 * 24,     // 1 day
+        zoomMax: 1000 * 60 * 60 * 24 * 365, // 1 year
+        orientation: 'top',
+        margin: {
+            item: 10,
+            axis: 5
+        },
+        format: {
+            minorLabels: {
+                millisecond: 'SSS',
+                second: 's',
+                minute: 'HH:mm',
+                hour: 'HH:mm',
+                weekday: 'ddd D',
+                day: 'D',
+                week: 'w',
+                month: 'MMM',
+                year: 'YYYY'
+            },
+            majorLabels: {
+                millisecond: 'HH:mm:ss',
+                second: 'D MMMM HH:mm',
+                minute: 'ddd D MMMM',
+                hour: 'ddd D MMMM',
+                weekday: 'MMMM YYYY',
+                day: 'MMMM YYYY',
+                week: 'MMMM YYYY',
+                month: 'YYYY',
+                year: ''
+            }
+        }
+    };
+    
+    // Create timeline
+    timeline = new vis.Timeline(container, items, groups, options);
+    
+    // Set initial view
+    setTimelineView(currentView);
+    
+    // Event handlers
+    setupEventHandlers();
+    
+    console.log('✅ Timeline initialized successfully');
+}
+
+/**
+ * Setup timeline event handlers
+ */
+function setupEventHandlers() {
+    // Item moved/updated
+    timeline.on('itemover', function(properties) {
+        const item = timeline.itemsData.get(properties.item);
+        if (item && item.title) {
+            // Enhanced tooltip is already set in title
+        }
+    });
+    
+    // Item double-click for editing
+    timeline.on('doubleClick', function(properties) {
+        if (properties.item) {
+            editAssignment(properties.item);
+        } else if (properties.group !== undefined) {
+            // Double-click on group area to add assignment
+            showAddAssignmentModal(properties.group, properties.time);
+        }
+    });
+    
+    // Item moved
+    timeline.on('itemover', function(properties) {
+        // This will be handled by the existing drag handlers
+    });
+    
+    // Context menu
+    timeline.on('contextmenu', function(properties) {
+        properties.event.preventDefault();
+        showContextMenu(properties.event, properties);
+    });
+    
+    // Item drag/resize
+    timeline.on('changed', function(properties) {
+        if (properties.items && properties.items.length > 0) {
+            properties.items.forEach(itemId => {
+                updateAssignmentInDatabase(itemId);
+            });
+        }
+    });
+}
+
+/**
+ * Create tooltip content for assignment
+ */
+function createTooltipContent(assignment) {
+    const dutyType = DUTY_TYPES[assignment.duty_code] || { name: 'Unknown' };
+    const startDate = new Date(assignment.startDate).toLocaleDateString();
+    const endDate = new Date(assignment.endDate).toLocaleDateString();
+    
+    let tooltip = `<b>${dutyType.name}</b><br>`;
+    tooltip += `${startDate} - ${endDate}<br>`;
+    
+    if (assignment.flight_number) {
+        tooltip += `Flight: ${assignment.flight_number}<br>`;
+    }
+    
+    if (assignment.aircraft_tail) {
+        tooltip += `Aircraft: ${assignment.aircraft_tail}<br>`;
+    }
+    
+    if (assignment.notes) {
+        tooltip += `Notes: ${assignment.notes}`;
+    }
+    
+    return tooltip;
+}
+
+/**
+ * Set timeline view (month, quarter, year)
+ */
+function setTimelineView(view) {
+    if (!timeline) return;
+    
+    currentView = view;
+    const now = new Date();
+    let start, end;
+    
+    // Update button states
+    document.querySelectorAll('.btn-group .btn').forEach(btn => btn.classList.remove('active'));
+    document.getElementById(`view-${view}`).classList.add('active');
+    
+    switch (view) {
+        case 'month':
+            start = new Date(now.getFullYear(), now.getMonth(), 1);
+            end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+            break;
+        case 'quarter':
+            const quarter = Math.floor(now.getMonth() / 3);
+            start = new Date(now.getFullYear(), quarter * 3, 1);
+            end = new Date(now.getFullYear(), quarter * 3 + 3, 0);
+            break;
+        case 'year':
+            start = new Date(now.getFullYear(), 0, 1);
+            end = new Date(now.getFullYear(), 11, 31);
+            break;
+    }
+    
+    timeline.setWindow(start, end);
+    showToast(`Switched to ${view} view`, 'success');
+}
+
+/**
+ * Show context menu
+ */
+function showContextMenu(event, properties) {
+    const contextMenu = document.getElementById('contextMenu');
+    const menuItems = [];
+    
+    if (properties.item) {
+        // Context menu for existing item
+        menuItems.push(
+            `<div class="context-menu-item" onclick="editAssignment(${properties.item})">
+                <i class="fas fa-edit me-2"></i>Edit Assignment
+            </div>`,
+            `<div class="context-menu-item" onclick="changeCode(${properties.item})">
+                <i class="fas fa-exchange-alt me-2"></i>Change Code
+            </div>`,
+            `<div class="context-menu-divider"></div>`,
+            `<div class="context-menu-item" onclick="deleteAssignment(${properties.item})">
+                <i class="fas fa-trash me-2"></i>Delete Assignment
+            </div>`
+        );
+    } else if (properties.group !== undefined) {
+        // Context menu for group area
+        menuItems.push(
+            `<div class="context-menu-item" onclick="showAddAssignmentModal(${properties.group}, new Date(${properties.time}))">
+                <i class="fas fa-plus me-2"></i>Add Assignment
+            </div>`,
+            `<div class="context-menu-item" onclick="viewAllAssignments(${properties.group})">
+                <i class="fas fa-list me-2"></i>View All Assignments
+            </div>`,
+            `<div class="context-menu-divider"></div>`,
+            `<div class="context-menu-item" onclick="showAddPilotModal()">
+                <i class="fas fa-user-plus me-2"></i>Add New Pilot
+            </div>`
+        );
+    } else {
+        // Context menu for empty area
+        menuItems.push(
+            `<div class="context-menu-item" onclick="showAddPilotModal()">
+                <i class="fas fa-user-plus me-2"></i>Add New Pilot
+            </div>`,
+            `<div class="context-menu-item" onclick="refreshData()">
+                <i class="fas fa-sync-alt me-2"></i>Refresh Data
+            </div>`
+        );
+    }
+    
+    contextMenu.innerHTML = menuItems.join('');
+    contextMenu.style.display = 'block';
+    contextMenu.style.left = event.pageX + 'px';
+    contextMenu.style.top = event.pageY + 'px';
+    
+    // Hide context menu when clicking elsewhere
+    document.addEventListener('click', hideContextMenu, { once: true });
+}
+
+/**
+ * Hide context menu
+ */
+function hideContextMenu() {
+    document.getElementById('contextMenu').style.display = 'none';
+}
+
+/**
+ * Show add assignment modal
+ */
+function showAddAssignmentModal(pilotId = null, date = null) {
+    hideContextMenu();
+    
+    if (pilotId) {
+        document.getElementById('assignmentPilot').value = pilotId;
+    }
+    
+    if (date) {
+        const dateStr = date.toISOString().split('T')[0];
+        document.getElementById('assignmentStartDate').value = dateStr;
+        document.getElementById('assignmentEndDate').value = dateStr;
+    }
+    
+    const modal = new bootstrap.Modal(document.getElementById('addAssignmentModal'));
+    modal.show();
+}
+
+/**
+ * Show add pilot modal
+ */
+function showAddPilotModal() {
+    hideContextMenu();
+    const modal = new bootstrap.Modal(document.getElementById('addPilotModal'));
+    modal.show();
+}
+
+/**
+ * Save new assignment
+ */
+async function saveAssignment() {
+    const formData = {
+        user_id: parseInt(document.getElementById('assignmentPilot').value),
+        duty_type: document.getElementById('assignmentCode').value,
+        start_date: document.getElementById('assignmentStartDate').value,
+        end_date: document.getElementById('assignmentEndDate').value,
+        flight_number: document.getElementById('assignmentFlightNumber').value,
+        aircraft_tail: document.getElementById('assignmentAircraft').value,
+        notes: document.getElementById('assignmentNotes').value
+    };
+    
+    try {
+        const response = await fetch('/api/schedule-blocks', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(formData)
+        });
+        
+        const result = await response.json();
+        
+        if (response.ok) {
+            showToast('Assignment created successfully', 'success');
+            bootstrap.Modal.getInstance(document.getElementById('addAssignmentModal')).hide();
+            refreshData();
+        } else {
+            showToast('Failed to create assignment: ' + (result.error || 'Unknown error'), 'error');
+        }
+        
+    } catch (error) {
+        console.error('Error creating assignment:', error);
+        showToast('Error creating assignment', 'error');
+    }
+}
+
+/**
+ * Save new pilot
+ */
+async function savePilot() {
+    const formData = {
+        name: document.getElementById('pilotName').value,
+        email: document.getElementById('pilotEmail').value,
+        position: document.getElementById('pilotPosition').value,
+        pto_balance: parseInt(document.getElementById('pilotPtoBalance').value) || 30
+    };
+    
+    try {
+        const response = await fetch('/api/pilots', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(formData)
+        });
+        
+        const result = await response.json();
+        
+        if (response.ok) {
+            showToast('Pilot created successfully', 'success');
+            bootstrap.Modal.getInstance(document.getElementById('addPilotModal')).hide();
+            refreshData();
+        } else {
+            showToast('Failed to create pilot: ' + (result.error || 'Unknown error'), 'error');
+        }
+        
+    } catch (error) {
+        console.error('Error creating pilot:', error);
+        showToast('Error creating pilot', 'error');
+    }
+}
+
+/**
+ * Delete assignment
+ */
+async function deleteAssignment(itemId) {
+    if (!confirm('Are you sure you want to delete this assignment?')) {
+        return;
+    }
+    
+    hideContextMenu();
+    
+    try {
+        const response = await fetch(`/api/schedule-blocks/${itemId}`, {
+            method: 'DELETE'
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showToast('Assignment deleted successfully', 'success');
+            refreshData();
+        } else {
+            showToast('Failed to delete assignment: ' + (result.error || 'Unknown error'), 'error');
+        }
+        
+    } catch (error) {
+        console.error('Error deleting assignment:', error);
+        showToast('Error deleting assignment', 'error');
+    }
+}
+
+/**
+ * Update assignment in database after drag/resize
+ */
+async function updateAssignmentInDatabase(itemId) {
+    const item = timeline.itemsData.get(itemId);
+    if (!item) return;
+    
+    const updateData = {
+        start_date: item.start.toISOString().split('T')[0],
+        end_date: item.end.toISOString().split('T')[0]
+    };
+    
+    try {
+        const response = await fetch(`/api/schedule-blocks/${itemId}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(updateData)
+        });
+        
+        if (response.ok) {
+            console.log(`✅ Updated assignment ${itemId}`);
+        } else {
+            console.error(`❌ Failed to update assignment ${itemId}`);
+            showToast('Failed to update assignment', 'error');
+        }
+        
+    } catch (error) {
+        console.error('Error updating assignment:', error);
+        showToast('Error updating assignment', 'error');
+    }
+}
+
+/**
+ * Populate pilot dropdown
+ */
+function populatePilotDropdown() {
+    const select = document.getElementById('assignmentPilot');
+    select.innerHTML = '';
+    
+    pilotsData.forEach(pilot => {
+        const option = document.createElement('option');
+        option.value = pilot.id;
+        option.textContent = `${pilot.name} (${pilot.email})`;
+        select.appendChild(option);
+    });
+}
+
+/**
+ * Refresh data
+ */
+function refreshData() {
+    loadScheduleData();
+}
+
+/**
+ * Export to CSV
+ */
+function exportToCSV() {
+    if (!scheduleData.length) return;
+    
+    const csvData = [];
+    const headers = ['Pilot', 'Assignment Type', 'Start Date', 'End Date', 'Duration', 'Flight Number', 'Aircraft', 'Notes'];
+    csvData.push(headers.join(','));
+    
+    scheduleData.forEach(assignment => {
+        const pilot = pilotsData.find(p => p.id === assignment.pilotId);
+        const dutyType = DUTY_TYPES[assignment.duty_code];
+        const startDate = new Date(assignment.startDate).toLocaleDateString();
+        const endDate = new Date(assignment.endDate).toLocaleDateString();
+        const duration = Math.ceil((new Date(assignment.endDate) - new Date(assignment.startDate)) / (1000 * 60 * 60 * 24)) + 1;
+        
+        const row = [
+            `"${pilot ? pilot.name : 'Unknown'}"`,
+            `"${dutyType ? dutyType.name : assignment.duty_code}"`,
+            startDate,
+            endDate,
+            duration,
+            `"${assignment.flight_number || ''}"`,
+            `"${assignment.aircraft_tail || ''}"`,
+            `"${assignment.notes || ''}"`
+        ];
+        csvData.push(row.join(','));
+    });
+    
+    const csvContent = csvData.join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `pilot_schedule_${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    
+    window.URL.revokeObjectURL(url);
+    showToast('Schedule exported to CSV', 'success');
+}
+
+/**
+ * Update statistics display
+ */
+function updateStatistics() {
+    const stats = calculateStatistics();
+    const statsContainer = document.getElementById('statsContainer');
+    
+    statsContainer.innerHTML = `
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-number">${stats.totalAssignments}</div>
+                <div class="stat-label">Total Assignments</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-number">${stats.activePilots}</div>
+                <div class="stat-label">Active Pilots</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-number">${stats.totalFlightDays}</div>
+                <div class="stat-label">Flight Days (P+S)</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-number">${stats.totalVacationDays}</div>
+                <div class="stat-label">Vacation Days</div>
+            </div>
+        </div>
+    `;
+}
+
+/**
+ * Calculate statistics from schedule data
+ */
+function calculateStatistics() {
+    const stats = {
+        totalAssignments: scheduleData.length,
+        activePilots: new Set(),
+        totalFlightDays: 0,
+        totalVacationDays: 0
+    };
+    
+    scheduleData.forEach(assignment => {
+        stats.activePilots.add(assignment.pilotId);
+        
+        const duration = Math.ceil((new Date(assignment.endDate) - new Date(assignment.startDate)) / (1000 * 60 * 60 * 24)) + 1;
+        
+        if (assignment.duty_code === 'P' || assignment.duty_code === 'S') {
+            stats.totalFlightDays += duration;
+        } else if (assignment.duty_code === 'V') {
+            stats.totalVacationDays += duration;
+        }
+    });
+    
+    stats.activePilots = stats.activePilots.size;
+    return stats;
+}
+
+/**
+ * Show loading overlay
+ */
+function showLoading(show) {
+    const overlay = document.getElementById('loadingOverlay');
+    overlay.style.display = show ? 'flex' : 'none';
+}
+
+/**
+ * Show toast notification
+ */
+function showToast(message, type = 'info') {
+    const toastContainer = document.querySelector('.toast-container');
+    
+    const toast = document.createElement('div');
+    toast.className = `toast show`;
+    toast.setAttribute('role', 'alert');
+    
+    const bgClass = type === 'success' ? 'bg-success' : 
+                   type === 'error' ? 'bg-danger' : 
+                   type === 'warning' ? 'bg-warning' : 'bg-info';
+    
+    toast.innerHTML = `
+        <div class="toast-header ${bgClass} text-white">
+            <strong class="me-auto">FLAPS</strong>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
+        </div>
+        <div class="toast-body">
+            ${message}
+        </div>
+    `;
+    
+    toastContainer.appendChild(toast);
+    
+    // Auto-remove after 5 seconds
+    setTimeout(() => {
+        toast.remove();
+    }, 5000);
+}
+
+// Hide context menu when clicking elsewhere
+document.addEventListener('click', function(event) {
+    if (!event.target.closest('.context-menu')) {
+        hideContextMenu();
+    }
+});
