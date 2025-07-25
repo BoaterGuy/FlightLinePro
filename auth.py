@@ -57,6 +57,7 @@ def login():
                         response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
                         response.headers['Pragma'] = 'no-cache'
                         response.headers['Expires'] = '0'
+                        response.headers['Location'] = '/'
                         return response
                 else:
                     flash('Your account has been deactivated. Please contact your administrator.', 'error')

@@ -119,7 +119,7 @@
             {% endif %}
         {% endwith %}
         
-        <form method="POST" action="/auth/login" autocomplete="on">
+        <form method="POST" action="/auth/login" autocomplete="on" id="loginForm">
             <div class="mb-3">
                 <label for="username" class="form-label">
                     <i class="fas fa-user me-2"></i>Username or Email
@@ -153,5 +153,53 @@
     </div>
     
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Simple form handler that forces redirect after successful login
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const button = this.querySelector('.btn-login');
+            
+            // Show loading state
+            button.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Signing In...';
+            button.disabled = true;
+            
+            fetch('/auth/login', {
+                method: 'POST',
+                body: formData,
+                credentials: 'include',
+                redirect: 'manual'  // Handle redirect manually
+            })
+            .then(response => {
+                if (response.status === 302 || response.type === 'opaqueredirect') {
+                    // Login successful, redirect to main page
+                    window.location.replace('/');
+                } else if (response.ok) {
+                    // Check if we can access the main page (might already be logged in)
+                    return fetch('/', { credentials: 'include' });
+                } else {
+                    // Login failed, reload page to show errors
+                    window.location.reload();
+                }
+            })
+            .then(response => {
+                if (response && response.ok) {
+                    // Already logged in, go to main page
+                    window.location.replace('/');
+                } else if (response) {
+                    // Reload to show login errors
+                    window.location.reload();
+                }
+            })
+            .catch(error => {
+                console.log('Login error:', error);
+                // Reset button and reload
+                button.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>Sign In';
+                button.disabled = false;
+                window.location.reload();
+            });
+        });
+    </script>
 </body>
 </html>
