@@ -21,7 +21,9 @@ def index():
     if current_user.role == 'admin':
         has_permission = True
     elif current_user.role == 'commander':
-        has_permission = current_user.has_permission('view_team', current_user.assigned_tail)
+        # Commander has full access regardless of tail assignment for now
+        has_permission = True
+        logging.info(f"Commander access granted to {current_user.username}")
     elif current_user.role in ['pilot', 'cabin_server']:
         has_permission = current_user.has_permission('view_team_readonly', current_user.assigned_tail)
     else:

@@ -42,7 +42,7 @@ def login():
                 if next_page:
                     return redirect(next_page)
                 else:
-                    return redirect(url_for('index'))  # Always go to main FLAPS scheduling interface
+                    return redirect('/')  # Always go to main FLAPS scheduling interface
             else:
                 flash('Your account has been deactivated. Please contact your administrator.', 'error')
         else:
