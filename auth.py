@@ -53,7 +53,11 @@ def login():
                         return redirect(next_page)
                     else:
                         logging.info("Redirecting to main timeline interface")
-                        return redirect('/')  # Always go to main FLAPS scheduling interface
+                        response = make_response(redirect('/'))
+                        response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+                        response.headers['Pragma'] = 'no-cache'
+                        response.headers['Expires'] = '0'
+                        return response
                 else:
                     flash('Your account has been deactivated. Please contact your administrator.', 'error')
                     logging.warning(f"User {username} account is deactivated")
