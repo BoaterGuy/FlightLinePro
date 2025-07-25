@@ -40,11 +40,14 @@ def login():
                 # Redirect to main FLAPS interface (always the scheduling chart)
                 next_page = request.args.get('next')
                 if next_page:
+                    logging.info(f"Redirecting to next page: {next_page}")
                     return redirect(next_page)
                 else:
+                    logging.info("Redirecting to main timeline interface")
                     return redirect('/')  # Always go to main FLAPS scheduling interface
             else:
                 flash('Your account has been deactivated. Please contact your administrator.', 'error')
+                logging.warning(f"User {username} account is deactivated")
         else:
             flash('Invalid username or password.', 'error')
             logging.warning(f"Failed login attempt for username: {username}")
