@@ -19,8 +19,11 @@ def login():
         username = request.form.get('username')
         password = request.form.get('password')
         
+        logging.info(f"Login attempt - Username: {username}, Password provided: {bool(password)}")
+        
         if not username or not password:
             flash('Please enter both username and password.', 'error')
+            logging.warning(f"Login failed - missing credentials: username={bool(username)}, password={bool(password)}")
             return render_template('auth/login.html')
         
         # Find user by username or email
@@ -28,29 +31,38 @@ def login():
             (User.username == username) | (User.email == username)
         ).first()
         
-        if user and user.check_password(password):
-            if user.is_active:
-                login_user(user, remember=True)
-                session['user_role'] = user.role
-                session['user_permissions'] = get_user_permissions(user.role)
-                
-                logging.info(f"User {user.username} ({user.role}) logged in successfully")
-                logging.info(f"Session data: role={session.get('user_role')}, permissions={session.get('user_permissions')}")
-                
-                # Redirect to main FLAPS interface (always the scheduling chart)
-                next_page = request.args.get('next')
-                if next_page:
-                    logging.info(f"Redirecting to next page: {next_page}")
-                    return redirect(next_page)
+        logging.info(f"User lookup result: {user.username if user else 'Not found'}")
+        
+        if user:
+            password_valid = user.check_password(password)
+            logging.info(f"Password check for {user.username}: {password_valid}")
+            
+            if password_valid:
+                if user.is_active:
+                    login_user(user, remember=True)
+                    session['user_role'] = user.role
+                    session['user_permissions'] = get_user_permissions(user.role)
+                    
+                    logging.info(f"✓ User {user.username} ({user.role}) logged in successfully")
+                    logging.info(f"Session data: role={session.get('user_role')}, permissions={session.get('user_permissions')}")
+                    
+                    # Redirect to main FLAPS interface (always the scheduling chart)
+                    next_page = request.args.get('next')
+                    if next_page:
+                        logging.info(f"Redirecting to next page: {next_page}")
+                        return redirect(next_page)
+                    else:
+                        logging.info("Redirecting to main timeline interface")
+                        return redirect('/')  # Always go to main FLAPS scheduling interface
                 else:
-                    logging.info("Redirecting to main timeline interface")
-                    return redirect('/')  # Always go to main FLAPS scheduling interface
+                    flash('Your account has been deactivated. Please contact your administrator.', 'error')
+                    logging.warning(f"User {username} account is deactivated")
             else:
-                flash('Your account has been deactivated. Please contact your administrator.', 'error')
-                logging.warning(f"User {username} account is deactivated")
+                flash('Invalid username or password.', 'error')
+                logging.warning(f"Password verification failed for user: {username}")
         else:
             flash('Invalid username or password.', 'error')
-            logging.warning(f"Failed login attempt for username: {username}")
+            logging.warning(f"User not found: {username}")
     
     return render_template('auth/login.html')
 

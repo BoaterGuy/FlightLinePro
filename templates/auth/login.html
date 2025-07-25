@@ -170,10 +170,23 @@
         <script>
         // Debug form submission
         document.getElementById('loginForm').addEventListener('submit', function(e) {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
             console.log('Form submitting with:', {
-                username: document.getElementById('username').value,
-                password: document.getElementById('password').value ? '***' : 'empty'
+                username: username,
+                password: password ? '***' : 'empty',
+                action: this.action,
+                method: this.method
             });
+            
+            // Don't prevent default - let form submit normally
+            // Just log for debugging
+        });
+        
+        // Also log if form gets reset
+        document.getElementById('loginForm').addEventListener('reset', function() {
+            console.log('Form was reset');
         });
         </script>
         
