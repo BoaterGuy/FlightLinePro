@@ -60,6 +60,11 @@ def style_css():
     """Serve the main stylesheet"""
     return send_from_directory('static', 'style.css', mimetype='text/css')
 
+@app.route('/favicon.ico')
+def favicon():
+    """Serve favicon"""
+    return send_from_directory('static', 'favicon.ico', mimetype='image/x-icon')
+
 
 @app.route('/schedule_table.css')
 def schedule_table_css():
