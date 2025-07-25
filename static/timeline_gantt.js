@@ -7,6 +7,7 @@
 let timeline = null;
 let scheduleData = [];
 let filteredCodes = new Set();
+let activeFilters = new Set(); // Fix for dropdown filters
 let currentView = 'month';
 let pilotsData = [];
 let crewMetricsVisible = false;
@@ -1446,12 +1447,18 @@ function initializeCodeFilters() {
         link.className = 'dropdown-item';
         link.href = '#';
         link.innerHTML = `<span class="duty-${code}" style="display: inline-block; width: 20px; height: 16px; border-radius: 4px; margin-right: 8px; text-align: center; font-size: 0.7rem; line-height: 16px;">${code}</span>${codeNames[code]}`;
-        link.onclick = (e) => {
+        link.addEventListener('click', (e) => {
             e.preventDefault();
-            toggleFilter(code);
+            // Simple toggle filter logic
+            if (activeFilters.has(code)) {
+                activeFilters.delete(code);
+            } else {
+                activeFilters.add(code);
+            }
             link.classList.toggle('active');
             updateActiveFiltersDisplay();
-        };
+            applyFilters();
+        });
         listItem.appendChild(link);
         filterDropdown.appendChild(listItem);
     });
@@ -1474,6 +1481,35 @@ function updateActiveFiltersDisplay() {
 }
 
 /**
+ * Apply active filters to timeline
+ */
+function applyFilters() {
+    if (!timeline || !scheduleData) return;
+    
+    let filteredData = scheduleData;
+    
+    // Apply code filters if any are active
+    if (activeFilters && activeFilters.size > 0) {
+        filteredData = scheduleData.filter(assignment => 
+            activeFilters.has(assignment.duty_code)
+        );
+    }
+    
+    const items = new vis.DataSet(filteredData.map(assignment => ({
+        id: assignment.id,
+        group: assignment.pilotId,
+        content: `<span class="duty-${assignment.duty_code}">${assignment.duty_code}</span>`,
+        start: new Date(assignment.start_date),
+        end: new Date(assignment.end_date),
+        duty_code: assignment.duty_code,
+        className: `duty-${assignment.duty_code}`,
+        title: `${assignment.first_name} ${assignment.last_name}: ${assignment.duty_code} (${assignment.start_date} - ${assignment.end_date})`
+    })));
+    
+    timeline.setItems(items);
+}
+
+/**
  * Clear all active filters
  */
 function clearAllFilters() {
@@ -1483,7 +1519,7 @@ function clearAllFilters() {
     });
     
     // Reset active filters
-    if (typeof activeFilters !== 'undefined') {
+    if (activeFilters) {
         activeFilters.clear();
     }
     
@@ -1491,19 +1527,7 @@ function clearAllFilters() {
     updateActiveFiltersDisplay();
     
     // Show all items in timeline
-    if (timeline && scheduleData) {
-        const items = new vis.DataSet(scheduleData.map(assignment => ({
-            id: assignment.id,
-            group: assignment.pilotId,
-            content: `<span class="duty-${assignment.duty_code}">${assignment.duty_code}</span>`,
-            start: new Date(assignment.start_date),
-            end: new Date(assignment.end_date),
-            duty_code: assignment.duty_code,
-            className: `duty-${assignment.duty_code}`,
-            title: createTooltipContent(assignment, assignment.duty_code)
-        })));
-        timeline.setItems(items);
-    }
+    applyFilters();
     
     console.log('🔄 All filters cleared');
 }

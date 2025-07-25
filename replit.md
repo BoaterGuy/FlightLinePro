@@ -121,6 +121,16 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
+### July 25, 2025 - UI Cleanup & Filter System Enhancement
+- **Dropdown Filter Implementation**: Converted filter badges to clean Bootstrap dropdown menu with assignment type icons
+- **Simple Color-Coded Legend**: Added legend panel below timeline showing all assignment codes with their colors and descriptions
+- **Schedule Visibility Control**: Added "View in schedule" checkbox to crew member form for better control over timeline display
+- **Database Enhancement**: Added view_in_schedule column to users table for schedule visibility preference tracking
+- **Error Resolution**: Fixed JavaScript console errors preventing timeline loading and updated vis-timeline to latest version
+- **Deprecation Warning Fix**: Updated vis-timeline CDN links to latest stable version to resolve "This build has been deprecated" warnings
+- **Active Filter Display**: Enhanced dropdown filters with active filter indicator and streamlined clear functionality
+- **Professional Interface**: Cleaner, more organized layout with better control over displayed data
+
 ### July 24, 2025 - FLAPS Main Interface Redesign & Multi-Tenant Architecture
 - **Main Interface Consolidation**: Professional Gantt scheduling chart is now the homepage for all users - FLAPS scheduling is the heartbeat of the application
 - **Unified Access Point**: All users (Admin, Commander, Pilot, Cabin Server) access the same core FLAPS scheduling interface with role-based permissions
