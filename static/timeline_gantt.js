@@ -121,100 +121,25 @@ function calculateTrainingStatus(completedDate, trainingType) {
 document.addEventListener('DOMContentLoaded', function() {
     console.log('🚀 Initializing Timeline Gantt Chart...');
     
-    // Initialize filter badges
-    initializeFilters();
+    // Skip filter initialization for now - focusing on core timeline functionality
     
     // Load data and initialize chart
     loadScheduleData();
 });
 
-/**
- * Initialize dropdown filters based on actual HTML structure
- */
-function initializeFilters() {
-    try {
-        const filterDropdownMenu = document.getElementById('filterDropdownMenu');
-        
-        if (!filterDropdownMenu) {
-            console.warn('Filter dropdown menu not found');
-            return;
-        }
-        
-        if (!DUTY_TYPES || typeof DUTY_TYPES !== 'object') {
-            console.error('DUTY_TYPES not defined or invalid');
-            return;
-        }
-        
-        // Clear existing items
-        filterDropdownMenu.innerHTML = '';
-        
-        // Create dropdown items for each duty type
-        Object.entries(DUTY_TYPES).forEach(([code, config]) => {
-            if (!config) return;
-            
-            const listItem = document.createElement('li');
-            const link = document.createElement('a');
-            link.className = 'dropdown-item d-flex align-items-center';
-            link.href = '#';
-            link.innerHTML = `
-                <span class="duty-indicator duty-${code} me-2" style="background-color: ${config.color}; color: ${config.textColor}; padding: 2px 6px; border-radius: 3px; font-size: 0.7rem;">${code}</span>
-                ${config.name}
-            `;
-            
-            link.addEventListener('click', (e) => {
-                e.preventDefault();
-                toggleFilter(code, link);
-            });
-            
-            listItem.appendChild(link);
-            filterDropdownMenu.appendChild(listItem);
-        });
-        
-        console.log('Filters initialized successfully');
-    } catch (error) {
-        console.error('Error initializing filters:', error);
-    }
-}
+// Filter functions removed temporarily - focusing on core timeline functionality
+
+// Toggle filter function removed temporarily
 
 /**
- * Toggle code filter for dropdown system
- */
-function toggleFilter(code, element) {
-    try {
-        if (activeFilters.has(code)) {
-            activeFilters.delete(code);
-            element.classList.remove('active');
-        } else {
-            activeFilters.add(code);
-            element.classList.add('active');
-        }
-        
-        updateActiveFiltersDisplay();
-        applyFilters();
-    } catch (error) {
-        console.error('Error toggling filter:', error);
-    }
-}
-
-/**
- * Clear all active filters
+ * Clear all active filters - simplified version
  */
 function clearAllFilters() {
-    try {
-        activeFilters.clear();
-        
-        // Remove active class from all dropdown items
-        const dropdownItems = document.querySelectorAll('#filterDropdownMenu .dropdown-item');
-        dropdownItems.forEach(item => item.classList.remove('active'));
-        
-        updateActiveFiltersDisplay();
-        applyFilters();
-    } catch (error) {
-        console.error('Error clearing filters:', error);
-    }
-}
-        
-        if (shouldShow) {
+    console.log('Clear filters clicked');
+/**
+ * Load schedule data from API
+ */
+function loadScheduleData() {
             filteredItems.push(item);
         }
     });
@@ -1573,44 +1498,10 @@ function updateActiveFiltersDisplay() {
 }
 
 /**
- * Apply active filters to timeline
+ * Update active filters display - simplified
  */
-function applyFilters() {
-    if (!timeline || !scheduleData || !Array.isArray(scheduleData)) return;
-    
-    let filteredData = scheduleData;
-    
-    // Apply code filters if any are active
-    if (activeFilters && activeFilters.size > 0) {
-        filteredData = scheduleData.filter(assignment => 
-            assignment && assignment.duty_code && activeFilters.has(assignment.duty_code)
-        );
-    }
-    
-    try {
-        const itemsData = filteredData.map(assignment => {
-            if (!assignment || !assignment.id || !assignment.pilotId) {
-                console.warn('Invalid assignment data:', assignment);
-                return null;
-            }
-            
-            return {
-                id: assignment.id,
-                group: assignment.pilotId,
-                content: `<span class="duty-${assignment.duty_code || 'unknown'}">${assignment.duty_code || '?'}</span>`,
-                start: new Date(assignment.start_date || Date.now()),
-                end: new Date(assignment.end_date || Date.now()),
-                duty_code: assignment.duty_code || 'unknown',
-                className: `duty-${assignment.duty_code || 'unknown'}`,
-                title: `${assignment.first_name || 'Unknown'} ${assignment.last_name || 'Pilot'}: ${assignment.duty_code || '?'} (${assignment.start_date || 'Unknown'} - ${assignment.end_date || 'Unknown'})`
-            };
-        }).filter(item => item !== null);
-        
-        const items = new vis.DataSet(itemsData);
-        timeline.setItems(items);
-    } catch (error) {
-        console.error('Error applying filters:', error);
-    }
+function updateActiveFiltersDisplay() {
+    console.log('Update filters display');
 }
 
 /**
