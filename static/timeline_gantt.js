@@ -230,7 +230,9 @@ function initializeTimeline() {
     const container = document.getElementById('timelineContainer');
     
     // Filter to only ACTIVE pilots who have schedule assignments AND are set to view in schedule
-    const pilotsWithSchedules = pilotsData.filter(pilot => {
+    const pilotsWithSchedules = Array.isArray(pilotsData) ? pilotsData.filter(pilot => {
+        if (!pilot || !pilot.id) return false;
+        
         // Check if pilot is active
         if (pilot.status !== 'active') return false;
         
@@ -238,55 +240,86 @@ function initializeTimeline() {
         if (pilot.view_in_schedule === false) return false;
         
         // Check if pilot has any schedule assignments
-        const hasAssignments = scheduleData.some(assignment => assignment.pilotId === pilot.id);
+        if (!Array.isArray(scheduleData)) return false;
+        const hasAssignments = scheduleData.some(assignment => 
+            assignment && assignment.pilotId === pilot.id
+        );
         return hasAssignments;
-    });
+    }) : [];
     
-    // Create groups (only active pilots with schedules)
-    const groups = new vis.DataSet(
-        pilotsWithSchedules.map(pilot => {
+    // Create groups (only active pilots with schedules) with error handling
+    let groups;
+    try {
+        const groupsData = pilotsWithSchedules.map(pilot => {
+            if (!pilot || !pilot.id) return null;
+            
             const displayName = pilot.first_name && pilot.last_name ? 
                 `${pilot.first_name} ${pilot.last_name}` : 
-                pilot.username;
+                pilot.username || `Pilot ${pilot.id}`;
+                
             return {
                 id: pilot.id,
                 content: `<div style="font-weight: 500; color: #e2e8f0;">${displayName}</div>`,
-                title: `${displayName} - ${pilot.email} (${pilot.pilot_position || 'Pilot'})`
+                title: `${displayName} - ${pilot.email || 'No email'} (${pilot.pilot_position || 'Pilot'})`
             };
-        })
-    );
+        }).filter(group => group !== null);
+        
+        groups = new vis.DataSet(groupsData);
+    } catch (error) {
+        console.error('Error creating timeline groups:', error);
+        groups = new vis.DataSet([]);
+    }
     
-    // Create items (assignments) - adjust for database field names
-    const items = new vis.DataSet(
-        scheduleData.map(assignment => {
-            const dutyCode = assignment.code || assignment.duty_code;
+    // Create items (assignments) with error handling - adjust for database field names
+    let items;
+    try {
+        const validScheduleData = Array.isArray(scheduleData) ? scheduleData.filter(assignment => 
+            assignment && (assignment.blockId || assignment.block_id) && assignment.pilotId
+        ) : [];
+        
+        const itemsData = validScheduleData.map(assignment => {
+            const dutyCode = assignment.code || assignment.duty_code || 'P';
             const dutyType = DUTY_TYPES[dutyCode] || { color: '#6b7280', textColor: 'white' };
             
-            // Ensure dates are properly formatted
-            const startDate = new Date(assignment.startDate);
-            const endDate = new Date(assignment.endDate);
+            // Ensure dates are properly formatted with fallback
+            let startDate, endDate;
+            try {
+                startDate = new Date(assignment.startDate || assignment.start_date || Date.now());
+                endDate = new Date(assignment.endDate || assignment.end_date || Date.now());
+            } catch (dateError) {
+                console.warn('Invalid date in assignment:', assignment);
+                startDate = new Date();
+                endDate = new Date();
+            }
             
             // Add one day to end date to make it inclusive (vis-timeline uses exclusive end dates)
             const inclusiveEndDate = new Date(endDate);
             inclusiveEndDate.setDate(inclusiveEndDate.getDate() + 1);
             
             return {
-                id: assignment.blockId || assignment.block_id,
+                id: assignment.blockId || assignment.block_id || `temp_${Math.random()}`,
                 group: assignment.pilotId,
                 start: startDate,
                 end: inclusiveEndDate,
                 content: `<span style="font-weight: 500;">${dutyCode}</span>`,
-                title: createTooltipContent(assignment, dutyCode),
+                title: typeof createTooltipContent === 'function' ? 
+                    createTooltipContent(assignment, dutyCode) : 
+                    `${dutyCode}: ${startDate.toDateString()} - ${endDate.toDateString()}`,
                 style: `background-color: ${dutyType.color}; color: ${dutyType.textColor}; border: 1px solid ${dutyType.color};`,
                 duty_code: dutyCode,
                 block_id: assignment.blockId || assignment.block_id,
                 pilotId: assignment.pilotId,
                 flight_number: assignment.flightNumber || assignment.flight_number,
                 aircraft_tail: assignment.aircraftTail || assignment.aircraft_tail,
-                notes: assignment.notes
+                notes: assignment.notes || ''
             };
-        })
-    );
+        });
+        
+        items = new vis.DataSet(itemsData);
+    } catch (error) {
+        console.error('Error creating timeline items:', error);
+        items = new vis.DataSet([]);
+    }
     
     // Timeline options with enhanced header formatting and selective overlap prevention
     const options = {
@@ -368,8 +401,27 @@ function initializeTimeline() {
         }
     };
     
-    // Create timeline
-    timeline = new vis.Timeline(container, items, groups, options);
+    // Create timeline instance with error handling
+    try {
+        if (!container) {
+            throw new Error('Timeline container not found');
+        }
+        timeline = new vis.Timeline(container, items, groups, options);
+        console.log('Timeline initialized successfully');
+    } catch (error) {
+        console.error('Error creating timeline:', error);
+        // Show error message to user
+        if (container) {
+            container.innerHTML = `
+                <div class="alert alert-danger">
+                    <h5>Timeline Loading Error</h5>
+                    <p>Unable to load the timeline chart. Please refresh the page or contact support.</p>
+                    <small>Error: ${error.message}</small>
+                </div>
+            `;
+        }
+        return;
+    }
     
     // Set dynamic height based on number of active pilots with schedules
     adjustTimelineHeight(pilotsWithSchedules);
@@ -1484,29 +1536,41 @@ function updateActiveFiltersDisplay() {
  * Apply active filters to timeline
  */
 function applyFilters() {
-    if (!timeline || !scheduleData) return;
+    if (!timeline || !scheduleData || !Array.isArray(scheduleData)) return;
     
     let filteredData = scheduleData;
     
     // Apply code filters if any are active
     if (activeFilters && activeFilters.size > 0) {
         filteredData = scheduleData.filter(assignment => 
-            activeFilters.has(assignment.duty_code)
+            assignment && assignment.duty_code && activeFilters.has(assignment.duty_code)
         );
     }
     
-    const items = new vis.DataSet(filteredData.map(assignment => ({
-        id: assignment.id,
-        group: assignment.pilotId,
-        content: `<span class="duty-${assignment.duty_code}">${assignment.duty_code}</span>`,
-        start: new Date(assignment.start_date),
-        end: new Date(assignment.end_date),
-        duty_code: assignment.duty_code,
-        className: `duty-${assignment.duty_code}`,
-        title: `${assignment.first_name} ${assignment.last_name}: ${assignment.duty_code} (${assignment.start_date} - ${assignment.end_date})`
-    })));
-    
-    timeline.setItems(items);
+    try {
+        const itemsData = filteredData.map(assignment => {
+            if (!assignment || !assignment.id || !assignment.pilotId) {
+                console.warn('Invalid assignment data:', assignment);
+                return null;
+            }
+            
+            return {
+                id: assignment.id,
+                group: assignment.pilotId,
+                content: `<span class="duty-${assignment.duty_code || 'unknown'}">${assignment.duty_code || '?'}</span>`,
+                start: new Date(assignment.start_date || Date.now()),
+                end: new Date(assignment.end_date || Date.now()),
+                duty_code: assignment.duty_code || 'unknown',
+                className: `duty-${assignment.duty_code || 'unknown'}`,
+                title: `${assignment.first_name || 'Unknown'} ${assignment.last_name || 'Pilot'}: ${assignment.duty_code || '?'} (${assignment.start_date || 'Unknown'} - ${assignment.end_date || 'Unknown'})`
+            };
+        }).filter(item => item !== null);
+        
+        const items = new vis.DataSet(itemsData);
+        timeline.setItems(items);
+    } catch (error) {
+        console.error('Error applying filters:', error);
+    }
 }
 
 /**
