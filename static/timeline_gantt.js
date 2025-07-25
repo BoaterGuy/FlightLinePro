@@ -129,50 +129,90 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 /**
- * Initialize code filter badges
+ * Initialize dropdown filters based on actual HTML structure
  */
 function initializeFilters() {
-    const filtersContainer = document.getElementById('codeFilters');
-    
-    Object.entries(DUTY_TYPES).forEach(([code, config]) => {
-        const badge = document.createElement('div');
-        badge.className = `filter-badge duty-${code}`;
-        badge.textContent = `${code} - ${config.name}`;
-        badge.style.backgroundColor = config.color;
-        badge.style.color = config.textColor;
-        badge.dataset.code = code;
+    try {
+        const filterDropdownMenu = document.getElementById('filterDropdownMenu');
         
-        badge.addEventListener('click', () => toggleFilter(code, badge));
-        filtersContainer.appendChild(badge);
-    });
-}
-
-/**
- * Toggle code filter
- */
-function toggleFilter(code, badge) {
-    if (filteredCodes.has(code)) {
-        filteredCodes.delete(code);
-        badge.classList.remove('active');
-    } else {
-        filteredCodes.add(code);
-        badge.classList.add('active');
+        if (!filterDropdownMenu) {
+            console.warn('Filter dropdown menu not found');
+            return;
+        }
+        
+        if (!DUTY_TYPES || typeof DUTY_TYPES !== 'object') {
+            console.error('DUTY_TYPES not defined or invalid');
+            return;
+        }
+        
+        // Clear existing items
+        filterDropdownMenu.innerHTML = '';
+        
+        // Create dropdown items for each duty type
+        Object.entries(DUTY_TYPES).forEach(([code, config]) => {
+            if (!config) return;
+            
+            const listItem = document.createElement('li');
+            const link = document.createElement('a');
+            link.className = 'dropdown-item d-flex align-items-center';
+            link.href = '#';
+            link.innerHTML = `
+                <span class="duty-indicator duty-${code} me-2" style="background-color: ${config.color}; color: ${config.textColor}; padding: 2px 6px; border-radius: 3px; font-size: 0.7rem;">${code}</span>
+                ${config.name}
+            `;
+            
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                toggleFilter(code, link);
+            });
+            
+            listItem.appendChild(link);
+            filterDropdownMenu.appendChild(listItem);
+        });
+        
+        console.log('Filters initialized successfully');
+    } catch (error) {
+        console.error('Error initializing filters:', error);
     }
-    
-    applyFilters();
 }
 
 /**
- * Apply filters to timeline
+ * Toggle code filter for dropdown system
  */
-function applyFilters() {
-    if (!timeline) return;
-    
-    const items = timeline.itemsData;
-    const filteredItems = [];
-    
-    items.forEach(item => {
-        const shouldShow = filteredCodes.size === 0 || filteredCodes.has(item.duty_code);
+function toggleFilter(code, element) {
+    try {
+        if (activeFilters.has(code)) {
+            activeFilters.delete(code);
+            element.classList.remove('active');
+        } else {
+            activeFilters.add(code);
+            element.classList.add('active');
+        }
+        
+        updateActiveFiltersDisplay();
+        applyFilters();
+    } catch (error) {
+        console.error('Error toggling filter:', error);
+    }
+}
+
+/**
+ * Clear all active filters
+ */
+function clearAllFilters() {
+    try {
+        activeFilters.clear();
+        
+        // Remove active class from all dropdown items
+        const dropdownItems = document.querySelectorAll('#filterDropdownMenu .dropdown-item');
+        dropdownItems.forEach(item => item.classList.remove('active'));
+        
+        updateActiveFiltersDisplay();
+        applyFilters();
+    } catch (error) {
+        console.error('Error clearing filters:', error);
+    }
+}
         
         if (shouldShow) {
             filteredItems.push(item);
