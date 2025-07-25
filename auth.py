@@ -24,7 +24,7 @@ def login():
         if not username or not password:
             flash('Please enter both username and password.', 'error')
             logging.warning(f"Login failed - missing credentials: username={bool(username)}, password={bool(password)}")
-            return render_template('auth/login.html')
+            return render_template('auth/login_clean.html')
         
         # Find user by username or email
         user = User.query.filter(
@@ -64,7 +64,7 @@ def login():
             flash('Invalid username or password.', 'error')
             logging.warning(f"User not found: {username}")
     
-    return render_template('auth/login.html')
+    return render_template('auth/login_clean.html')
 
 @auth_bp.route('/logout')
 @login_required
