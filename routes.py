@@ -811,6 +811,13 @@ def fullcalendar_page():
     return send_from_directory('static', 'fullcalendar.html')
 
 
+@app.route('/fullcalendar-test')
+@login_required
+def fullcalendar_test():
+    """Serve the FullCalendar test page"""
+    return send_from_directory('static', 'fullcalendar-simple.html')
+
+
 @app.route('/api/fullcalendar-data')
 @login_required
 def get_fullcalendar_data():
