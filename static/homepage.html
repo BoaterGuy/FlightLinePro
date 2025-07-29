@@ -229,6 +229,21 @@
             display: flex !important;
             align-items: center !important;
             padding-left: 10px !important;
+            height: 60px !important;
+            min-height: 60px !important;
+            max-height: 60px !important;
+        }
+
+        .vis-labelset .vis-vlabel {
+            height: 60px !important;
+            min-height: 60px !important;
+            max-height: 60px !important;
+        }
+
+        .vis-foreground .vis-group {
+            height: 60px !important;
+            min-height: 60px !important;
+            max-height: 60px !important;
         }
 
         .vis-grid.vis-minor {
@@ -739,14 +754,45 @@
                     setTimeout(() => {
                         addWeekendHighlighting();
                         addDOWLabels();
+                        ensureConsistentRowHeights();
                     }, 100);
                 });
                 
-                // Initial setup - only DOW and weekend highlighting
+                // Initial setup - DOW, weekend highlighting, and consistent row heights
                 setTimeout(() => {
                     addWeekendHighlighting();
                     addDOWLabels();
+                    ensureConsistentRowHeights();
                 }, 500);
+
+                function ensureConsistentRowHeights() {
+                    try {
+                        // Only fix row heights without affecting timeline flexibility
+                        const labels = container.querySelectorAll('.vis-label');
+                        const vlabels = container.querySelectorAll('.vis-labelset .vis-vlabel');
+                        const groups = container.querySelectorAll('.vis-foreground .vis-group');
+                        
+                        labels.forEach(label => {
+                            label.style.height = '60px';
+                            label.style.minHeight = '60px';
+                            label.style.maxHeight = '60px';
+                        });
+                        
+                        vlabels.forEach(vlabel => {
+                            vlabel.style.height = '60px';
+                            vlabel.style.minHeight = '60px';
+                            vlabel.style.maxHeight = '60px';
+                        });
+                        
+                        groups.forEach(group => {
+                            group.style.height = '60px';
+                            group.style.minHeight = '60px';
+                            group.style.maxHeight = '60px';
+                        });
+                    } catch (error) {
+                        console.log('Row height consistency error:', error);
+                    }
+                }
                 
 
                 
