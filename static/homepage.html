@@ -227,6 +227,17 @@
             color: white !important;
         }
 
+        /* DOW label styling */
+        .dow-label {
+            font-size: 10px;
+            opacity: 0.6;
+            line-height: 1;
+            color: white;
+            text-align: center;
+            margin-top: 2px;
+            display: block;
+        }
+
         .vis-text.vis-minor small {
             color: #ffff00 !important;
             font-weight: bold !important;
@@ -947,6 +958,13 @@
                         applyItemColors();
                     }, 300);
                 });
+
+                timeline.on('redraw', function () {
+                    setTimeout(() => {
+                        addDOWLabels();
+                        addWeekendHighlighting();
+                    }, 300);
+                });
                 
                 // Initial setup with longer delay to ensure DOM is ready
                 setTimeout(() => {
@@ -1098,19 +1116,35 @@
                         
                         console.log(`Found ${labels.length} minor text elements for DOW labels`);
 
-                        // Get timeline window to calculate dates from actual timeline data
-                        const window = timeline.getWindow();
-                        const startDate = new Date(window.start);
-                        console.log(`Timeline start date: ${startDate.toDateString()}`);
-
                         labels.forEach((el, index) => {
-                            // Calculate actual date based on timeline start date and index
-                            const actualDate = new Date(startDate);
-                            actualDate.setDate(startDate.getDate() + index);
+                            // Parse the actual date from the header text
+                            const headerText = el.innerText.trim();
+                            const dayNumber = headerText.split('\n')[0].trim();
+                            
+                            // Skip if we can't find a valid day number
+                            if (!dayNumber || isNaN(parseInt(dayNumber))) {
+                                console.log(`Skipping invalid day number: "${dayNumber}"`);
+                                return;
+                            }
+
+                            // Find the month from the major header
+                            const monthEl = el.closest('.vis-time-axis').querySelector('.vis-text.vis-major');
+                            if (!monthEl) {
+                                console.log('No month header found');
+                                return;
+                            }
+
+                            const monthText = monthEl.innerText.trim();
+                            const monthName = monthText.split(' ')[0]; // Extract "August" from "August 2025"
+                            const year = monthText.split(' ')[1] || '2025'; // Extract year or default to 2025
+
+                            // Create a proper date string and parse it
+                            const dateString = `${monthName} ${dayNumber}, ${year}`;
+                            const actualDate = new Date(dateString);
                             
                             // Skip if date is invalid
                             if (isNaN(actualDate)) {
-                                console.log(`Invalid calculated date for index ${index}`);
+                                console.log(`Invalid date: ${dateString}`);
                                 return;
                             }
 
@@ -1118,22 +1152,22 @@
                             const isoDate = actualDate.toISOString().split('T')[0];
                             el.setAttribute('data-date', isoDate);
 
-                            // Create DOW label element
+                            // Create DOW label element and append to the header cell
                             const dowDiv = document.createElement('div');
                             dowDiv.className = 'dow-label';
                             dowDiv.textContent = dow;
                             dowDiv.style.cssText = `
                                 font-size: 10px;
                                 color: white;
-                                opacity: 0.5;
-                                margin-top: 2px;
-                                text-align: center;
+                                opacity: 0.6;
                                 line-height: 1;
+                                text-align: center;
+                                margin-top: 2px;
                                 display: block;
                             `;
                             el.appendChild(dowDiv);
                             
-                            console.log(`Added ${dow} for ${actualDate.toDateString()} (${isoDate}) - Day ${actualDate.getDay()}`);
+                            console.log(`Added ${dow} for ${actualDate.toDateString()} (Day ${dayNumber}, ${monthName} ${year}) - Day of week: ${actualDate.getDay()}`);
                         });
                         
                         console.log(`addDOWLabels completed - processed ${labels.length} elements`);
