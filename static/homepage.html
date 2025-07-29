@@ -842,6 +842,17 @@
                     editable: true,
                     selectable: true,
                     groupOrder: 'content',
+                    // Snap to day boundaries
+                    snap: function(date, scale, step) {
+                        const hour = date.getHours();
+                        if (hour < 12) {
+                            // Snap to start of day (midnight)
+                            return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0);
+                        } else {
+                            // Snap to start of next day
+                            return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1, 0, 0, 0, 0);
+                        }
+                    },
                     // Remove group height restrictions for flexible sizing
                     template: function (item, element, data) {
                         // Apply proper CSS class for color coding without extra styling
@@ -908,6 +919,49 @@
                     } else {
                         selectedItemId = null;
                     }
+                });
+
+                // Enhanced drag/move handling with day snapping
+                timeline.on('itemover', function (props) {
+                    // Add visual feedback during drag operations
+                    if (props.item) {
+                        const element = document.querySelector(`[data-id="${props.item}"]`);
+                        if (element) {
+                            element.style.opacity = '0.8';
+                        }
+                    }
+                });
+
+                timeline.on('itemout', function (props) {
+                    // Remove visual feedback
+                    if (props.item) {
+                        const element = document.querySelector(`[data-id="${props.item}"]`);
+                        if (element) {
+                            element.style.opacity = '1';
+                        }
+                    }
+                });
+
+                // Handle drag operations with day snapping
+                timeline.on('itemupdated', function (props) {
+                    props.forEach(function(itemId) {
+                        const item = timeline.itemsData.get(itemId);
+                        if (item) {
+                            // Ensure start and end are snapped to day boundaries
+                            const startOfDay = new Date(item.start);
+                            startOfDay.setHours(0, 0, 0, 0);
+                            
+                            const endOfDay = new Date(item.end);
+                            endOfDay.setHours(0, 0, 0, 0);
+                            
+                            // Update item with snapped times
+                            item.start = startOfDay;
+                            item.end = endOfDay;
+                            
+                            timeline.itemsData.update(item);
+                            console.log(`Snapped item ${itemId} to day boundaries:`, item.start, 'to', item.end);
+                        }
+                    });
                 });
                 
                 // Initial setup - DOW, weekend highlighting, and consistent row heights
