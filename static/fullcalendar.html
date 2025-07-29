@@ -453,14 +453,27 @@
             async function loadScheduleData() {
                 try {
                     showLoading(true);
-                    const response = await fetch('/api/fullcalendar-data');
+                    console.log('Loading schedule data from API...');
+                    
+                    const response = await fetch('/api/fullcalendar-data', {
+                        method: 'GET',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        }
+                    });
+                    
+                    console.log('API response status:', response.status);
                     
                     if (!response.ok) {
+                        if (response.status === 302 || response.status === 401) {
+                            throw new Error('Authentication required. Please login first.');
+                        }
                         throw new Error(`HTTP error! status: ${response.status}`);
                     }
                     
                     scheduleData = await response.json();
-                    console.log('Schedule data loaded:', scheduleData.length, 'crew members');
+                    console.log('Schedule data loaded successfully:', scheduleData.length, 'crew members');
                     
                     hideError();
                     return scheduleData;

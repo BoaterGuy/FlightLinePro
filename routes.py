@@ -816,22 +816,28 @@ def fullcalendar_page():
 def get_fullcalendar_data():
     """Get schedule data formatted for FullCalendar"""
     try:
+        logging.info(f"FullCalendar data request from user: {current_user.username}, role: {current_user.role}")
+        
         # Query users with their schedule blocks
         if current_user.role == 'admin':
             # Admin can see all users
             users = User.query.filter_by(is_active=True).all()
+            logging.info(f"Admin user accessing all {len(users)} active users")
         elif current_user.role == 'commander':
             # Commander can see their team members
             users = User.query.filter(
                 User.assigned_tail == current_user.assigned_tail,
                 User.is_active == True
             ).all()
+            logging.info(f"Commander user accessing {len(users)} team members for tail {current_user.assigned_tail}")
         elif current_user.role in ['crew_scheduler', 'scheduler']:
             # Schedulers can see all users
             users = User.query.filter_by(is_active=True).all()
+            logging.info(f"Scheduler user accessing all {len(users)} active users")
         else:
             # Other roles can only see themselves
             users = [current_user]
+            logging.info(f"Standard user accessing own data only")
         
         result = []
         for user in users:
@@ -841,13 +847,13 @@ def get_fullcalendar_data():
             user_data = {
                 'id': user.id,
                 'username': user.username,
-                'first_name': user.first_name,
-                'last_name': user.last_name,
-                'email': user.email,
-                'role': user.role,
-                'crew_role': user.crew_role,
-                'assigned_tail': user.assigned_tail,
-                'pilot_position': user.pilot_position,
+                'first_name': user.first_name or '',
+                'last_name': user.last_name or '',
+                'email': user.email or '',
+                'role': user.role or '',
+                'crew_role': user.crew_role or '',
+                'assigned_tail': user.assigned_tail or '',
+                'pilot_position': user.pilot_position or '',
                 'schedule_blocks': []
             }
             
@@ -856,22 +862,25 @@ def get_fullcalendar_data():
                     'id': block.id,
                     'start_date': block.start_date.isoformat(),
                     'end_date': block.end_date.isoformat(),
-                    'duty_type': block.duty_type,
-                    'flight_number': block.flight_number,
-                    'aircraft_tail': block.aircraft_tail,
-                    'notes': block.notes,
-                    'trip_status': block.trip_status,
+                    'duty_type': block.duty_type or '',
+                    'flight_number': block.flight_number or '',
+                    'aircraft_tail': block.aircraft_tail or '',
+                    'notes': block.notes or '',
+                    'trip_status': block.trip_status or '',
                     'created_at': block.created_at.isoformat() if block.created_at else None
                 })
             
             result.append(user_data)
         
-        logging.info(f"Retrieved FullCalendar data for {len(result)} users")
-        return jsonify(result)
+        logging.info(f"Retrieved FullCalendar data: {len(result)} users with {sum(len(u['schedule_blocks']) for u in result)} total schedule blocks")
+        
+        response = make_response(jsonify(result))
+        response.headers['Content-Type'] = 'application/json'
+        return response
         
     except Exception as e:
-        logging.error(f"Error retrieving FullCalendar data: {e}")
-        return jsonify({'error': 'Failed to retrieve schedule data'}), 500
+        logging.error(f"Error retrieving FullCalendar data: {e}", exc_info=True)
+        return jsonify({'error': f'Failed to retrieve schedule data: {str(e)}'}), 500
 
 
 # Professional Gantt API Endpoints
