@@ -307,6 +307,18 @@ function initializeTimeline() {
         console.error('Error creating timeline items:', error);
         items = new vis.DataSet([]);
     }
+
+    // Calculate dynamic height based on number of pilots
+    const numberOfPilots = pilotsWithSchedules.length;
+    const baseHeight = 80; // Height per pilot row
+    const headerHeight = 60; // Space for timeline header
+    const minHeight = 300; // Minimum height
+    const calculatedHeight = Math.max(minHeight, (numberOfPilots * baseHeight) + headerHeight);
+    
+    console.log(`📏 Timeline sizing: ${numberOfPilots} pilots, calculated height: ${calculatedHeight}px`);
+    
+    // Apply dynamic height to timeline container
+    container.style.height = `${calculatedHeight}px`;
     
     // Timeline options with enhanced header formatting and selective overlap prevention
     const options = {
@@ -325,6 +337,7 @@ function initializeTimeline() {
         zoomMin: 1000 * 60 * 60 * 24,     // 1 day
         zoomMax: 1000 * 60 * 60 * 24 * 365, // 1 year
         orientation: 'top',
+        height: `${calculatedHeight}px`,
         margin: {
             item: 10,
             axis: 5
@@ -447,19 +460,26 @@ function initializeTimeline() {
  * Adjust timeline container height based on number of active pilots with schedules
  */
 function adjustTimelineHeight(activePilots = null) {
-    const timelineContainer = document.getElementById('dynamicTimelineContainer');
+    const timelineContainer = document.getElementById('timelineContainer');
     if (!timelineContainer) return;
     
     // Use filtered active pilots if provided, otherwise fall back to all pilots data
     const pilotsToCount = activePilots || pilotsData || [];
     
-    // Calculate height: base height + (number of pilots * row height) + header space
-    const baseHeight = 120; // Header and controls (reduced)
-    const rowHeight = 50;   // Height per pilot row (reduced)
-    const headerHeight = 70; // Timeline header height (reduced)
-    const padding = 30;     // Extra padding (reduced)
+    // Calculate height: base header + (number of pilots * row height) + padding
+    const headerHeight = 80; // Timeline header height
+    const rowHeight = 70;    // Height per pilot row  
+    const padding = 40;      // Extra padding
     
-    const calculatedHeight = baseHeight + (pilotsToCount.length * rowHeight) + headerHeight + padding;
+    const calculatedHeight = headerHeight + (pilotsToCount.length * rowHeight) + padding;
+    
+    console.log(`📏 Adjusting timeline height: ${pilotsToCount.length} pilots = ${calculatedHeight}px`);
+    
+    // Apply height to both container and timeline instance
+    timelineContainer.style.height = `${calculatedHeight}px`;
+    if (timeline && timeline.setOptions) {
+        timeline.setOptions({ height: `${calculatedHeight}px` });
+    }
     const minHeight = 350;  // Minimum height (reduced)
     const maxHeight = 650;  // Maximum height (reduced)
     
