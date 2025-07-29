@@ -256,6 +256,15 @@
             line-height: 35px !important;
             font-size: 16px !important;
             font-weight: 600 !important;
+            color: white !important;
+            border: none !important;
+            box-shadow: none !important;
+        }
+
+        .vis-item-content {
+            border: none !important;
+            background: transparent !important;
+            box-shadow: none !important;
         }
 
         /* Color coding for different assignment types */
@@ -817,17 +826,9 @@
                     groupOrder: 'content',
                     // Remove group height restrictions for flexible sizing
                     template: function (item, element, data) {
-                        // Apply proper CSS classes for full item color coding
+                        // Apply proper CSS class for color coding without extra styling
                         element.className = 'vis-item vis-range code-' + item.content;
-                        element.style.cssText = `
-                            height: 35px !important;
-                            min-height: 35px !important;
-                            border-radius: 4px !important;
-                            display: flex !important;
-                            align-items: center !important;
-                            justify-content: center !important;
-                        `;
-                        return '<div class="timeline-item-content" style="display: flex; align-items: center; justify-content: center; height: 35px; width: 100%; font-weight: 600; color: white; font-size: 16px;">' + item.content + '</div>';
+                        return item.content;
                     },
                     margin: {
                         item: 10,
