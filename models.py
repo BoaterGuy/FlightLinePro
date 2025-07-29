@@ -17,7 +17,7 @@ class User(UserMixin, db.Model):
     last_name = db.Column(db.String(50), nullable=True)
     role = db.Column(db.String(20), nullable=False, default='pilot')  # admin, commander, pilot, cabin_server, scheduler, crew_scheduler
     crew_role = db.Column(db.String(20), nullable=False, default='Pilot')  # Pilot, Cabin Server
-    active = db.Column(db.Boolean, default=True)  # Renamed to avoid UserMixin conflict
+    is_active = db.Column(db.Boolean, default=True)  # Active status for the user
     employee_id = db.Column(db.String(20), unique=True, nullable=True)
     
     # Enhanced contact information

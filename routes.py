@@ -148,13 +148,7 @@ def settings_page():
     logging.info(f"Settings access granted to user {current_user.username}")
     return send_from_directory('static', 'settings.html')
 
-@app.route('/admin-dashboard')
-@login_required
-def admin_dashboard():
-    """Admin dashboard with system-wide overview"""
-    if not current_user.has_permission('view_all_teams'):
-        return redirect(url_for('auth.login'))
-    return render_template('admin/dashboard.html')
+
 
 @app.route('/api/admin/dashboard')
 @login_required
@@ -1263,8 +1257,8 @@ def admin_overview():
     try:
         # Get overview statistics
         total_tails = TailNumber.query.filter_by(is_active=True).count()
-        total_commanders = User.query.filter_by(role='commander', active=True).count()
-        total_crew_members = User.query.filter(User.role.in_(['pilot', 'cabin_server']), User.active == True).count()
+        total_commanders = User.query.filter_by(role='commander', is_active=True).count()
+        total_crew_members = User.query.filter(User.role.in_(['pilot', 'cabin_server']), User.is_active == True).count()
         pending_transfers = CrewTransfer.query.filter_by(status='pending').count()
         
         # Get team structure
@@ -1286,7 +1280,7 @@ def admin_overview():
             members = User.query.filter(
                 User.assigned_tail == team.tail_number,
                 User.role.in_(['pilot', 'cabin_server']),
-                User.active == True
+                User.is_active == True
             ).all()
             
             team_structure.append({
@@ -1337,7 +1331,7 @@ def admin_get_tails():
             # Count team members
             member_count = User.query.filter(
                 User.assigned_tail == tail.tail_number,
-                User.active == True
+                User.is_active == True
             ).count()
             
             tail_list.append({
@@ -1452,7 +1446,7 @@ def admin_get_commanders():
             # Count team members
             team_count = User.query.filter(
                 User.commander_id == commander.id,
-                User.active == True
+                User.is_active == True
             ).count()
             
             commander_list.append({
@@ -1462,7 +1456,7 @@ def admin_get_commanders():
                 'last_name': commander.last_name,
                 'email': commander.email,
                 'assigned_tail': commander.assigned_tail,
-                'active': commander.active,
+                'active': commander.is_active,
                 'team_count': team_count
             })
         
