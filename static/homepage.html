@@ -198,6 +198,12 @@
         .vis-time-axis {
             background: rgba(255, 255, 255, 0.05) !important;
             border-bottom: 1px solid var(--border-color) !important;
+            position: relative !important;
+        }
+        
+        /* Make sure timeline headers have enough height for DOW */
+        .vis-time-axis .vis-minor {
+            min-height: 45px !important;
         }
 
         .vis-text {
@@ -227,26 +233,7 @@
             border-left: 2px solid rgba(255, 255, 255, 0.3) !important;
         }
 
-        /* DOW display using CSS pseudo-elements */
-        .vis-time-axis .vis-grid.vis-minor:nth-child(7n+1)::after { content: "Sun"; }
-        .vis-time-axis .vis-grid.vis-minor:nth-child(7n+2)::after { content: "Mon"; }
-        .vis-time-axis .vis-grid.vis-minor:nth-child(7n+3)::after { content: "Tue"; }
-        .vis-time-axis .vis-grid.vis-minor:nth-child(7n+4)::after { content: "Wed"; }
-        .vis-time-axis .vis-grid.vis-minor:nth-child(7n+5)::after { content: "Thu"; }
-        .vis-time-axis .vis-grid.vis-minor:nth-child(7n+6)::after { content: "Fri"; }
-        .vis-time-axis .vis-grid.vis-minor:nth-child(7n+7)::after { content: "Sat"; }
-
-        .vis-time-axis .vis-grid.vis-minor::after {
-            position: absolute;
-            top: 25px;
-            left: 50%;
-            transform: translateX(-50%);
-            color: #ffff00;
-            font-size: 9px;
-            font-weight: bold;
-            text-shadow: 1px 1px 1px rgba(0,0,0,0.8);
-            pointer-events: none;
-        }
+        /* Remove CSS-based DOW - will use JavaScript approach */
 
         /* Timeline items styling - flexible heights */
         .vis-item {
@@ -1071,8 +1058,71 @@
 
                 
                 function addDOWLabels() {
-                    // DOW now handled by CSS pseudo-elements - simpler and more reliable
-                    console.log('DOW display handled by CSS pseudo-elements');
+                    try {
+                        // Create a positioned overlay for DOW labels
+                        let dowContainer = container.querySelector('.dow-overlay-container');
+                        if (!dowContainer) {
+                            dowContainer = document.createElement('div');
+                            dowContainer.className = 'dow-overlay-container';
+                            dowContainer.style.cssText = `
+                                position: absolute;
+                                top: 35px;
+                                left: 0;
+                                right: 0;
+                                height: 15px;
+                                pointer-events: none;
+                                z-index: 10;
+                            `;
+                            
+                            const timeAxis = container.querySelector('.vis-time-axis');
+                            if (timeAxis) {
+                                timeAxis.appendChild(dowContainer);
+                            }
+                        }
+                        
+                        // Clear existing DOW labels
+                        dowContainer.innerHTML = '';
+                        
+                        // Get timeline window and calculate start date
+                        const window = timeline.getWindow();
+                        const startDate = new Date(window.start);
+                        const endDate = new Date(window.end);
+                        const totalDays = Math.ceil((endDate - startDate) / (24 * 60 * 60 * 1000));
+                        
+                        // Calculate the width available for timeline content
+                        const timelineContent = container.querySelector('.vis-content');
+                        if (!timelineContent) return;
+                        
+                        const contentWidth = timelineContent.offsetWidth;
+                        const dayWidth = contentWidth / totalDays;
+                        
+                        // Add DOW labels for each day
+                        for (let i = 0; i < totalDays; i++) {
+                            const currentDate = new Date(startDate.getTime() + (i * 24 * 60 * 60 * 1000));
+                            const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                            const dowLabel = dayNames[currentDate.getDay()];
+                            
+                            const dowElement = document.createElement('div');
+                            dowElement.style.cssText = `
+                                position: absolute;
+                                left: ${(i * dayWidth) + (dayWidth / 2) - 8}px;
+                                top: 0;
+                                width: 16px;
+                                text-align: center;
+                                color: #ffff00;
+                                font-size: 9px;
+                                font-weight: bold;
+                                text-shadow: 1px 1px 1px rgba(0,0,0,0.8);
+                            `;
+                            dowElement.textContent = dowLabel;
+                            dowContainer.appendChild(dowElement);
+                        }
+                        
+                        console.log(`Added ${totalDays} DOW labels from ${startDate.toDateString()} to ${endDate.toDateString()}`);
+                        
+                    } catch (error) {
+                        console.log('DOW overlay error:', error);
+                    }
                 }
                 
                 // Removed fixRowHeights function to restore flexible sizing
