@@ -943,17 +943,11 @@
                         console.log(`Found ${minorElements.length} minor elements and foreground: ${!!foreground}`);
                         
                         if (minorElements.length > 0) {
-                            addDOWLabels();
-                            setTimeout(() => {
-                                addWeekendHighlighting();
-                            }, 100);
+                            addDOWLabels(); // Now includes weekend highlighting
                         } else {
                             console.log('Timeline elements not ready yet, trying again in 250ms...');
                             setTimeout(() => {
-                                addDOWLabels();
-                                setTimeout(() => {
-                                    addWeekendHighlighting();
-                                }, 100);
+                                addDOWLabels(); // Now includes weekend highlighting
                             }, 250);
                         }
                     }, 500);
@@ -961,11 +955,7 @@
 
                 // Simplified event handling - single coordinated function
                 function updateTimelineDisplay() {
-                    addDOWLabels();
-                    // Wait for DOW labels to be fully rendered before highlighting
-                    setTimeout(() => {
-                        addWeekendHighlighting();
-                    }, 100);
+                    addDOWLabels(); // Now includes weekend highlighting
                     ensureConsistentRowHeights();
                     applyItemColors();
                 }
@@ -1122,6 +1112,9 @@
                     const timelineContainer = document.getElementById('timeline');
                     if (!timelineContainer) return;
                     
+                    // Clean up existing Saturday column shadows
+                    document.querySelectorAll('.saturday-column-shadow').forEach(el => el.remove());
+                    
                     const range = timeline.getWindow();
                     const startDate = new Date(range.start);
                     const endDate = new Date(range.end);
@@ -1187,6 +1180,33 @@
                             
                             if (isWeekend) {
                                 label.classList.add('weekend-date');
+                                
+                                // Add column shadow for Saturday (dayOfWeek === 6)
+                                if (currentDate.getDay() === 6) {
+                                    // Create a column shadow overlay
+                                    const timelineContainer = document.getElementById('timeline');
+                                    const foreground = timelineContainer.querySelector('.vis-foreground');
+                                    
+                                    if (foreground) {
+                                        const labelRect = label.getBoundingClientRect();
+                                        const foregroundRect = foreground.getBoundingClientRect();
+                                        const relativeLeft = labelRect.left - foregroundRect.left;
+                                        
+                                        const overlay = document.createElement('div');
+                                        overlay.className = 'saturday-column-shadow';
+                                        overlay.style.cssText = `
+                                            position: absolute;
+                                            left: ${relativeLeft}px;
+                                            width: ${labelRect.width}px;
+                                            height: 100%;
+                                            top: 0;
+                                            background-color: rgba(255, 0, 0, 0.08);
+                                            z-index: -1;
+                                            pointer-events: none;
+                                        `;
+                                        foreground.appendChild(overlay);
+                                    }
+                                }
                             } else {
                                 label.classList.remove('weekend-date');
                             }
@@ -1209,97 +1229,7 @@
                 
 
                 
-                function addWeekendHighlighting() {
-                    if (!timeline) return;
-                    
-                    // Clean up all existing weekend highlights
-                    document.querySelectorAll('.weekend-highlight, .weekend-background, .weekend-column').forEach(e => e.remove());
-                    
-                    const timelineContainer = document.getElementById('timeline');
-                    if (!timelineContainer) return;
-                    
-                    console.log('Starting weekend highlighting process...');
-                    
-                    // Simple approach: shade columns where DOW shows "S"
-                    const minorLabels = timelineContainer.querySelectorAll('.vis-time-axis .vis-text.vis-minor');
-                    console.log(`Found ${minorLabels.length} minor labels for weekend highlighting`);
-                    
-                    let saturdayCount = 0;
-                    
-                    minorLabels.forEach((label, index) => {
-                        // Check if this label shows "S" in the DOW indicator
-                        const dowIndicator = label.querySelector('.dow-indicator');
-                        const dowText = dowIndicator ? dowIndicator.textContent.trim() : 'none';
-                        
-                        console.log(`Index ${index}: DOW indicator = "${dowText}"`);
-                        
-                        if (dowIndicator && dowText === 'S') {
-                            console.log(`Found Saturday at index ${index} - applying highlight`);
-                            saturdayCount++;
-                            
-                            // Try multiple approaches to find the grid columns
-                            const timeline = document.getElementById('timeline');
-                            let highlighted = false;
-                            
-                            // Approach 1: Try .vis-background .vis-grid.vis-minor
-                            const background = timeline.querySelector('.vis-background');
-                            if (background) {
-                                const gridColumns = background.querySelectorAll('.vis-grid.vis-minor');
-                                console.log(`Approach 1 - grid columns in background: ${gridColumns.length}`);
-                                if (gridColumns[index]) {
-                                    gridColumns[index].style.backgroundColor = 'rgba(255, 0, 0, 0.15)';
-                                    gridColumns[index].classList.add('weekend-column');
-                                    highlighted = true;
-                                    console.log(`Success: Highlighted Saturday column ${index} via background grid`);
-                                }
-                            }
-                            
-                            // Approach 2: Try all .vis-grid.vis-minor elements
-                            if (!highlighted) {
-                                const allGrids = timeline.querySelectorAll('.vis-grid.vis-minor');
-                                console.log(`Approach 2 - all grid elements: ${allGrids.length}`);
-                                if (allGrids[index]) {
-                                    allGrids[index].style.backgroundColor = 'rgba(255, 0, 0, 0.15)';
-                                    allGrids[index].classList.add('weekend-column');
-                                    highlighted = true;
-                                    console.log(`Success: Highlighted Saturday column ${index} via all grids`);
-                                }
-                            }
-                            
-                            // Approach 3: Create overlay on foreground if grid not available
-                            if (!highlighted) {
-                                const foreground = timeline.querySelector('.vis-foreground');
-                                if (foreground && label) {
-                                    const labelRect = label.getBoundingClientRect();
-                                    const foregroundRect = foreground.getBoundingClientRect();
-                                    const relativeLeft = labelRect.left - foregroundRect.left;
-                                    
-                                    const overlay = document.createElement('div');
-                                    overlay.className = 'weekend-column weekend-highlight';
-                                    overlay.style.cssText = `
-                                        position: absolute;
-                                        left: ${relativeLeft}px;
-                                        width: ${labelRect.width}px;
-                                        height: 100%;
-                                        top: 0;
-                                        background-color: rgba(255, 0, 0, 0.15);
-                                        z-index: -1;
-                                        pointer-events: none;
-                                    `;
-                                    foreground.appendChild(overlay);
-                                    highlighted = true;
-                                    console.log(`Success: Created Saturday overlay at index ${index}`);
-                                }
-                            }
-                            
-                            if (!highlighted) {
-                                console.log(`Failed to highlight Saturday column ${index} - no suitable target found`);
-                            }
-                        }
-                    });
-                    
-                    console.log(`Weekend highlighting completed - found ${saturdayCount} Saturday columns`);
-                }
+                // Weekend highlighting is now handled directly in addDOWLabels function
                 
             } catch (error) {
                 console.error('Failed to load timeline:', error);

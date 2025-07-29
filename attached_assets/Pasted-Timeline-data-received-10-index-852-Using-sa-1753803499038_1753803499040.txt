@@ -1,0 +1,340 @@
+Timeline data received: (10) [{…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}]
+(index):852 Using sample data to demonstrate timeline functionality
+(index):869 Groups: (4) [{…}, {…}, {…}, {…}]
+(index):870 Items: (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+(index):1221 Starting weekend highlighting process...
+(index):1225 Found 39 minor labels for weekend highlighting
+(index):1234 Index 0: DOW indicator = "none"
+(index):1234 Index 1: DOW indicator = "none"
+(index):1234 Index 2: DOW indicator = "none"
+(index):1234 Index 3: DOW indicator = "none"
+(index):1234 Index 4: DOW indicator = "none"
+(index):1234 Index 5: DOW indicator = "none"
+(index):1234 Index 6: DOW indicator = "none"
+(index):1234 Index 7: DOW indicator = "none"
+(index):1234 Index 8: DOW indicator = "none"
+(index):1234 Index 9: DOW indicator = "none"
+(index):1234 Index 10: DOW indicator = "none"
+(index):1234 Index 11: DOW indicator = "none"
+(index):1234 Index 12: DOW indicator = "none"
+(index):1234 Index 13: DOW indicator = "none"
+(index):1234 Index 14: DOW indicator = "none"
+(index):1234 Index 15: DOW indicator = "none"
+(index):1234 Index 16: DOW indicator = "none"
+(index):1234 Index 17: DOW indicator = "none"
+(index):1234 Index 18: DOW indicator = "none"
+(index):1234 Index 19: DOW indicator = "none"
+(index):1234 Index 20: DOW indicator = "none"
+(index):1234 Index 21: DOW indicator = "none"
+(index):1234 Index 22: DOW indicator = "none"
+(index):1234 Index 23: DOW indicator = "none"
+(index):1234 Index 24: DOW indicator = "none"
+(index):1234 Index 25: DOW indicator = "none"
+(index):1234 Index 26: DOW indicator = "none"
+(index):1234 Index 27: DOW indicator = "none"
+(index):1234 Index 28: DOW indicator = "none"
+(index):1234 Index 29: DOW indicator = "none"
+(index):1234 Index 30: DOW indicator = "none"
+(index):1234 Index 31: DOW indicator = "none"
+(index):1234 Index 32: DOW indicator = "none"
+(index):1234 Index 33: DOW indicator = "none"
+(index):1234 Index 34: DOW indicator = "none"
+(index):1234 Index 35: DOW indicator = "none"
+(index):1234 Index 36: DOW indicator = "none"
+(index):1234 Index 37: DOW indicator = "none"
+(index):1234 Index 38: DOW indicator = "none"
+(index):1301 Weekend highlighting completed - found 0 Saturday columns
+(index):1196 DOW labels updated: 39 labels processed
+(index):1196 DOW labels updated: 0 labels processed
+(index):1221 Starting weekend highlighting process...
+(index):1225 Found 39 minor labels for weekend highlighting
+(index):1234 Index 0: DOW indicator = "M"
+(index):1234 Index 1: DOW indicator = "T"
+(index):1234 Index 2: DOW indicator = "W"
+(index):1234 Index 3: DOW indicator = "T"
+(index):1234 Index 4: DOW indicator = "F"
+(index):1234 Index 5: DOW indicator = "S"
+(index):1237 Found Saturday at index 5 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 37
+(index):1265 Success: Highlighted Saturday column 5 via all grids
+(index):1234 Index 6: DOW indicator = "S"
+(index):1237 Found Saturday at index 6 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 37
+(index):1265 Success: Highlighted Saturday column 6 via all grids
+(index):1234 Index 7: DOW indicator = "M"
+(index):1234 Index 8: DOW indicator = "T"
+(index):1234 Index 9: DOW indicator = "W"
+(index):1234 Index 10: DOW indicator = "T"
+(index):1234 Index 11: DOW indicator = "F"
+(index):1234 Index 12: DOW indicator = "S"
+(index):1237 Found Saturday at index 12 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 37
+(index):1265 Success: Highlighted Saturday column 12 via all grids
+(index):1234 Index 13: DOW indicator = "S"
+(index):1237 Found Saturday at index 13 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 37
+(index):1265 Success: Highlighted Saturday column 13 via all grids
+(index):1234 Index 14: DOW indicator = "M"
+(index):1234 Index 15: DOW indicator = "T"
+(index):1234 Index 16: DOW indicator = "W"
+(index):1234 Index 17: DOW indicator = "T"
+(index):1234 Index 18: DOW indicator = "F"
+(index):1234 Index 19: DOW indicator = "S"
+(index):1237 Found Saturday at index 19 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 37
+(index):1265 Success: Highlighted Saturday column 19 via all grids
+(index):1234 Index 20: DOW indicator = "S"
+(index):1237 Found Saturday at index 20 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 37
+(index):1265 Success: Highlighted Saturday column 20 via all grids
+(index):1234 Index 21: DOW indicator = "M"
+(index):1234 Index 22: DOW indicator = "T"
+(index):1234 Index 23: DOW indicator = "W"
+(index):1234 Index 24: DOW indicator = "T"
+(index):1234 Index 25: DOW indicator = "F"
+(index):1234 Index 26: DOW indicator = "S"
+(index):1237 Found Saturday at index 26 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 37
+(index):1265 Success: Highlighted Saturday column 26 via all grids
+(index):1234 Index 27: DOW indicator = "S"
+(index):1237 Found Saturday at index 27 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 37
+(index):1265 Success: Highlighted Saturday column 27 via all grids
+(index):1234 Index 28: DOW indicator = "M"
+(index):1234 Index 29: DOW indicator = "T"
+(index):1234 Index 30: DOW indicator = "W"
+(index):1234 Index 31: DOW indicator = "T"
+(index):1234 Index 32: DOW indicator = "F"
+(index):1234 Index 33: DOW indicator = "S"
+(index):1237 Found Saturday at index 33 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 37
+(index):1265 Success: Highlighted Saturday column 33 via all grids
+(index):1234 Index 34: DOW indicator = "S"
+(index):1237 Found Saturday at index 34 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 37
+(index):1265 Success: Highlighted Saturday column 34 via all grids
+(index):1234 Index 35: DOW indicator = "M"
+(index):1234 Index 36: DOW indicator = "T"
+(index):1234 Index 37: DOW indicator = "W"
+(index):1234 Index 38: DOW indicator = "T"
+(index):1301 Weekend highlighting completed - found 10 Saturday columns
+(index):1221 Starting weekend highlighting process...
+(index):1225 Found 39 minor labels for weekend highlighting
+(index):1234 Index 0: DOW indicator = "M"
+(index):1234 Index 1: DOW indicator = "T"
+(index):1234 Index 2: DOW indicator = "W"
+(index):1234 Index 3: DOW indicator = "T"
+(index):1234 Index 4: DOW indicator = "F"
+(index):1234 Index 5: DOW indicator = "S"
+(index):1237 Found Saturday at index 5 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 27
+(index):1265 Success: Highlighted Saturday column 5 via all grids
+(index):1234 Index 6: DOW indicator = "S"
+(index):1237 Found Saturday at index 6 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 27
+(index):1265 Success: Highlighted Saturday column 6 via all grids
+(index):1234 Index 7: DOW indicator = "M"
+(index):1234 Index 8: DOW indicator = "T"
+(index):1234 Index 9: DOW indicator = "W"
+(index):1234 Index 10: DOW indicator = "T"
+(index):1234 Index 11: DOW indicator = "F"
+(index):1234 Index 12: DOW indicator = "S"
+(index):1237 Found Saturday at index 12 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 27
+(index):1265 Success: Highlighted Saturday column 12 via all grids
+(index):1234 Index 13: DOW indicator = "S"
+(index):1237 Found Saturday at index 13 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 27
+(index):1265 Success: Highlighted Saturday column 13 via all grids
+(index):1234 Index 14: DOW indicator = "M"
+(index):1234 Index 15: DOW indicator = "T"
+(index):1234 Index 16: DOW indicator = "W"
+(index):1234 Index 17: DOW indicator = "T"
+(index):1234 Index 18: DOW indicator = "F"
+(index):1234 Index 19: DOW indicator = "S"
+(index):1237 Found Saturday at index 19 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 27
+(index):1265 Success: Highlighted Saturday column 19 via all grids
+(index):1234 Index 20: DOW indicator = "S"
+(index):1237 Found Saturday at index 20 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 27
+(index):1265 Success: Highlighted Saturday column 20 via all grids
+(index):1234 Index 21: DOW indicator = "M"
+(index):1234 Index 22: DOW indicator = "T"
+(index):1234 Index 23: DOW indicator = "W"
+(index):1234 Index 24: DOW indicator = "T"
+(index):1234 Index 25: DOW indicator = "F"
+(index):1234 Index 26: DOW indicator = "S"
+(index):1237 Found Saturday at index 26 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 27
+(index):1265 Success: Highlighted Saturday column 26 via all grids
+(index):1234 Index 27: DOW indicator = "S"
+(index):1237 Found Saturday at index 27 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 27
+(index):1291 Success: Created Saturday overlay at index 27
+(index):1234 Index 28: DOW indicator = "M"
+(index):1234 Index 29: DOW indicator = "T"
+(index):1234 Index 30: DOW indicator = "W"
+(index):1234 Index 31: DOW indicator = "T"
+(index):1234 Index 32: DOW indicator = "F"
+(index):1234 Index 33: DOW indicator = "S"
+(index):1237 Found Saturday at index 33 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 27
+(index):1291 Success: Created Saturday overlay at index 33
+(index):1234 Index 34: DOW indicator = "S"
+(index):1237 Found Saturday at index 34 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 27
+(index):1291 Success: Created Saturday overlay at index 34
+(index):1234 Index 35: DOW indicator = "M"
+(index):1234 Index 36: DOW indicator = "T"
+(index):1234 Index 37: DOW indicator = "W"
+(index):1234 Index 38: DOW indicator = "T"
+(index):1301 Weekend highlighting completed - found 10 Saturday columns
+(index):1196 DOW labels updated: 0 labels processed
+(index):983 Initial timeline setup starting...
+(index):1221 Starting weekend highlighting process...
+(index):1225 Found 39 minor labels for weekend highlighting
+(index):1234 Index 0: DOW indicator = "M"
+(index):1234 Index 1: DOW indicator = "none"
+(index):1234 Index 2: DOW indicator = "none"
+(index):1234 Index 3: DOW indicator = "none"
+(index):1234 Index 4: DOW indicator = "none"
+(index):1234 Index 5: DOW indicator = "none"
+(index):1234 Index 6: DOW indicator = "none"
+(index):1234 Index 7: DOW indicator = "none"
+(index):1234 Index 8: DOW indicator = "none"
+(index):1234 Index 9: DOW indicator = "none"
+(index):1234 Index 10: DOW indicator = "none"
+(index):1234 Index 11: DOW indicator = "none"
+(index):1234 Index 12: DOW indicator = "none"
+(index):1234 Index 13: DOW indicator = "none"
+(index):1234 Index 14: DOW indicator = "none"
+(index):1234 Index 15: DOW indicator = "none"
+(index):1234 Index 16: DOW indicator = "none"
+(index):1234 Index 17: DOW indicator = "none"
+(index):1234 Index 18: DOW indicator = "none"
+(index):1234 Index 19: DOW indicator = "none"
+(index):1234 Index 20: DOW indicator = "none"
+(index):1234 Index 21: DOW indicator = "none"
+(index):1234 Index 22: DOW indicator = "none"
+(index):1234 Index 23: DOW indicator = "none"
+(index):1234 Index 24: DOW indicator = "none"
+(index):1234 Index 25: DOW indicator = "none"
+(index):1234 Index 26: DOW indicator = "none"
+(index):1234 Index 27: DOW indicator = "none"
+(index):1234 Index 28: DOW indicator = "none"
+(index):1234 Index 29: DOW indicator = "none"
+(index):1234 Index 30: DOW indicator = "none"
+(index):1234 Index 31: DOW indicator = "none"
+(index):1234 Index 32: DOW indicator = "none"
+(index):1234 Index 33: DOW indicator = "none"
+(index):1234 Index 34: DOW indicator = "none"
+(index):1234 Index 35: DOW indicator = "none"
+(index):1234 Index 36: DOW indicator = "none"
+(index):1234 Index 37: DOW indicator = "none"
+(index):1234 Index 38: DOW indicator = "none"
+(index):1301 Weekend highlighting completed - found 0 Saturday columns
+(index):1196 DOW labels updated: 38 labels processed
+(index):1221 Starting weekend highlighting process...
+(index):1225 Found 39 minor labels for weekend highlighting
+(index):1234 Index 0: DOW indicator = "M"
+(index):1234 Index 1: DOW indicator = "T"
+(index):1234 Index 2: DOW indicator = "W"
+(index):1234 Index 3: DOW indicator = "T"
+(index):1234 Index 4: DOW indicator = "F"
+(index):1234 Index 5: DOW indicator = "S"
+(index):1237 Found Saturday at index 5 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 27
+(index):1265 Success: Highlighted Saturday column 5 via all grids
+(index):1234 Index 6: DOW indicator = "S"
+(index):1237 Found Saturday at index 6 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 27
+(index):1265 Success: Highlighted Saturday column 6 via all grids
+(index):1234 Index 7: DOW indicator = "M"
+(index):1234 Index 8: DOW indicator = "T"
+(index):1234 Index 9: DOW indicator = "W"
+(index):1234 Index 10: DOW indicator = "T"
+(index):1234 Index 11: DOW indicator = "F"
+(index):1234 Index 12: DOW indicator = "S"
+(index):1237 Found Saturday at index 12 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 27
+(index):1265 Success: Highlighted Saturday column 12 via all grids
+(index):1234 Index 13: DOW indicator = "S"
+(index):1237 Found Saturday at index 13 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 27
+(index):1265 Success: Highlighted Saturday column 13 via all grids
+(index):1234 Index 14: DOW indicator = "M"
+(index):1234 Index 15: DOW indicator = "T"
+(index):1234 Index 16: DOW indicator = "W"
+(index):1234 Index 17: DOW indicator = "T"
+(index):1234 Index 18: DOW indicator = "F"
+(index):1234 Index 19: DOW indicator = "S"
+(index):1237 Found Saturday at index 19 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 27
+(index):1265 Success: Highlighted Saturday column 19 via all grids
+(index):1234 Index 20: DOW indicator = "S"
+(index):1237 Found Saturday at index 20 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 27
+(index):1265 Success: Highlighted Saturday column 20 via all grids
+(index):1234 Index 21: DOW indicator = "M"
+(index):1234 Index 22: DOW indicator = "T"
+(index):1234 Index 23: DOW indicator = "W"
+(index):1234 Index 24: DOW indicator = "T"
+(index):1234 Index 25: DOW indicator = "F"
+(index):1234 Index 26: DOW indicator = "S"
+(index):1237 Found Saturday at index 26 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 27
+(index):1265 Success: Highlighted Saturday column 26 via all grids
+(index):1234 Index 27: DOW indicator = "S"
+(index):1237 Found Saturday at index 27 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 27
+(index):1291 Success: Created Saturday overlay at index 27
+(index):1234 Index 28: DOW indicator = "M"
+(index):1234 Index 29: DOW indicator = "T"
+(index):1234 Index 30: DOW indicator = "W"
+(index):1234 Index 31: DOW indicator = "T"
+(index):1234 Index 32: DOW indicator = "F"
+(index):1234 Index 33: DOW indicator = "S"
+(index):1237 Found Saturday at index 33 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 27
+(index):1291 Success: Created Saturday overlay at index 33
+(index):1234 Index 34: DOW indicator = "S"
+(index):1237 Found Saturday at index 34 - applying highlight
+(index):1248 Approach 1 - grid columns in background: 0
+(index):1260 Approach 2 - all grid elements: 27
+(index):1291 Success: Created Saturday overlay at index 34
+(index):1234 Index 35: DOW indicator = "M"
+(index):1234 Index 36: DOW indicator = "T"
+(index):1234 Index 37: DOW indicator = "W"
+(index):1234 Index 38: DOW indicator = "T"
+(index):1301 Weekend highlighting completed - found 10 Saturday columns
+(index):1196 DOW labels updated: 0 labels processed
