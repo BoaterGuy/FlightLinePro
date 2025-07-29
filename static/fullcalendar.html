@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FLAPS - FullCalendar Schedule View</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- FullCalendar CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.18/main.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/@fullcalendar/resource-timeline@6.1.18/main.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary-blue: #1e3a8a;
+            --light-blue: #3b82f6;
+            --orange: #ea580c;
+            --green: #059669;
+            --purple: #7c3aed;
+            --yellow: #eab308;
+            --red: #dc2626;
+            --gray: #6b7280;
+            --dark-gray: #374151;
+            --light-gray: #f3f4f6;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .main-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            margin: 20px;
+            padding: 30px;
+            min-height: calc(100vh - 40px);
+        }
+
+        .header-section {
+            background: linear-gradient(90deg, var(--primary-blue), var(--light-blue));
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-title {
+            font-size: 2rem;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .header-subtitle {
+            font-size: 1rem;
+            opacity: 0.9;
+            margin: 0;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .nav-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            color: white;
+            text-decoration: none;
+        }
+
+        .calendar-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            min-height: 600px;
+        }
+
+        .controls-section {
+            background: var(--light-gray);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .view-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .view-btn {
+            background: white;
+            border: 1px solid #ddd;
+            color: var(--dark-gray);
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .view-btn:hover, .view-btn.active {
+            background: var(--primary-blue);
+            color: white;
+            border-color: var(--primary-blue);
+        }
+
+        .legend-container {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .legend-title {
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: var(--dark-gray);
+        }
+
+        .legend-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .legend-text {
+            font-size: 0.9rem;
+            color: var(--dark-gray);
+        }
+
+        /* FullCalendar Custom Styles */
+        .fc-resource-timeline-lane {
+            border-bottom: 1px solid #ddd;
+        }
+
+        .fc-resource-cell {
+            background: var(--light-gray);
+            font-weight: 600;
+        }
+
+        .fc-event {
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 15px;
+            z-index: 1000;
+        }
+
+        .loading-spinner {
+            color: var(--primary-blue);
+            font-size: 2rem;
+        }
+
+        .error-message {
+            background: #fee;
+            color: #c00;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #fcc;
+            margin: 20px 0;
+        }
+
+        @media (max-width: 768px) {
+            .header-section {
+                flex-direction: column;
+                text-align: center;
+                gap: 15px;
+            }
+            
+            .controls-section {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .view-controls {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <!-- Header Section -->
+        <div class="header-section">
+            <div>
+                <h1 class="header-title">
+                    <i class="fas fa-calendar-alt me-3"></i>
+                    FLAPS FullCalendar
+                </h1>
+                <p class="header-subtitle">Flight Line Assignment & Pairing System - Calendar View</p>
+            </div>
+            <div class="nav-buttons">
+                <a href="/" class="nav-btn">
+                    <i class="fas fa-chart-gantt me-2"></i>Timeline
+                </a>
+                <a href="/settings" class="nav-btn">
+                    <i class="fas fa-cog me-2"></i>Settings
+                </a>
+                <a href="/admin" class="nav-btn">
+                    <i class="fas fa-users-cog me-2"></i>Admin
+                </a>
+            </div>
+        </div>
+
+        <!-- Controls Section -->
+        <div class="controls-section">
+            <div class="view-controls">
+                <button class="view-btn active" data-view="resourceTimelineMonth">
+                    <i class="fas fa-calendar me-2"></i>Month
+                </button>
+                <button class="view-btn" data-view="resourceTimelineWeek">
+                    <i class="fas fa-calendar-week me-2"></i>Week
+                </button>
+                <button class="view-btn" data-view="resourceTimelineDay">
+                    <i class="fas fa-calendar-day me-2"></i>Day
+                </button>
+            </div>
+            <div>
+                <button id="todayBtn" class="view-btn">
+                    <i class="fas fa-calendar-check me-2"></i>Today
+                </button>
+                <button id="refreshBtn" class="view-btn">
+                    <i class="fas fa-sync-alt me-2"></i>Refresh
+                </button>
+            </div>
+        </div>
+
+        <!-- Calendar Container -->
+        <div class="calendar-container position-relative">
+            <div id="loadingOverlay" class="loading-overlay">
+                <div class="text-center">
+                    <i class="fas fa-spinner fa-spin loading-spinner"></i>
+                    <div class="mt-2">Loading schedule data...</div>
+                </div>
+            </div>
+            <div id="calendar"></div>
+            <div id="errorMessage" class="error-message d-none">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <span id="errorText">Failed to load schedule data. Please try refreshing the page.</span>
+            </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="legend-container">
+            <div class="legend-title">
+                <i class="fas fa-info-circle me-2"></i>Assignment Type Legend
+            </div>
+            <div class="legend-items">
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #1e40af;"></div>
+                    <div class="legend-text">P - Pilot in Command (PIC)</div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #3b82f6;"></div>
+                    <div class="legend-text">S - Second in Command (SIC)</div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #ea580c;"></div>
+                    <div class="legend-text">H - Cabin Server</div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #059669;"></div>
+                    <div class="legend-text">I - Incentive Pay</div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #7c3aed;"></div>
+                    <div class="legend-text">T - Training</div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #8b5cf6;"></div>
+                    <div class="legend-text">R - Recurrent Training</div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #eab308;"></div>
+                    <div class="legend-text">V - Vacation</div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #dc2626;"></div>
+                    <div class="legend-text">X - Requested Off</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.18/main.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/resource@6.1.18/main.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/resource-timeline@6.1.18/main.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/interaction@6.1.18/main.min.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            let calendar;
+            let scheduleData = [];
+
+            // Initialize FullCalendar
+            function initializeCalendar() {
+                const calendarEl = document.getElementById('calendar');
+                
+                calendar = new FullCalendar.Calendar(calendarEl, {
+                    initialView: 'resourceTimelineMonth',
+                    schedulerLicenseKey: 'CC-Attribution-NonCommercial-NoDerivatives',
+                    
+                    // Layout and styling
+                    height: 'auto',
+                    aspectRatio: 2.5,
+                    resourceAreaWidth: '300px',
+                    
+                    // Resource columns
+                    resourceAreaColumns: [
+                        {
+                            field: 'title',
+                            headerContent: 'Crew Member',
+                            width: 250
+                        },
+                        {
+                            field: 'role',
+                            headerContent: 'Role',
+                            width: 80
+                        }
+                    ],
+                    
+                    // Headers and navigation
+                    headerToolbar: {
+                        left: 'prev,next',
+                        center: 'title',
+                        right: 'today'
+                    },
+                    
+                    // Interaction
+                    editable: true,
+                    selectable: true,
+                    selectMirror: true,
+                    eventResizableFromStart: true,
+                    eventDurationEditable: true,
+                    eventStartEditable: true,
+                    
+                    // Slots and time
+                    slotMinWidth: 35,
+                    slotLabelFormat: {
+                        day: 'numeric',
+                        weekday: 'short'
+                    },
+                    
+                    // Event styling
+                    eventDisplay: 'block',
+                    eventOverlap: false,
+                    
+                    // Data sources
+                    resources: function(info, successCallback, failureCallback) {
+                        loadScheduleData()
+                            .then(data => {
+                                const resources = generateResources(data);
+                                successCallback(resources);
+                            })
+                            .catch(error => {
+                                console.error('Failed to load resources:', error);
+                                failureCallback(error);
+                            });
+                    },
+                    
+                    events: function(info, successCallback, failureCallback) {
+                        loadScheduleData()
+                            .then(data => {
+                                const events = generateEvents(data);
+                                successCallback(events);
+                            })
+                            .catch(error => {
+                                console.error('Failed to load events:', error);
+                                failureCallback(error);
+                            });
+                    },
+                    
+                    // Event handlers
+                    eventClick: function(info) {
+                        showEventDetails(info.event);
+                    },
+                    
+                    eventDrop: function(info) {
+                        updateEventData(info.event);
+                    },
+                    
+                    eventResize: function(info) {
+                        updateEventData(info.event);
+                    },
+                    
+                    select: function(info) {
+                        createNewEvent(info);
+                    },
+                    
+                    loading: function(isLoading) {
+                        const overlay = document.getElementById('loadingOverlay');
+                        overlay.style.display = isLoading ? 'flex' : 'none';
+                    }
+                });
+
+                calendar.render();
+            }
+
+            // Load schedule data from API
+            async function loadScheduleData() {
+                try {
+                    showLoading(true);
+                    const response = await fetch('/api/fullcalendar-data');
+                    
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    
+                    scheduleData = await response.json();
+                    console.log('Schedule data loaded:', scheduleData.length, 'crew members');
+                    
+                    hideError();
+                    return scheduleData;
+                    
+                } catch (error) {
+                    console.error('Error loading schedule data:', error);
+                    showError('Failed to load schedule data: ' + error.message);
+                    throw error;
+                } finally {
+                    showLoading(false);
+                }
+            }
+
+            // Generate FullCalendar resources from schedule data
+            function generateResources(data) {
+                return data.map(member => ({
+                    id: member.id.toString(),
+                    title: `${member.first_name} ${member.last_name}`,
+                    role: member.crew_role || member.role,
+                    extendedProps: {
+                        email: member.email,
+                        assigned_tail: member.assigned_tail,
+                        pilot_position: member.pilot_position
+                    }
+                }));
+            }
+
+            // Generate FullCalendar events from schedule data
+            function generateEvents(data) {
+                const events = [];
+                
+                data.forEach(member => {
+                    if (member.schedule_blocks && member.schedule_blocks.length > 0) {
+                        member.schedule_blocks.forEach(block => {
+                            events.push({
+                                id: `${member.id}_${block.id}`,
+                                title: block.duty_type || 'Assignment',
+                                start: block.start_date,
+                                end: block.end_date,
+                                resourceId: member.id.toString(),
+                                backgroundColor: getRoleColor(block.duty_type).background,
+                                borderColor: getRoleColor(block.duty_type).border,
+                                textColor: getRoleColor(block.duty_type).text,
+                                extendedProps: {
+                                    blockId: block.id,
+                                    memberId: member.id,
+                                    memberName: `${member.first_name} ${member.last_name}`,
+                                    dutyType: block.duty_type,
+                                    flightNumber: block.flight_number,
+                                    aircraftTail: block.aircraft_tail,
+                                    notes: block.notes
+                                }
+                            });
+                        });
+                    }
+                });
+                
+                return events;
+            }
+
+            // Role color mapping
+            function getRoleColor(role) {
+                const colors = {
+                    'P': { background: '#1e40af', border: '#1e3a8a', text: '#ffffff' },
+                    'S': { background: '#3b82f6', border: '#2563eb', text: '#ffffff' },
+                    'H': { background: '#ea580c', border: '#dc2626', text: '#ffffff' },
+                    'I': { background: '#059669', border: '#047857', text: '#ffffff' },
+                    'T': { background: '#7c3aed', border: '#6d28d9', text: '#ffffff' },
+                    'R': { background: '#8b5cf6', border: '#7c3aed', text: '#ffffff' },
+                    'V': { background: '#eab308', border: '#ca8a04', text: '#000000' },
+                    'X': { background: '#dc2626', border: '#b91c1c', text: '#ffffff' }
+                };
+                
+                return colors[role] || { background: '#6b7280', border: '#4b5563', text: '#ffffff' };
+            }
+
+            // Event interaction handlers
+            function showEventDetails(event) {
+                const props = event.extendedProps;
+                const duration = Math.ceil((new Date(event.end) - new Date(event.start)) / (1000 * 60 * 60 * 24));
+                
+                alert(`${props.memberName}\n` +
+                      `Assignment: ${props.dutyType}\n` +
+                      `Duration: ${duration} days\n` +
+                      `Start: ${event.start.toDateString()}\n` +
+                      `End: ${event.end.toDateString()}\n` +
+                      (props.flightNumber ? `Flight: ${props.flightNumber}\n` : '') +
+                      (props.aircraftTail ? `Aircraft: ${props.aircraftTail}\n` : '') +
+                      (props.notes ? `Notes: ${props.notes}` : ''));
+            }
+
+            function updateEventData(event) {
+                console.log('Updating event:', event.extendedProps);
+                // TODO: Implement API call to update schedule block
+            }
+
+            function createNewEvent(selectionInfo) {
+                const role = prompt('Enter assignment type (P, S, H, I, T, R, V, X):');
+                if (role && ['P', 'S', 'H', 'I', 'T', 'R', 'V', 'X'].includes(role.toUpperCase())) {
+                    const event = {
+                        title: role.toUpperCase(),
+                        start: selectionInfo.start,
+                        end: selectionInfo.end,
+                        resourceId: selectionInfo.resource.id,
+                        backgroundColor: getRoleColor(role.toUpperCase()).background,
+                        borderColor: getRoleColor(role.toUpperCase()).border,
+                        textColor: getRoleColor(role.toUpperCase()).text
+                    };
+                    
+                    calendar.addEvent(event);
+                    // TODO: Implement API call to create new schedule block
+                }
+                calendar.unselect();
+            }
+
+            // Utility functions
+            function showLoading(show) {
+                const overlay = document.getElementById('loadingOverlay');
+                if (overlay) {
+                    overlay.style.display = show ? 'flex' : 'none';
+                }
+            }
+
+            function showError(message) {
+                const errorDiv = document.getElementById('errorMessage');
+                const errorText = document.getElementById('errorText');
+                if (errorDiv && errorText) {
+                    errorText.textContent = message;
+                    errorDiv.classList.remove('d-none');
+                }
+            }
+
+            function hideError() {
+                const errorDiv = document.getElementById('errorMessage');
+                if (errorDiv) {
+                    errorDiv.classList.add('d-none');
+                }
+            }
+
+            // View controls
+            document.querySelectorAll('[data-view]').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const view = this.getAttribute('data-view');
+                    calendar.changeView(view);
+                    
+                    // Update active button
+                    document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                });
+            });
+
+            // Control buttons
+            document.getElementById('todayBtn')?.addEventListener('click', () => {
+                calendar.today();
+            });
+
+            document.getElementById('refreshBtn')?.addEventListener('click', () => {
+                calendar.refetchEvents();
+                calendar.refetchResources();
+            });
+
+            // Initialize calendar
+            initializeCalendar();
+        });
+    </script>
+</body>
+</html>

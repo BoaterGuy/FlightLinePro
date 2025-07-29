@@ -790,6 +790,90 @@ def serve_calendar_static(filename):
     return send_from_directory('static/calendar', filename)
 
 
+@app.route('/fullcalendar')
+@login_required
+def fullcalendar_page():
+    """Serve the FullCalendar page"""
+    if current_user.role == 'admin':
+        has_permission = True
+    elif current_user.role == 'commander':
+        has_permission = current_user.has_permission('manage_crew_team', current_user.assigned_tail)
+    elif current_user.role in ['crew_scheduler', 'scheduler']:
+        has_permission = True
+    else:
+        has_permission = False
+        
+    if not has_permission:
+        logging.warning(f"User {current_user.username} denied FullCalendar access")
+        return redirect(url_for('auth.login'))
+    
+    logging.info(f"FullCalendar access granted to user {current_user.username}")
+    return send_from_directory('static', 'fullcalendar.html')
+
+
+@app.route('/api/fullcalendar-data')
+@login_required
+def get_fullcalendar_data():
+    """Get schedule data formatted for FullCalendar"""
+    try:
+        # Query users with their schedule blocks
+        if current_user.role == 'admin':
+            # Admin can see all users
+            users = User.query.filter_by(is_active=True).all()
+        elif current_user.role == 'commander':
+            # Commander can see their team members
+            users = User.query.filter(
+                User.assigned_tail == current_user.assigned_tail,
+                User.is_active == True
+            ).all()
+        elif current_user.role in ['crew_scheduler', 'scheduler']:
+            # Schedulers can see all users
+            users = User.query.filter_by(is_active=True).all()
+        else:
+            # Other roles can only see themselves
+            users = [current_user]
+        
+        result = []
+        for user in users:
+            # Get schedule blocks for this user
+            schedule_blocks = ScheduleBlock.query.filter_by(user_id=user.id).all()
+            
+            user_data = {
+                'id': user.id,
+                'username': user.username,
+                'first_name': user.first_name,
+                'last_name': user.last_name,
+                'email': user.email,
+                'role': user.role,
+                'crew_role': user.crew_role,
+                'assigned_tail': user.assigned_tail,
+                'pilot_position': user.pilot_position,
+                'schedule_blocks': []
+            }
+            
+            for block in schedule_blocks:
+                user_data['schedule_blocks'].append({
+                    'id': block.id,
+                    'start_date': block.start_date.isoformat(),
+                    'end_date': block.end_date.isoformat(),
+                    'duty_type': block.duty_type,
+                    'flight_number': block.flight_number,
+                    'aircraft_tail': block.aircraft_tail,
+                    'notes': block.notes,
+                    'trip_status': block.trip_status,
+                    'created_at': block.created_at.isoformat() if block.created_at else None
+                })
+            
+            result.append(user_data)
+        
+        logging.info(f"Retrieved FullCalendar data for {len(result)} users")
+        return jsonify(result)
+        
+    except Exception as e:
+        logging.error(f"Error retrieving FullCalendar data: {e}")
+        return jsonify({'error': 'Failed to retrieve schedule data'}), 500
+
+
 # Professional Gantt API Endpoints
 @app.route('/api/gantt-schedule')
 def get_gantt_schedule():
