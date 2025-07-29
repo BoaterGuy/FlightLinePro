@@ -1634,6 +1634,7 @@ def admin_add_commander():
         )
         
         # Set password hash from temp password
+        from werkzeug.security import generate_password_hash
         new_commander.password_hash = generate_password_hash(temp_password)
         
         db.session.add(new_commander)

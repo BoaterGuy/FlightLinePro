@@ -448,7 +448,8 @@ async function addCommander() {
             showToast('Commander added successfully', 'success');
         } else {
             const error = await response.json();
-            alert(error.error || 'Failed to add commander');
+            console.error('Server error:', error);
+            alert(error.error || error.message || 'Failed to add commander');
         }
     } catch (error) {
         console.error('Error adding commander:', error);
