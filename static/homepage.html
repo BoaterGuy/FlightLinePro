@@ -787,7 +787,10 @@
             document.getElementById('loginItem').style.display = 'none';
             document.getElementById('logoutItem').style.display = 'block';
             
-
+            // Show crew management for commanders, admins, and schedulers
+            if (user.role === 'admin' || user.role === 'commander' || user.role === 'crew_scheduler' || user.role === 'scheduler') {
+                document.getElementById('crewManagementItem').style.display = 'block';
+            }
         }
 
         function showLoginPrompt() {
@@ -800,6 +803,7 @@
             document.getElementById('loginBtn').style.display = 'block';
             document.getElementById('loginItem').style.display = 'block';
             document.getElementById('logoutItem').style.display = 'none';
+            document.getElementById('crewManagementItem').style.display = 'none';
         }
 
         async function loadTimeline() {
