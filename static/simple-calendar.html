@@ -10,11 +10,100 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     
     <style>
+        :root {
+            --glass-bg: rgba(30, 41, 59, 0.8);
+            --glass-border: rgba(100, 116, 139, 0.2);
+            --primary-blue: #3b82f6;
+            --accent-orange: #f97316;
+        }
+
         body {
             background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
             color: #e2e8f0;
             min-height: 100vh;
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        .navbar {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+            z-index: 999999 !important;
+            position: relative;
+        }
+
+        .navbar .dropdown {
+            z-index: 999999 !important;
+            position: relative;
+        }
+
+        .navbar-toggler {
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 0.5rem 0.7rem;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            z-index: 99999 !important;
+            position: relative;
+        }
+
+        .navbar-toggler:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .navbar-toggler .fas {
+            color: #e2e8f0;
+            font-size: 1.1rem;
+        }
+
+        .user-info {
+            color: #e2e8f0;
+            font-size: 0.9rem;
+            background: rgba(59, 130, 246, 0.1);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        /* Override Bootstrap responsive behavior for hamburger menu */
+        @media (min-width: 992px) {
+            .navbar-toggler {
+                display: block !important;
+            }
+        }
+        
+        @media (min-width: 768px) {
+            .navbar-toggler {
+                display: block !important;
+            }
+        }
+
+        .dropdown-menu {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 0.5rem 0;
+            z-index: 999999 !important;
+        }
+
+        .dropdown-item {
+            color: #e2e8f0;
+            padding: 0.5rem 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .dropdown-item:hover {
+            background: rgba(59, 130, 246, 0.2);
+            color: white;
+        }
+
+        .dropdown-item i {
+            width: 16px;
+            margin-right: 8px;
         }
         
         .calendar-container {
@@ -24,6 +113,7 @@
             border-radius: 16px;
             padding: 24px;
             margin: 20px;
+            margin-top: 100px; /* Account for fixed navbar */
         }
         
         .calendar-header {
@@ -160,6 +250,43 @@
     </style>
 </head>
 <body>
+    <!-- Navigation Header -->
+    <nav class="navbar navbar-expand-lg fixed-top">
+        <div class="container-fluid">
+            <a class="navbar-brand text-white fw-bold" href="/">
+                <i class="fas fa-plane me-2"></i>
+                FLAPS - Schedule Calendar
+            </a>
+            
+            <div class="d-flex align-items-center">
+                <span id="userInfo" class="user-info me-3">
+                    <i class="fas fa-user me-2"></i>
+                    <span id="username">Loading...</span>
+                    <span class="badge bg-secondary ms-2" id="userRole">...</span>
+                </span>
+                
+                <!-- Hamburger Menu -->
+                <div class="dropdown">
+                    <button class="navbar-toggler" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="/"><i class="fas fa-chart-gantt"></i>Timeline</a></li>
+                        <li><a class="dropdown-item" href="/fullcalendar"><i class="fas fa-calendar-alt"></i>FullCalendar (Beta)</a></li>
+                        <li><a class="dropdown-item" href="/simple-calendar"><i class="fas fa-calendar"></i>Calendar View</a></li>
+                        <li><hr class="dropdown-divider" style="border-color: rgba(148, 163, 184, 0.2);"></li>
+                        <li id="crewManagementNav" style="display: none;">
+                            <a class="dropdown-item" href="/settings"><i class="fas fa-users-cog"></i>Crew Management</a>
+                        </li>
+                        <li id="adminDashboardNav" style="display: none;">
+                            <a class="dropdown-item" href="/admin"><i class="fas fa-shield-alt"></i>Admin Dashboard</a>
+                        </li>
+                        <li><a class="dropdown-item" href="/auth/logout"><i class="fas fa-sign-out-alt"></i>Logout</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>
     <div class="container-fluid">
         <div class="calendar-container">
             <div class="calendar-header">
@@ -437,8 +564,41 @@
             loadScheduleData();
         }
         
+        // Authentication and user management
+        async function loadUserInfo() {
+            try {
+                const response = await fetch('/api/auth/status');
+                const data = await response.json();
+                
+                if (data.authenticated) {
+                    document.getElementById('username').textContent = data.user.username;
+                    document.getElementById('userRole').textContent = data.user.role.toUpperCase();
+                    
+                    // Show appropriate navigation items based on role
+                    if (data.user.role === 'admin') {
+                        document.getElementById('adminDashboardNav').style.display = 'block';
+                        document.getElementById('crewManagementNav').style.display = 'block';
+                    } else if (data.user.role === 'commander') {
+                        document.getElementById('crewManagementNav').style.display = 'block';
+                    }
+                } else {
+                    // Redirect to login if not authenticated
+                    window.location.href = '/auth/login?next=' + encodeURIComponent(window.location.pathname);
+                }
+            } catch (error) {
+                console.error('Error loading user info:', error);
+                document.getElementById('username').textContent = 'Error';
+                document.getElementById('userRole').textContent = 'ERROR';
+            }
+        }
+
         // Initialize calendar when page loads
-        document.addEventListener('DOMContentLoaded', loadScheduleData);
+        document.addEventListener('DOMContentLoaded', function() {
+            loadUserInfo();
+            loadScheduleData();
+        });
     </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
