@@ -124,15 +124,28 @@ def serve_structured_gantt_js():
 @login_required
 def settings_page():
     """Serve the settings and crew management page with role-based access"""
+    logging.info(f"Settings access attempt - User: {current_user.username}, Role: {current_user.role}, Tail: {current_user.assigned_tail}")
+    
     if current_user.role == 'admin':
         has_permission = True
+        logging.info("Admin access granted to settings")
     elif current_user.role == 'commander':
+        # Check if commander has crew management permission for their assigned tail
         has_permission = current_user.has_permission('manage_crew_team', current_user.assigned_tail)
+        logging.info(f"Commander permission check: {has_permission} for tail {current_user.assigned_tail}")
+    elif current_user.role in ['crew_scheduler', 'scheduler']:
+        # Allow crew schedulers and schedulers to view crew information
+        has_permission = True
+        logging.info(f"Scheduler access granted to {current_user.username}")
     else:
         has_permission = False
+        logging.warning(f"Access denied to settings for role: {current_user.role}")
         
     if not has_permission:
+        logging.warning(f"User {current_user.username} denied settings access")
         return redirect(url_for('auth.login'))
+    
+    logging.info(f"Settings access granted to user {current_user.username}")
     return send_from_directory('static', 'settings.html')
 
 @app.route('/admin-dashboard')
