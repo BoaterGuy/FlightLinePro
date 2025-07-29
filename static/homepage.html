@@ -210,6 +210,49 @@
         .vis-text.vis-minor {
             font-size: 11px !important;
             padding: 2px !important;
+            height: auto !important;
+            min-height: 35px !important;
+        }
+
+        /* Fix row height consistency and alignment issues */
+        .vis-item {
+            border-radius: 4px !important;
+            color: white !important;
+            font-weight: 600 !important;
+            text-align: center !important;
+            min-height: 25px !important;
+            line-height: 25px !important;
+        }
+
+        .vis-label {
+            color: var(--text-primary) !important;
+            border-bottom: 1px solid var(--border-color) !important;
+            background: transparent !important;
+            height: 50px !important;
+            min-height: 50px !important;
+            max-height: 50px !important;
+            display: flex !important;
+            align-items: center !important;
+            padding-left: 10px !important;
+            box-sizing: border-box !important;
+        }
+
+        .vis-group {
+            height: 50px !important;
+            min-height: 50px !important;
+            max-height: 50px !important;
+        }
+
+        .vis-labelset .vis-vlabel {
+            height: 50px !important;
+            min-height: 50px !important;
+            max-height: 50px !important;
+        }
+
+        .vis-foreground .vis-group {
+            height: 50px !important;
+            min-height: 50px !important;
+            max-height: 50px !important;
         }
 
         .vis-grid.vis-minor {
@@ -270,12 +313,7 @@
             border-color: #dc3545 !important;
         }
 
-        .vis-item {
-            border-radius: 4px !important;
-            color: white !important;
-            font-weight: 600 !important;
-            text-align: center !important;
-        }
+
 
         .vis-item.vis-selected {
             box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5) !important;
@@ -670,10 +708,10 @@
                 const groupsDataSet = new vis.DataSet(groups);
                 const itemsDataSet = new vis.DataSet(items);
                 
-                // Calculate dynamic height based on number of groups
+                // Calculate dynamic height based on number of groups - ensure consistent row heights
                 const groupCount = groups.length;
-                const rowHeight = 60;
-                const headerHeight = 50;
+                const rowHeight = 50; // Fixed row height
+                const headerHeight = 60; // Space for header with DOW
                 const minHeight = 300;
                 const dynamicHeight = Math.max(minHeight, headerHeight + (groupCount * rowHeight));
                 
@@ -687,6 +725,7 @@
                     editable: true,
                     selectable: true,
                     groupOrder: 'content',
+                    groupMinHeight: 50, // Ensure minimum row height
                     template: function (item, element, data) {
                         return '<div class="timeline-item code-' + item.content + '" title="' + (item.title || item.content) + '">' + item.content + '</div>';
                     },
@@ -698,10 +737,18 @@
                     end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 1 month ahead
                     format: {
                         majorLabels: {
-                            day: 'MMMM YYYY'
+                            day: 'MMMM'
                         },
                         minorLabels: {
-                            day: 'D<br>ddd'
+                            day: function(date, scale, step) {
+                                const dayNum = date.getDate();
+                                const dayNames = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+                                const dayLetter = dayNames[date.getDay()];
+                                return `<div style="text-align: center; line-height: 1.1;">
+                                    <div style="font-weight: bold;">${dayNum}</div>
+                                    <div style="font-size: 10px; margin-top: 2px;">${dayLetter}</div>
+                                </div>`;
+                            }
                         }
                     },
                     timeAxis: {
@@ -712,43 +759,36 @@
                 
                 const timeline = new vis.Timeline(container, itemsDataSet, groupsDataSet, options);
                 
-                // Add weekend highlighting and DOW formatting after timeline is rendered
+                // Simplified event handling since DOW is now handled by format function
                 timeline.on('rangechange', function () {
-                    setTimeout(() => {
-                        addWeekendHighlighting();
-                        formatDayOfWeek();
-                    }, 100);
+                    setTimeout(() => addWeekendHighlighting(), 100);
                 });
                 
                 timeline.on('changed', function () {
-                    setTimeout(() => {
-                        addWeekendHighlighting();
-                        formatDayOfWeek();
-                    }, 100);
+                    setTimeout(() => addWeekendHighlighting(), 100);
                 });
                 
-                timeline.on('redraw', function () {
-                    setTimeout(() => {
-                        addWeekendHighlighting();
-                        formatDayOfWeek();
-                    }, 200);
-                });
+                // Initial weekend highlighting  
+                setTimeout(() => addWeekendHighlighting(), 500);
                 
-                // Initial weekend highlighting and DOW formatting with multiple attempts
+                // Force consistent row heights after timeline loads
                 setTimeout(() => {
-                    addWeekendHighlighting();
-                    formatDayOfWeek();
-                }, 500);
-                
-                setTimeout(() => {
-                    addWeekendHighlighting();
-                    formatDayOfWeek();
+                    const labels = container.querySelectorAll('.vis-label');
+                    const groups = container.querySelectorAll('.vis-group');
+                    
+                    labels.forEach(label => {
+                        label.style.height = '50px';
+                        label.style.minHeight = '50px';
+                        label.style.maxHeight = '50px';
+                        label.style.lineHeight = '50px';
+                    });
+                    
+                    groups.forEach(group => {
+                        group.style.height = '50px';
+                        group.style.minHeight = '50px';
+                        group.style.maxHeight = '50px';
+                    });
                 }, 1000);
-                
-                setTimeout(() => {
-                    addWeekendHighlighting();
-                    formatDayOfWeek();
-                }, 2000);
                 
                 // Handle timeline events
                 timeline.on('select', function (selection) {
