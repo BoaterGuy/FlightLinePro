@@ -897,6 +897,11 @@
                         ensureConsistentRowHeights();
                         applyItemColors();
                     }, 100);
+                    
+                    // Additional DOW attempt after timeline changes
+                    setTimeout(() => {
+                        addDOWLabels();
+                    }, 300);
                 });
 
                 // Restore right-click context menu functionality
@@ -972,6 +977,15 @@
                     applyItemColors();
                 }, 500);
 
+                // Additional DOW label attempts to ensure they appear
+                setTimeout(() => {
+                    addDOWLabels();
+                }, 1000);
+                
+                setTimeout(() => {
+                    addDOWLabels();
+                }, 2000);
+
                 function applyItemColors() {
                     try {
                         // Apply colors to all timeline items after render
@@ -1024,25 +1038,46 @@
                 function addDOWLabels() {
                     try {
                         const timeAxis = container.querySelector('.vis-time-axis');
-                        if (!timeAxis) return;
+                        if (!timeAxis) {
+                            console.log('Time axis not found, retrying...');
+                            return;
+                        }
                         
                         const minorTexts = timeAxis.querySelectorAll('.vis-text.vis-minor');
+                        console.log(`Found ${minorTexts.length} minor text elements`);
+                        
+                        if (minorTexts.length === 0) {
+                            console.log('No minor text elements found, timeline may not be ready');
+                            return;
+                        }
+                        
+                        const window = timeline.getWindow();
+                        const startTime = window.start.getTime();
+                        
                         minorTexts.forEach((textElement, index) => {
-                            const dayNum = textElement.textContent.trim();
+                            // Get original day number - check if it's already been processed
+                            let dayNum = textElement.textContent.trim();
+                            
+                            // If already processed, extract original number
+                            if (textElement.querySelector('div')) {
+                                const firstDiv = textElement.querySelector('div');
+                                dayNum = firstDiv.textContent.trim();
+                            }
+                            
                             if (dayNum && !isNaN(dayNum)) {
                                 // Calculate what day of week this is
-                                const window = timeline.getWindow();
-                                const startTime = window.start.getTime();
                                 const dateTime = startTime + (index * 24 * 60 * 60 * 1000);
                                 const date = new Date(dateTime);
                                 const dayNames = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
                                 const dayLetter = dayNames[date.getDay()];
                                 
-                                // Add DOW below the day number
+                                console.log(`Day ${dayNum} (index ${index}): ${dayLetter} (${date.toDateString()})`);
+                                
+                                // Add DOW below the day number with enhanced styling
                                 textElement.innerHTML = `
-                                    <div style="text-align: center; line-height: 1.1;">
-                                        <div style="font-weight: bold;">${dayNum}</div>
-                                        <div style="font-size: 10px; margin-top: 2px;">${dayLetter}</div>
+                                    <div style="text-align: center; line-height: 1.1; width: 100%; height: 100%;">
+                                        <div style="font-weight: bold; font-size: 12px;">${dayNum}</div>
+                                        <div style="font-size: 9px; margin-top: 1px; color: #ccc;">${dayLetter}</div>
                                     </div>
                                 `;
                             }
@@ -1067,18 +1102,31 @@
                 
                 function addWeekendHighlighting() {
                     try {
-                        // Remove weekend body shading - only keep clean timeline appearance
+                        // Get current window to calculate dates
+                        const window = timeline.getWindow();
+                        const startTime = window.start.getTime();
+                        
+                        // Remove weekend body shading but keep header formatting
                         const allGrids = container.querySelectorAll('.vis-grid.vis-minor');
                         allGrids.forEach((grid) => {
                             grid.style.background = '';
                             grid.classList.remove('weekend');
                         });
                         
-                        // Remove weekend header highlighting as well for clean appearance
+                        // Keep weekend header highlighting for reference
                         const minorTexts = container.querySelectorAll('.vis-text.vis-minor');
-                        minorTexts.forEach((textElement) => {
-                            textElement.style.background = '';
-                            textElement.style.color = '';
+                        minorTexts.forEach((textElement, index) => {
+                            const dateTime = startTime + (index * 24 * 60 * 60 * 1000);
+                            const date = new Date(dateTime);
+                            const dayOfWeek = date.getDay();
+                            
+                            if (dayOfWeek === 0 || dayOfWeek === 6) {
+                                textElement.style.background = 'rgba(220, 53, 69, 0.2)';
+                                textElement.style.color = '#ffcccc';
+                            } else {
+                                textElement.style.background = '';
+                                textElement.style.color = '';
+                            }
                         });
                         
                     } catch (error) {
