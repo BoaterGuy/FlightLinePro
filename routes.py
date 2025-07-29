@@ -793,7 +793,7 @@ def serve_calendar_static(filename):
 @app.route('/fullcalendar')
 @login_required
 def fullcalendar_page():
-    """Serve the FullCalendar page"""
+    """Redirect to Simple Calendar due to CDN reliability issues"""
     if current_user.role == 'admin':
         has_permission = True
     elif current_user.role == 'commander':
@@ -808,7 +808,8 @@ def fullcalendar_page():
         return redirect(url_for('auth.login'))
     
     logging.info(f"FullCalendar access granted to user {current_user.username}")
-    return send_from_directory('static', 'fullcalendar.html')
+    # Redirect to working Simple Calendar instead of broken FullCalendar CDN
+    return send_from_directory('static', 'calendar-redirect.html')
 
 
 @app.route('/fullcalendar-test')
