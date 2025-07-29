@@ -1059,7 +1059,14 @@
                 
                 function addDOWLabels() {
                     try {
-                        // Create a positioned overlay for DOW labels
+                        // Get all the timeline grid elements to align DOW labels exactly
+                        const timeAxis = container.querySelector('.vis-time-axis');
+                        if (!timeAxis) return;
+                        
+                        const gridMinor = timeAxis.querySelectorAll('.vis-grid.vis-minor');
+                        if (gridMinor.length === 0) return;
+                        
+                        // Create or get DOW container
                         let dowContainer = container.querySelector('.dow-overlay-container');
                         if (!dowContainer) {
                             dowContainer = document.createElement('div');
@@ -1073,39 +1080,32 @@
                                 pointer-events: none;
                                 z-index: 10;
                             `;
-                            
-                            const timeAxis = container.querySelector('.vis-time-axis');
-                            if (timeAxis) {
-                                timeAxis.appendChild(dowContainer);
-                            }
+                            timeAxis.appendChild(dowContainer);
                         }
                         
-                        // Clear existing DOW labels
+                        // Clear existing labels
                         dowContainer.innerHTML = '';
                         
-                        // Get timeline window and calculate start date
+                        // Get timeline window for date calculation
                         const window = timeline.getWindow();
                         const startDate = new Date(window.start);
-                        const endDate = new Date(window.end);
-                        const totalDays = Math.ceil((endDate - startDate) / (24 * 60 * 60 * 1000));
                         
-                        // Calculate the width available for timeline content
-                        const timelineContent = container.querySelector('.vis-content');
-                        if (!timelineContent) return;
-                        
-                        const contentWidth = timelineContent.offsetWidth;
-                        const dayWidth = contentWidth / totalDays;
-                        
-                        // Add DOW labels for each day
-                        for (let i = 0; i < totalDays; i++) {
-                            const currentDate = new Date(startDate.getTime() + (i * 24 * 60 * 60 * 1000));
+                        // Add DOW label for each grid column
+                        gridMinor.forEach((gridElement, index) => {
+                            const currentDate = new Date(startDate.getTime() + (index * 24 * 60 * 60 * 1000));
                             const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
                             const dowLabel = dayNames[currentDate.getDay()];
+                            
+                            // Get the exact position and width of this grid column
+                            const gridRect = gridElement.getBoundingClientRect();
+                            const timeAxisRect = timeAxis.getBoundingClientRect();
+                            const leftPosition = gridRect.left - timeAxisRect.left;
+                            const columnWidth = gridRect.width;
                             
                             const dowElement = document.createElement('div');
                             dowElement.style.cssText = `
                                 position: absolute;
-                                left: ${(i * dayWidth) + (dayWidth / 2) - 8}px;
+                                left: ${leftPosition + (columnWidth / 2) - 8}px;
                                 top: 0;
                                 width: 16px;
                                 text-align: center;
@@ -1116,12 +1116,12 @@
                             `;
                             dowElement.textContent = dowLabel;
                             dowContainer.appendChild(dowElement);
-                        }
+                        });
                         
-                        console.log(`Added ${totalDays} DOW labels from ${startDate.toDateString()} to ${endDate.toDateString()}`);
+                        console.log(`Added ${gridMinor.length} aligned DOW labels`);
                         
                     } catch (error) {
-                        console.log('DOW overlay error:', error);
+                        console.log('DOW alignment error:', error);
                     }
                 }
                 
@@ -1140,23 +1140,43 @@
                 
                 function addWeekendHighlighting() {
                     try {
-                        // Get current window to calculate dates
+                        // Get timeline window for accurate date calculation
                         const window = timeline.getWindow();
-                        const startTime = window.start.getTime();
+                        const startDate = new Date(window.start);
                         
-                        // Keep weekend header highlighting for reference
-                        const minorTexts = container.querySelectorAll('.vis-text.vis-minor');
-                        minorTexts.forEach((textElement, index) => {
-                            const dateTime = startTime + (index * 24 * 60 * 60 * 1000);
-                            const date = new Date(dateTime);
-                            const dayOfWeek = date.getDay();
+                        // Get all timeline grid elements (both header and body)
+                        const timeAxis = container.querySelector('.vis-time-axis');
+                        const timelineBody = container.querySelector('.vis-content');
+                        
+                        if (!timeAxis) return;
+                        
+                        // Highlight weekend headers
+                        const minorGrids = timeAxis.querySelectorAll('.vis-grid.vis-minor');
+                        minorGrids.forEach((gridElement, index) => {
+                            const currentDate = new Date(startDate.getTime() + (index * 24 * 60 * 60 * 1000));
+                            const dayOfWeek = currentDate.getDay();
                             
-                            if (dayOfWeek === 0 || dayOfWeek === 6) {
+                            if (dayOfWeek === 0 || dayOfWeek === 6) { // Sunday or Saturday
+                                gridElement.style.background = 'rgba(220, 53, 69, 0.2)';
+                            } else {
+                                gridElement.style.background = '';
+                            }
+                        });
+                        
+                        // Also highlight text elements if they exist
+                        const minorTexts = timeAxis.querySelectorAll('.vis-text.vis-minor');
+                        minorTexts.forEach((textElement, index) => {
+                            const currentDate = new Date(startDate.getTime() + (index * 24 * 60 * 60 * 1000));
+                            const dayOfWeek = currentDate.getDay();
+                            
+                            if (dayOfWeek === 0 || dayOfWeek === 6) { // Sunday or Saturday
                                 textElement.style.background = 'rgba(220, 53, 69, 0.2)';
                             } else {
                                 textElement.style.background = '';
                             }
                         });
+                        
+                        console.log(`Applied weekend highlighting based on actual dates starting ${startDate.toDateString()}`);
                         
                     } catch (error) {
                         console.log('Weekend highlighting error:', error);
