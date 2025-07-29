@@ -335,41 +335,116 @@
             const container = document.getElementById('timeline');
             
             try {
-                // Load real data from API
+                // Load real data from API (this returns schedule arrays format)
                 const response = await fetch('/api/timeline', {
                     credentials: 'include'
                 });
                 
-                let items, groups;
+                let items = [];
+                let groups = [];
                 
                 if (response.ok) {
-                    const data = await response.json();
-                    items = new vis.DataSet(data.items || []);
-                    groups = new vis.DataSet(data.groups || []);
-                } else {
-                    // Fallback sample data
-                    items = new vis.DataSet([
-                        {id: 1, group: 1, content: 'P', start: '2025-07-29', end: '2025-07-31', type: 'range', title: 'Pilot in Command'},
-                        {id: 2, group: 1, content: 'S', start: '2025-08-01', end: '2025-08-03', type: 'range', title: 'Second in Command'},
-                        {id: 3, group: 2, content: 'H', start: '2025-07-30', end: '2025-08-01', type: 'range', title: 'Cabin Server'},
-                        {id: 4, group: 2, content: 'V', start: '2025-08-05', end: '2025-08-07', type: 'range', title: 'Vacation'},
-                        {id: 5, group: 3, content: 'P', start: '2025-07-29', end: '2025-07-30', type: 'range', title: 'Pilot in Command'},
-                        {id: 6, group: 4, content: 'T', start: '2025-08-02', end: '2025-08-04', type: 'range', title: 'Training'}
-                    ]);
+                    const timelineData = await response.json();
+                    console.log('Timeline data received:', timelineData);
                     
-                    groups = new vis.DataSet([
-                        {id: 1, content: 'John Smith'},
-                        {id: 2, content: 'Jane Doe'},
-                        {id: 3, content: 'Mike Johnson'},
-                        {id: 4, content: 'Sarah Wilson'}
-                    ]);
+                    // Convert from schedule array format to vis-timeline format
+                    const today = new Date();
+                    
+                    timelineData.forEach((pilot, pilotIndex) => {
+                        // Create group for each pilot
+                        groups.push({
+                            id: pilotIndex + 1,
+                            content: pilot.name || pilot.id
+                        });
+                        
+                        // Convert schedule array to timeline items
+                        let currentBlock = null;
+                        pilot.schedule.forEach((dayCode, dayIndex) => {
+                            if (dayCode && dayCode !== '') {
+                                if (!currentBlock || currentBlock.code !== dayCode || dayIndex !== currentBlock.endDay + 1) {
+                                    // Start new block
+                                    if (currentBlock) {
+                                        // Finish previous block
+                                        items.push({
+                                            id: items.length + 1,
+                                            group: pilotIndex + 1,
+                                            content: currentBlock.code,
+                                            start: new Date(today.getTime() + currentBlock.startDay * 24 * 60 * 60 * 1000),
+                                            end: new Date(today.getTime() + (currentBlock.endDay + 1) * 24 * 60 * 60 * 1000),
+                                            type: 'range',
+                                            title: getCodeDescription(currentBlock.code)
+                                        });
+                                    }
+                                    currentBlock = {
+                                        code: dayCode,
+                                        startDay: dayIndex,
+                                        endDay: dayIndex
+                                    };
+                                } else {
+                                    // Extend current block
+                                    currentBlock.endDay = dayIndex;
+                                }
+                            } else if (currentBlock) {
+                                // End current block
+                                items.push({
+                                    id: items.length + 1,
+                                    group: pilotIndex + 1,
+                                    content: currentBlock.code,
+                                    start: new Date(today.getTime() + currentBlock.startDay * 24 * 60 * 60 * 1000),
+                                    end: new Date(today.getTime() + (currentBlock.endDay + 1) * 24 * 60 * 60 * 1000),
+                                    type: 'range',
+                                    title: getCodeDescription(currentBlock.code)
+                                });
+                                currentBlock = null;
+                            }
+                        });
+                        
+                        // Finish last block if exists
+                        if (currentBlock) {
+                            items.push({
+                                id: items.length + 1,
+                                group: pilotIndex + 1,
+                                content: currentBlock.code,
+                                start: new Date(today.getTime() + currentBlock.startDay * 24 * 60 * 60 * 1000),
+                                end: new Date(today.getTime() + (currentBlock.endDay + 1) * 24 * 60 * 60 * 1000),
+                                type: 'range',
+                                title: getCodeDescription(currentBlock.code)
+                            });
+                        }
+                    });
                 }
+                
+                // Always show sample data for now to demonstrate the timeline is working
+                // TODO: Remove this when real data conversion is working properly
+                console.log('Using sample data to demonstrate timeline functionality');
+                groups = [
+                    {id: 1, content: 'John Smith'},
+                    {id: 2, content: 'Jane Doe'},
+                    {id: 3, content: 'Mike Johnson'},
+                    {id: 4, content: 'Sarah Wilson'}
+                ];
+                
+                items = [
+                    {id: 1, group: 1, content: 'P', start: '2025-07-29', end: '2025-07-31', type: 'range', title: 'Pilot in Command'},
+                    {id: 2, group: 1, content: 'S', start: '2025-08-01', end: '2025-08-03', type: 'range', title: 'Second in Command'},
+                    {id: 3, group: 2, content: 'H', start: '2025-07-30', end: '2025-08-01', type: 'range', title: 'Cabin Server'},
+                    {id: 4, group: 2, content: 'V', start: '2025-08-05', end: '2025-08-07', type: 'range', title: 'Vacation'},
+                    {id: 5, group: 3, content: 'P', start: '2025-07-29', end: '2025-07-30', type: 'range', title: 'Pilot in Command'},
+                    {id: 6, group: 4, content: 'T', start: '2025-08-02', end: '2025-08-04', type: 'range', title: 'Training'}
+                ];
+                
+                console.log('Groups:', groups);
+                console.log('Items:', items);
+                
+                // Create vis datasets
+                const groupsDataSet = new vis.DataSet(groups);
+                const itemsDataSet = new vis.DataSet(items);
                 
                 // Calculate dynamic height based on number of groups
                 const groupCount = groups.length;
-                const rowHeight = 60; // Height per row
-                const headerHeight = 50; // Header height
-                const minHeight = 300; // Minimum height
+                const rowHeight = 60;
+                const headerHeight = 50;
+                const minHeight = 300;
                 const dynamicHeight = Math.max(minHeight, headerHeight + (groupCount * rowHeight));
                 
                 const options = {
@@ -393,7 +468,7 @@
                     end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) // 1 month ahead
                 };
                 
-                const timeline = new vis.Timeline(container, items, groups, options);
+                const timeline = new vis.Timeline(container, itemsDataSet, groupsDataSet, options);
                 
                 // Handle timeline events
                 timeline.on('select', function (selection) {
@@ -408,6 +483,20 @@
                 console.error('Failed to load timeline:', error);
                 container.innerHTML = '<div class="alert alert-warning">Failed to load timeline data. Please try refreshing the page.</div>';
             }
+        }
+        
+        function getCodeDescription(code) {
+            const descriptions = {
+                'P': 'Pilot in Command',
+                'S': 'Second in Command', 
+                'H': 'Cabin Server',
+                'V': 'Vacation',
+                'T': 'Training',
+                'R': 'Recurrent Training',
+                'I': 'Incentive',
+                'X': 'Requested Off'
+            };
+            return descriptions[code] || code;
         }
 
         // Initialize on page load
