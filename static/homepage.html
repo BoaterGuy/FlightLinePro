@@ -1436,7 +1436,11 @@
 
         function pasteItem(groupId, time) {
             if (copiedItem && timeline && timeline.itemsData) {
-                const duration = copiedItem.end.getTime() - copiedItem.start.getTime();
+                // Ensure dates are Date objects
+                const startDate = new Date(copiedItem.start);
+                const endDate = new Date(copiedItem.end);
+                const duration = endDate.getTime() - startDate.getTime();
+                
                 const newStart = new Date(time);
                 newStart.setHours(0, 0, 0, 0);
                 const newEnd = new Date(newStart.getTime() + duration);
@@ -1455,8 +1459,18 @@
                 console.log('Pasted new item:', newItem);
                 showNotification('Assignment pasted');
                 
-                // Apply colors after adding
-                setTimeout(applyItemColors, 100);
+                // Apply colors after adding - using direct styling instead of undefined function
+                setTimeout(() => {
+                    const items = document.querySelectorAll('.vis-item');
+                    items.forEach(element => {
+                        const content = element.textContent?.trim();
+                        if (content) {
+                            element.className = 'vis-item vis-range code-' + content;
+                            element.style.textAlign = 'center';
+                            element.style.lineHeight = '35px';
+                        }
+                    });
+                }, 100);
             }
         }
 
@@ -1480,8 +1494,18 @@
                 console.log('Added new item:', newItem);
                 showNotification('New assignment added');
                 
-                // Apply colors after adding
-                setTimeout(applyItemColors, 100);
+                // Apply colors after adding - using direct styling instead of undefined function
+                setTimeout(() => {
+                    const items = document.querySelectorAll('.vis-item');
+                    items.forEach(element => {
+                        const content = element.textContent?.trim();
+                        if (content) {
+                            element.className = 'vis-item vis-range code-' + content;
+                            element.style.textAlign = 'center';
+                            element.style.lineHeight = '35px';
+                        }
+                    });
+                }, 100);
             }
         }
 
