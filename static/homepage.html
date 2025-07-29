@@ -246,25 +246,32 @@
             max-height: 60px !important;
         }
 
-        /* Center justify timeline items within rows */
+        /* Seamless timeline items with centered text */
         .vis-item {
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            min-height: 35px !important;
             height: 35px !important;
-            line-height: 35px !important;
+            min-height: 35px !important;
             font-size: 16px !important;
             font-weight: 600 !important;
             color: white !important;
             border: none !important;
             box-shadow: none !important;
+            border-radius: 4px !important;
+            text-align: center !important;
+            line-height: 35px !important;
+            padding: 0 !important;
+            margin: 0 !important;
         }
 
         .vis-item-content {
             border: none !important;
             background: transparent !important;
             box-shadow: none !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            width: 100% !important;
+            height: 100% !important;
+            text-align: center !important;
+            line-height: 35px !important;
         }
 
         /* Color coding for different assignment types */
@@ -905,10 +912,12 @@
                         // Apply colors to all timeline items after render
                         const items = container.querySelectorAll('.vis-item');
                         items.forEach(item => {
-                            const content = item.querySelector('.vis-item-content, .timeline-item-content');
+                            const content = item.textContent?.trim() || item.querySelector('.vis-item-content, .timeline-item-content')?.textContent?.trim();
                             if (content) {
-                                const code = content.textContent.trim();
-                                item.className = 'vis-item vis-range code-' + code;
+                                item.className = 'vis-item vis-range code-' + content;
+                                // Ensure text is centered
+                                item.style.textAlign = 'center';
+                                item.style.lineHeight = '35px';
                             }
                         });
                     } catch (error) {
@@ -1201,12 +1210,17 @@
                     item.className = 'code-' + newCode;
                     timeline.itemsData.update(item);
                     
-                    // Force re-render to apply new colors
+                    // Force re-render to apply new colors and centering
                     setTimeout(() => {
-                        const element = document.querySelector(`[data-id="${itemId}"]`);
-                        if (element) {
-                            element.className = 'vis-item vis-range code-' + newCode;
-                        }
+                        const items = document.querySelectorAll('.vis-item');
+                        items.forEach(element => {
+                            const content = element.textContent?.trim();
+                            if (content) {
+                                element.className = 'vis-item vis-range code-' + content;
+                                element.style.textAlign = 'center';
+                                element.style.lineHeight = '35px';
+                            }
+                        });
                     }, 50);
                     
                     console.log(`Changed item ${itemId} to code ${newCode}`);
