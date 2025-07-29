@@ -251,6 +251,11 @@
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
+            min-height: 35px !important;
+            height: 35px !important;
+            line-height: 35px !important;
+            font-size: 16px !important;
+            font-weight: 600 !important;
         }
 
         /* Color coding for different assignment types */
@@ -814,7 +819,7 @@
                     template: function (item, element, data) {
                         // Apply proper CSS class for color coding
                         element.className = 'vis-item code-' + item.content;
-                        return '<div class="timeline-item-content" style="display: flex; align-items: center; justify-content: center; height: 100%; width: 100%; font-weight: 600; color: white;">' + item.content + '</div>';
+                        return '<div class="timeline-item-content" style="display: flex; align-items: center; justify-content: center; height: 35px; width: 100%; font-weight: 600; color: white; font-size: 16px;">' + item.content + '</div>';
                     },
                     margin: {
                         item: 10,
@@ -836,9 +841,10 @@
                     }
                 };
                 
-                const timeline = new vis.Timeline(container, itemsDataSet, groupsDataSet, options);
+                timeline = new vis.Timeline(container, itemsDataSet, groupsDataSet, options);
+                timeline.itemsData = itemsDataSet; // Store reference for context menu
                 
-                // Simplified event handling since DOW is now handled by format function
+                // Event handling with right-click functionality restored
                 timeline.on('rangechange', function () {
                     setTimeout(() => {
                         addWeekendHighlighting();
@@ -852,6 +858,28 @@
                         addDOWLabels();
                         ensureConsistentRowHeights();
                     }, 100);
+                });
+
+                // Restore right-click context menu functionality
+                timeline.on('contextmenu', function (props) {
+                    props.event.preventDefault();
+                    
+                    if (props.item) {
+                        // Right-click on item
+                        showItemContextMenu(props.event, props.item);
+                    } else if (props.group) {
+                        // Right-click on empty space in group
+                        showGroupContextMenu(props.event, props.group, props.time);
+                    }
+                });
+
+                // Item selection for context operations
+                timeline.on('select', function (props) {
+                    if (props.items.length > 0) {
+                        selectedItemId = props.items[0];
+                    } else {
+                        selectedItemId = null;
+                    }
                 });
                 
                 // Initial setup - DOW, weekend highlighting, and consistent row heights
@@ -1058,6 +1086,109 @@
         function exportSchedule() {
             // TODO: Implement schedule export functionality
             alert('Export functionality coming soon!');
+        }
+
+        // Context menu functionality
+        let selectedItemId = null;
+        let contextMenu = null;
+        let timeline = null; // Global timeline reference
+
+        function showItemContextMenu(event, itemId) {
+            hideContextMenu();
+            
+            const menu = document.createElement('div');
+            menu.className = 'context-menu';
+            menu.style.cssText = `
+                position: fixed;
+                top: ${event.clientY}px;
+                left: ${event.clientX}px;
+                background: rgba(30, 41, 59, 0.95);
+                border: 1px solid var(--border-color);
+                border-radius: 8px;
+                padding: 8px 0;
+                z-index: 10000;
+                backdrop-filter: blur(10px);
+                min-width: 150px;
+            `;
+            
+            const codes = [
+                {code: 'P', label: 'Pilot in Command'},
+                {code: 'S', label: 'Second in Command'},
+                {code: 'H', label: 'Cabin Server'},
+                {code: 'V', label: 'Vacation'},
+                {code: 'T', label: 'Training'},
+                {code: 'R', label: 'Recurrent'},
+                {code: 'I', label: 'Incentive'},
+                {code: 'X', label: 'Requested Off'}
+            ];
+            
+            codes.forEach(({code, label}) => {
+                const item = document.createElement('div');
+                item.className = 'context-menu-item';
+                item.style.cssText = `
+                    padding: 8px 16px;
+                    cursor: pointer;
+                    color: var(--text-primary);
+                    font-size: 14px;
+                `;
+                item.innerHTML = `<span class="legend-color code-${code}" style="width: 12px; height: 12px; display: inline-block; margin-right: 8px; border-radius: 2px;"></span>${code} - ${label}`;
+                
+                item.addEventListener('mouseenter', () => {
+                    item.style.background = 'rgba(59, 130, 246, 0.2)';
+                });
+                
+                item.addEventListener('mouseleave', () => {
+                    item.style.background = 'transparent';
+                });
+                
+                item.addEventListener('click', () => {
+                    changeItemCode(itemId, code);
+                    hideContextMenu();
+                });
+                
+                menu.appendChild(item);
+            });
+            
+            document.body.appendChild(menu);
+            contextMenu = menu;
+            
+            // Close menu when clicking elsewhere
+            setTimeout(() => {
+                document.addEventListener('click', hideContextMenu, {once: true});
+            }, 10);
+        }
+
+        function hideContextMenu() {
+            if (contextMenu) {
+                contextMenu.remove();
+                contextMenu = null;
+            }
+        }
+
+        function changeItemCode(itemId, newCode) {
+            if (timeline && timeline.itemsData) {
+                const item = timeline.itemsData.get(itemId);
+                if (item) {
+                    item.content = newCode;
+                    item.title = getCodeDescription(newCode);
+                    timeline.itemsData.update(item);
+                    console.log(`Changed item ${itemId} to code ${newCode}`);
+                }
+            }
+        }
+
+        function getCodeDescription(code) {
+            const descriptions = {
+                'P': 'Pilot in Command',
+                'S': 'Second in Command', 
+                'H': 'Cabin Server',
+                'V': 'Vacation',
+                'T': 'Training',
+                'R': 'Recurrent',
+                'I': 'Incentive',
+                'X': 'Requested Off'
+            };
+            return descriptions[code] || code;
         }
 
         // Initialize on page load
