@@ -725,7 +725,7 @@
                     editable: true,
                     selectable: true,
                     groupOrder: 'content',
-                    groupMinHeight: 50, // Ensure minimum row height
+                    groupHeightMode: 'fitItems', // Fix group height mode
                     template: function (item, element, data) {
                         return '<div class="timeline-item code-' + item.content + '" title="' + (item.title || item.content) + '">' + item.content + '</div>';
                     },
@@ -740,15 +740,7 @@
                             day: 'MMMM'
                         },
                         minorLabels: {
-                            day: function(date, scale, step) {
-                                const dayNum = date.getDate();
-                                const dayNames = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-                                const dayLetter = dayNames[date.getDay()];
-                                return `<div style="text-align: center; line-height: 1.1;">
-                                    <div style="font-weight: bold;">${dayNum}</div>
-                                    <div style="font-size: 10px; margin-top: 2px;">${dayLetter}</div>
-                                </div>`;
-                            }
+                            day: 'D'
                         }
                     },
                     timeAxis: {
@@ -761,34 +753,81 @@
                 
                 // Simplified event handling since DOW is now handled by format function
                 timeline.on('rangechange', function () {
-                    setTimeout(() => addWeekendHighlighting(), 100);
+                    setTimeout(() => {
+                        addWeekendHighlighting();
+                        addDOWLabels();
+                    }, 100);
                 });
                 
                 timeline.on('changed', function () {
-                    setTimeout(() => addWeekendHighlighting(), 100);
+                    setTimeout(() => {
+                        addWeekendHighlighting();
+                        addDOWLabels();
+                        fixRowHeights();
+                    }, 100);
                 });
                 
-                // Initial weekend highlighting  
-                setTimeout(() => addWeekendHighlighting(), 500);
-                
-                // Force consistent row heights after timeline loads
+                // Initial setup
                 setTimeout(() => {
-                    const labels = container.querySelectorAll('.vis-label');
-                    const groups = container.querySelectorAll('.vis-group');
-                    
-                    labels.forEach(label => {
-                        label.style.height = '50px';
-                        label.style.minHeight = '50px';
-                        label.style.maxHeight = '50px';
-                        label.style.lineHeight = '50px';
-                    });
-                    
-                    groups.forEach(group => {
-                        group.style.height = '50px';
-                        group.style.minHeight = '50px';
-                        group.style.maxHeight = '50px';
-                    });
-                }, 1000);
+                    addWeekendHighlighting();
+                    addDOWLabels();
+                    fixRowHeights();
+                }, 500);
+                
+
+                
+                function addDOWLabels() {
+                    try {
+                        const timeAxis = container.querySelector('.vis-time-axis');
+                        if (!timeAxis) return;
+                        
+                        const minorTexts = timeAxis.querySelectorAll('.vis-text.vis-minor');
+                        minorTexts.forEach((textElement, index) => {
+                            const dayNum = textElement.textContent.trim();
+                            if (dayNum && !isNaN(dayNum)) {
+                                // Calculate what day of week this is
+                                const window = timeline.getWindow();
+                                const startTime = window.start.getTime();
+                                const dateTime = startTime + (index * 24 * 60 * 60 * 1000);
+                                const date = new Date(dateTime);
+                                const dayNames = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+                                const dayLetter = dayNames[date.getDay()];
+                                
+                                // Add DOW below the day number
+                                textElement.innerHTML = `
+                                    <div style="text-align: center; line-height: 1.1;">
+                                        <div style="font-weight: bold;">${dayNum}</div>
+                                        <div style="font-size: 10px; margin-top: 2px;">${dayLetter}</div>
+                                    </div>
+                                `;
+                            }
+                        });
+                    } catch (error) {
+                        console.log('DOW label error:', error);
+                    }
+                }
+                
+                function fixRowHeights() {
+                    try {
+                        const labels = container.querySelectorAll('.vis-label');
+                        const groups = container.querySelectorAll('.vis-group');
+                        
+                        labels.forEach(label => {
+                            label.style.height = '50px';
+                            label.style.minHeight = '50px';
+                            label.style.maxHeight = '50px';
+                            label.style.lineHeight = '50px';
+                        });
+                        
+                        groups.forEach(group => {
+                            group.style.height = '50px';
+                            group.style.minHeight = '50px';
+                            group.style.maxHeight = '50px';
+                        });
+                    } catch (error) {
+                        console.log('Row height fix error:', error);
+                    }
+                }
                 
                 // Handle timeline events
                 timeline.on('select', function (selection) {
@@ -799,65 +838,7 @@
                     console.log('Double click:', properties);
                 });
                 
-                function formatDayOfWeek() {
-                    try {
-                        const minorTexts = container.querySelectorAll('.vis-text.vis-minor');
-                        minorTexts.forEach(textElement => {
-                            const content = textElement.innerHTML || textElement.textContent;
-                            
-                            // Check if already formatted to avoid reformatting
-                            if (content.includes('<br>') && content.match(/\d+<br>[MTWFS]/)) {
-                                return; // Already formatted
-                            }
-                            
-                            if (content.includes('<br>')) {
-                                const parts = content.split('<br>');
-                                if (parts.length === 2) {
-                                    const dayNum = parts[0];
-                                    let dayName = parts[1];
-                                    
-                                    // Convert to single letter
-                                    const singleLetter = {
-                                        'Mon': 'M', 'Monday': 'M',
-                                        'Tue': 'T', 'Tuesday': 'T',
-                                        'Wed': 'W', 'Wednesday': 'W',
-                                        'Thu': 'T', 'Thursday': 'T', 
-                                        'Fri': 'F', 'Friday': 'F',
-                                        'Sat': 'S', 'Saturday': 'S',
-                                        'Sun': 'S', 'Sunday': 'S'
-                                    };
-                                    
-                                    if (singleLetter[dayName]) {
-                                        textElement.innerHTML = dayNum + '<br>' + singleLetter[dayName];
-                                    }
-                                }
-                            } else {
-                                // Force format if no <br> found - this might happen with vis-timeline
-                                const text = textElement.textContent.trim();
-                                const matches = text.match(/(\d+)\s*(\w+)/);
-                                if (matches) {
-                                    const dayNum = matches[1];
-                                    const dayName = matches[2];
-                                    const singleLetter = {
-                                        'Mon': 'M', 'Monday': 'M',
-                                        'Tue': 'T', 'Tuesday': 'T',
-                                        'Wed': 'W', 'Wednesday': 'W',
-                                        'Thu': 'T', 'Thursday': 'T', 
-                                        'Fri': 'F', 'Friday': 'F',
-                                        'Sat': 'S', 'Saturday': 'S',
-                                        'Sun': 'S', 'Sunday': 'S'
-                                    };
-                                    
-                                    if (singleLetter[dayName]) {
-                                        textElement.innerHTML = dayNum + '<br>' + singleLetter[dayName];
-                                    }
-                                }
-                            }
-                        });
-                    } catch (error) {
-                        console.log('DOW formatting error:', error);
-                    }
-                }
+
                 
                 function addWeekendHighlighting() {
                     try {
