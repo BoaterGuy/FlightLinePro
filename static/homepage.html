@@ -909,27 +909,32 @@
                 timeline = new vis.Timeline(container, itemsDataSet, groupsDataSet, options);
                 timeline.itemsData = itemsDataSet; // Store reference for context menu
                 
+                // Consolidated timeline enhancement function
+                function setupTimelineEnhancements() {
+                    setTimeout(() => {
+                        console.log('Setting up timeline enhancements...');
+                        addDOWLabels();
+                        addWeekendHighlighting();
+                    }, 300);
+                }
+
                 // Event handling with right-click functionality restored
                 timeline.on('rangechanged', function () {
-                    setTimeout(() => {
-                        addDOWLabels();
-                        highlightWeekends();
-                    }, 300);
+                    setupTimelineEnhancements();
                 });
 
                 timeline.on('changed', function () {
                     setTimeout(() => {
                         addDOWLabels();
-                        highlightWeekends();
+                        addWeekendHighlighting();
                         ensureConsistentRowHeights();
                         applyItemColors();
                     }, 300);
                 });
                 
-                // Initial updates with longer delay to ensure DOM is ready
+                // Initial setup with longer delay to ensure DOM is ready
                 setTimeout(() => {
-                    addDOWLabels();
-                    highlightWeekends();
+                    setupTimelineEnhancements();
                 }, 1000);
 
                 // Restore right-click context menu functionality
@@ -1072,7 +1077,10 @@
                         const labels = document.querySelectorAll('.vis-time-axis .vis-text.vis-minor');
 
                         labels.forEach(el => {
+                            // Extract numeric date from the label text
                             const labelText = el.textContent.trim().split('\n')[0];
+                            if (!labelText || isNaN(parseInt(labelText))) return;
+                            
                             const monthEl = el.closest('.vis-time-axis').querySelector('.vis-text.vis-major');
                             if (!monthEl) return;
 
@@ -1084,16 +1092,22 @@
                             const dow = dayMap[date.getDay()];
                             el.setAttribute('data-date', date.toISOString().split('T')[0]);
 
+                            // Only add DOW label if not already present
                             if (!el.querySelector('.dow-label')) {
                                 const dowDiv = document.createElement('div');
                                 dowDiv.className = 'dow-label';
                                 dowDiv.textContent = dow;
-                                dowDiv.style.fontSize = '0.65em';
-                                dowDiv.style.opacity = '0.65';
+                                dowDiv.style.cssText = `
+                                    font-size: 0.7em;
+                                    opacity: 0.8;
+                                    margin-top: 2px;
+                                    text-align: center;
+                                    line-height: 1;
+                                `;
                                 el.appendChild(dowDiv);
                             }
                             
-                            console.log(`Added ${dow} for ${date.toDateString()}`);
+                            console.log(`Added ${dow} for ${date.toDateString()} (${labelText}/${monthText})`);
                         });
                         
                         console.log('addDOWLabels completed successfully');
@@ -1116,9 +1130,9 @@
                 
 
                 
-                function highlightWeekends() {
+                function addWeekendHighlighting() {
                     try {
-                        console.log('Running highlightWeekends...');
+                        console.log('Running addWeekendHighlighting...');
                         
                         // Clean up existing weekend highlights
                         document.querySelectorAll('.weekend-highlight').forEach(e => e.remove());
@@ -1143,22 +1157,24 @@
                             overlay.style.left = `${left}px`;
                             overlay.style.width = `${width}px`;
                             overlay.style.height = `${height}px`;
-                            overlay.style.backgroundColor = 'rgba(255, 0, 0, 0.05)';
+                            overlay.style.backgroundColor = 'rgba(255, 0, 0, 0.08)';
                             overlay.style.top = '0';
                             overlay.style.zIndex = '-1';
                             overlay.style.pointerEvents = 'none';
                             foreground.appendChild(overlay);
 
-                            el.style.backgroundColor = 'rgba(255, 0, 0, 0.12)';
+                            // Style weekend headers with border-radius and bold
+                            el.style.backgroundColor = 'rgba(255, 0, 0, 0.15)';
                             el.style.borderRadius = '4px';
+                            el.style.fontWeight = 'bold';
                             
                             console.log(`Weekend highlighting applied to ${date.toDateString()}`);
                         });
                         
-                        console.log('highlightWeekends completed successfully');
+                        console.log('addWeekendHighlighting completed successfully');
                         
                     } catch (error) {
-                        console.error('Error in highlightWeekends:', error);
+                        console.error('Error in addWeekendHighlighting:', error);
                     }
                 }
                 
