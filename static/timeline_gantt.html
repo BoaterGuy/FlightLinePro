@@ -91,10 +91,33 @@
             backdrop-filter: blur(20px);
             border: 1px solid var(--glass-border);
             border-radius: 12px;
-            padding: 1.5rem;
+            padding: 1rem 1.5rem;
             margin-bottom: 1.5rem;
             z-index: 10 !important;
             position: relative;
+        }
+
+        .control-panel .btn-group-sm .btn {
+            padding: 0.375rem 0.75rem;
+            font-size: 0.875rem;
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .control-panel .btn-outline-light {
+            border-color: rgba(255, 255, 255, 0.2);
+            color: #e2e8f0;
+        }
+
+        .control-panel .btn-outline-light:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.3);
+            color: white;
+        }
+
+        .control-panel .btn-outline-light.active {
+            background-color: rgba(59, 130, 246, 0.3);
+            border-color: rgba(59, 130, 246, 0.5);
+            color: white;
         }
 
         .btn-group .btn {
@@ -207,11 +230,13 @@
         }
 
         .legend-item {
-            padding: 0.2rem 0.6rem;
-            border-radius: 12px;
-            font-size: 0.7rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
             font-weight: 500;
             white-space: nowrap;
+            min-width: 24px;
+            text-align: center;
         }
 
         .dropdown-menu-dark {
@@ -786,64 +811,62 @@
     </nav>
 
     <div class="container-fluid mt-3">
-        <!-- Control Panel -->
+        <!-- Streamlined Control Panel -->
         <div class="control-panel">
-            <div class="row align-items-center">
-                <div class="col-lg-4">
-                    <h5 class="mb-3">
-                        <i class="fas fa-calendar-alt me-2"></i>View Options
-                    </h5>
-                    <div class="btn-group" role="group">
-                        <button type="button" class="btn btn-sm active" id="view-month" onclick="setTimelineView('month')">
-                            <i class="fas fa-calendar me-1"></i>Month
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <!-- View Options -->
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted small">
+                        <i class="fas fa-eye me-1"></i>View:
+                    </span>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-outline-light active" id="view-month" onclick="setTimelineView('month')">
+                            Month
                         </button>
-                        <button type="button" class="btn btn-sm" id="view-quarter" onclick="setTimelineView('quarter')">
-                            <i class="fas fa-calendar-week me-1"></i>Quarter
+                        <button type="button" class="btn btn-outline-light" id="view-quarter" onclick="setTimelineView('quarter')">
+                            Quarter
                         </button>
-                        <button type="button" class="btn btn-sm" id="view-year" onclick="setTimelineView('year')">
-                            <i class="fas fa-calendar-year me-1"></i>Year
-                        </button>
-                    </div>
-                </div>
-                
-                <div class="col-lg-4">
-                    <h5 class="mb-2">
-                        <i class="fas fa-filter me-2"></i>Assignment Filters
-                    </h5>
-                    <div class="filter-section">
-                        <div class="dropdown">
-                            <button class="btn btn-sm btn-outline-light dropdown-toggle" type="button" id="filterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="fas fa-filter me-1"></i>Filter by Code
-                            </button>
-                            <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="filterDropdown" id="filterDropdownMenu">
-                                <!-- Dynamically populated -->
-                            </ul>
-                        </div>
-                        <button type="button" class="btn btn-sm btn-outline-light ms-2" onclick="clearAllFilters()">
-                            <i class="fas fa-times me-1"></i>Clear
-                        </button>
-                        <div id="activeFiltersDisplay" class="mt-1" style="font-size: 0.7rem; color: #94a3b8;">
-                            <!-- Shows active filters -->
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="col-lg-4">
-                    <h5 class="mb-3">
-                        <i class="fas fa-tools me-2"></i>Actions
-                    </h5>
-                    <div class="btn-group" role="group">
-                        <button type="button" class="btn btn-sm" onclick="exportToCSV()">
-                            <i class="fas fa-download me-1"></i>Export CSV
-                        </button>
-                        <a href="/settings" class="btn btn-sm">
-                            <i class="fas fa-cog me-1"></i>Settings
-                        </a>
-                        <button type="button" class="btn btn-sm" onclick="refreshData()">
-                            <i class="fas fa-sync-alt me-1"></i>Refresh
+                        <button type="button" class="btn btn-outline-light" id="view-year" onclick="setTimelineView('year')">
+                            Year
                         </button>
                     </div>
                 </div>
+
+                <!-- Filters -->
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted small">
+                        <i class="fas fa-filter me-1"></i>Filter:
+                    </span>
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-light dropdown-toggle" type="button" id="filterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-code me-1"></i>By Code
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="filterDropdown" id="filterDropdownMenu">
+                            <!-- Dynamically populated -->
+                        </ul>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearAllFilters()" title="Clear all filters">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <!-- Actions -->
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-light" onclick="refreshData()" title="Refresh data">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-light" onclick="exportToCSV()" title="Export to CSV">
+                        <i class="fas fa-download"></i>
+                    </button>
+                    <a href="/settings" class="btn btn-sm btn-outline-light" title="Crew Management">
+                        <i class="fas fa-users"></i>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Active Filters Display -->
+            <div id="activeFiltersDisplay" class="mt-2" style="font-size: 0.8rem; color: #94a3b8; min-height: 1rem;">
+                <!-- Shows active filters -->
             </div>
         </div>
 
@@ -862,20 +885,22 @@
             </div>
         </div>
 
-        <!-- Simple Legend -->
+        <!-- Streamlined Legend -->
         <div class="legend-panel mt-2 mb-2">
-            <h6 class="mb-2 text-muted">
-                <i class="fas fa-palette me-2"></i>Assignment Codes
-            </h6>
-            <div class="legend-items">
-                <span class="legend-item duty-P">P - Pilot in Command</span>
-                <span class="legend-item duty-S">S - Second in Command</span>
-                <span class="legend-item duty-H">H - Cabin Server</span>
-                <span class="legend-item duty-I">I - Incentive</span>
-                <span class="legend-item duty-T">T - Training</span>
-                <span class="legend-item duty-R">R - Recurrent</span>
-                <span class="legend-item duty-X">X - Requested Off</span>
-                <span class="legend-item duty-V">V - Vacation</span>
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <span class="text-muted small">
+                    <i class="fas fa-palette me-1"></i>Assignment Codes:
+                </span>
+                <div class="legend-items d-flex flex-wrap gap-2">
+                    <span class="legend-item duty-P">P</span>
+                    <span class="legend-item duty-S">S</span>
+                    <span class="legend-item duty-H">H</span>
+                    <span class="legend-item duty-I">I</span>
+                    <span class="legend-item duty-T">T</span>
+                    <span class="legend-item duty-R">R</span>
+                    <span class="legend-item duty-X">X</span>
+                    <span class="legend-item duty-V">V</span>
+                </div>
             </div>
         </div>
 
