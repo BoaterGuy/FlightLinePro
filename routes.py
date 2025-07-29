@@ -26,6 +26,8 @@ def auth_status():
     else:
         return jsonify({'authenticated': False})
 
+
+
 @app.route('/')
 def index():
     """Main FLAPS homepage - timeline Gantt chart with navigation"""

@@ -51,16 +51,25 @@
 
         /* Hamburger Menu */
         .navbar-toggler {
-            border: none;
-            padding: 0.25rem 0.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 0.5rem;
+            border-radius: 8px;
+            background: rgba(59, 130, 246, 0.1);
         }
 
         .navbar-toggler:focus {
-            box-shadow: none;
+            box-shadow: 0 0 0 0.2rem rgba(59, 130, 246, 0.25);
+            border-color: rgba(59, 130, 246, 0.5);
         }
 
-        .navbar-toggler-icon {
-            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.8%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='m4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+        .navbar-toggler:hover {
+            background: rgba(59, 130, 246, 0.2);
+            border-color: rgba(59, 130, 246, 0.5);
+        }
+
+        .navbar-toggler .fas {
+            color: var(--text-primary);
+            font-size: 1.1rem;
         }
 
         /* User Controls */
@@ -153,11 +162,48 @@
             border: 1px solid var(--border-color);
             border-radius: 12px;
             padding: 1rem;
+            display: flex;
+            flex-direction: column;
         }
 
         #timeline {
-            height: calc(100% - 2rem);
+            flex: 1;
             width: 100%;
+            min-height: 400px;
+        }
+
+        /* Timeline Styling */
+        .vis-timeline {
+            background: transparent !important;
+            border: none !important;
+        }
+
+        .vis-panel {
+            background: rgba(255, 255, 255, 0.05) !important;
+            border: 1px solid var(--border-color) !important;
+        }
+
+        .vis-labelset {
+            background: rgba(255, 255, 255, 0.08) !important;
+            border-right: 1px solid var(--border-color) !important;
+        }
+
+        .vis-label {
+            color: var(--text-primary) !important;
+            border-bottom: 1px solid var(--border-color) !important;
+            background: transparent !important;
+        }
+
+        .vis-item {
+            background: rgba(59, 130, 246, 0.8) !important;
+            border: 1px solid #3b82f6 !important;
+            border-radius: 4px !important;
+            color: white !important;
+        }
+
+        .vis-item.vis-selected {
+            background: rgba(59, 130, 246, 1) !important;
+            border-color: #60a5fa !important;
         }
 
         /* Responsive */
@@ -192,7 +238,7 @@
 
                 <!-- Navigation Menu -->
                 <div class="dropdown">
-                    <button class="btn dropdown-toggle" type="button" id="navDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                    <button class="navbar-toggler" type="button" id="navDropdown" data-bs-toggle="dropdown" aria-expanded="false">
                         <i class="fas fa-bars"></i>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navDropdown">
@@ -285,34 +331,83 @@
             document.getElementById('logoutItem').style.display = 'none';
         }
 
-        function loadTimeline() {
-            // Initialize vis-timeline
+        async function loadTimeline() {
             const container = document.getElementById('timeline');
             
-            // Sample data - this will be replaced with API calls
-            const items = new vis.DataSet([
-                {id: 1, group: 1, content: 'P', start: '2025-07-29', end: '2025-07-31', type: 'range'},
-                {id: 2, group: 2, content: 'S', start: '2025-07-30', end: '2025-08-01', type: 'range'}
-            ]);
-            
-            const groups = new vis.DataSet([
-                {id: 1, content: 'John Smith'},
-                {id: 2, content: 'Jane Doe'}
-            ]);
-            
-            const options = {
-                height: '100%',
-                stack: false,
-                showCurrentTime: true,
-                zoomMin: 1000 * 60 * 60 * 24,
-                zoomMax: 1000 * 60 * 60 * 24 * 365,
-                orientation: 'top',
-                template: function (item, element, data) {
-                    return '<div class="timeline-item">' + item.content + '</div>';
+            try {
+                // Load real data from API
+                const response = await fetch('/api/timeline', {
+                    credentials: 'include'
+                });
+                
+                let items, groups;
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    items = new vis.DataSet(data.items || []);
+                    groups = new vis.DataSet(data.groups || []);
+                } else {
+                    // Fallback sample data
+                    items = new vis.DataSet([
+                        {id: 1, group: 1, content: 'P', start: '2025-07-29', end: '2025-07-31', type: 'range', title: 'Pilot in Command'},
+                        {id: 2, group: 1, content: 'S', start: '2025-08-01', end: '2025-08-03', type: 'range', title: 'Second in Command'},
+                        {id: 3, group: 2, content: 'H', start: '2025-07-30', end: '2025-08-01', type: 'range', title: 'Cabin Server'},
+                        {id: 4, group: 2, content: 'V', start: '2025-08-05', end: '2025-08-07', type: 'range', title: 'Vacation'},
+                        {id: 5, group: 3, content: 'P', start: '2025-07-29', end: '2025-07-30', type: 'range', title: 'Pilot in Command'},
+                        {id: 6, group: 4, content: 'T', start: '2025-08-02', end: '2025-08-04', type: 'range', title: 'Training'}
+                    ]);
+                    
+                    groups = new vis.DataSet([
+                        {id: 1, content: 'John Smith'},
+                        {id: 2, content: 'Jane Doe'},
+                        {id: 3, content: 'Mike Johnson'},
+                        {id: 4, content: 'Sarah Wilson'}
+                    ]);
                 }
-            };
-            
-            const timeline = new vis.Timeline(container, items, groups, options);
+                
+                // Calculate dynamic height based on number of groups
+                const groupCount = groups.length;
+                const rowHeight = 60; // Height per row
+                const headerHeight = 50; // Header height
+                const minHeight = 300; // Minimum height
+                const dynamicHeight = Math.max(minHeight, headerHeight + (groupCount * rowHeight));
+                
+                const options = {
+                    height: dynamicHeight + 'px',
+                    stack: false,
+                    showCurrentTime: true,
+                    zoomMin: 1000 * 60 * 60 * 24, // 1 day
+                    zoomMax: 1000 * 60 * 60 * 24 * 365, // 1 year
+                    orientation: 'top',
+                    editable: true,
+                    selectable: true,
+                    groupOrder: 'content',
+                    template: function (item, element, data) {
+                        return '<div class="timeline-item" title="' + (item.title || item.content) + '">' + item.content + '</div>';
+                    },
+                    margin: {
+                        item: 10,
+                        axis: 5
+                    },
+                    start: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), // 1 week ago
+                    end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) // 1 month ahead
+                };
+                
+                const timeline = new vis.Timeline(container, items, groups, options);
+                
+                // Handle timeline events
+                timeline.on('select', function (selection) {
+                    console.log('Selected items:', selection);
+                });
+                
+                timeline.on('doubleClick', function (properties) {
+                    console.log('Double click:', properties);
+                });
+                
+            } catch (error) {
+                console.error('Failed to load timeline:', error);
+                container.innerHTML = '<div class="alert alert-warning">Failed to load timeline data. Please try refreshing the page.</div>';
+            }
         }
 
         // Initialize on page load
