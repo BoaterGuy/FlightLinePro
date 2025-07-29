@@ -281,6 +281,93 @@
             box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5) !important;
         }
 
+        /* Crew Statistics Cards */
+        .crew-stats-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            backdrop-filter: blur(10px);
+            height: 100%;
+        }
+
+        .crew-stats-card h5 {
+            color: var(--text-primary);
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #3b82f6;
+            line-height: 1;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        .schedule-status {
+            space-y: 0.5rem;
+        }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .status-row:last-child {
+            border-bottom: none;
+        }
+
+        .status-label {
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .status-value {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        /* Timeline Header */
+        .timeline-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding: 0 0.5rem;
+        }
+
+        .timeline-header h5 {
+            color: var(--text-primary);
+            margin: 0;
+            font-weight: 600;
+        }
+
+        .timeline-controls .btn {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+            color: var(--text-primary);
+        }
+
+        .timeline-controls .btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
         /* Responsive */
         @media (max-width: 768px) {
             .user-controls {
@@ -346,8 +433,75 @@
         </div>
 
         <!-- Timeline Container (when authenticated) -->
-        <div id="timelineContainer" class="timeline-container" style="display: none;">
-            <div id="timeline"></div>
+        <div id="timelineContainer" class="container-fluid" style="display: none;">
+            <!-- Crew Statistics Panel -->
+            <div class="row mb-4">
+                <div class="col-md-8">
+                    <div class="crew-stats-card">
+                        <h5><i class="fas fa-chart-bar me-2"></i>Crew Performance Overview</h5>
+                        <div class="row" id="crewStatsContainer">
+                            <div class="col-md-3">
+                                <div class="stat-item">
+                                    <div class="stat-value" id="totalPilots">--</div>
+                                    <div class="stat-label">Active Pilots</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stat-item">
+                                    <div class="stat-value" id="onDutyToday">--</div>
+                                    <div class="stat-label">On Duty Today</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stat-item">
+                                    <div class="stat-value" id="weeklyHours">--</div>
+                                    <div class="stat-label">Weekly Hours</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stat-item">
+                                    <div class="stat-value" id="vacationDays">--</div>
+                                    <div class="stat-label">On Vacation</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="crew-stats-card">
+                        <h5><i class="fas fa-calendar-check me-2"></i>Schedule Status</h5>
+                        <div class="schedule-status" id="scheduleStatus">
+                            <div class="status-row">
+                                <span class="status-label">Coverage:</span>
+                                <span class="status-value" id="coverageStatus">Good</span>
+                            </div>
+                            <div class="status-row">
+                                <span class="status-label">Conflicts:</span>
+                                <span class="status-value" id="conflictStatus">None</span>
+                            </div>
+                            <div class="status-row">
+                                <span class="status-label">Upcoming:</span>
+                                <span class="status-value" id="upcomingStatus">5 assignments</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-container">
+                <div class="timeline-header">
+                    <h5><i class="fas fa-calendar-alt me-2"></i>Flight Crew Schedule Timeline</h5>
+                    <div class="timeline-controls">
+                        <button class="btn btn-sm btn-outline-light me-2" onclick="timeline.fit()">
+                            <i class="fas fa-expand-arrows-alt"></i> Fit View
+                        </button>
+                        <button class="btn btn-sm btn-outline-light" onclick="exportSchedule()">
+                            <i class="fas fa-download"></i> Export
+                        </button>
+                    </div>
+                </div>
+                <div id="timeline"></div>
+            </div>
         </div>
     </div>
 
@@ -384,9 +538,10 @@
             document.getElementById('username').textContent = user.username;
             document.getElementById('userInfo').style.display = 'block';
             
-            // Show timeline
+            // Show timeline and load statistics
             document.getElementById('timelineContainer').style.display = 'block';
             document.getElementById('loginPrompt').style.display = 'none';
+            loadCrewStatistics();
             
             // Update navigation
             document.getElementById('loginBtn').style.display = 'none';
@@ -572,11 +727,28 @@
                     }, 100);
                 });
                 
-                // Initial weekend highlighting and DOW formatting
+                timeline.on('redraw', function () {
+                    setTimeout(() => {
+                        addWeekendHighlighting();
+                        formatDayOfWeek();
+                    }, 200);
+                });
+                
+                // Initial weekend highlighting and DOW formatting with multiple attempts
                 setTimeout(() => {
                     addWeekendHighlighting();
                     formatDayOfWeek();
                 }, 500);
+                
+                setTimeout(() => {
+                    addWeekendHighlighting();
+                    formatDayOfWeek();
+                }, 1000);
+                
+                setTimeout(() => {
+                    addWeekendHighlighting();
+                    formatDayOfWeek();
+                }, 2000);
                 
                 // Handle timeline events
                 timeline.on('select', function (selection) {
@@ -591,16 +763,49 @@
                     try {
                         const minorTexts = container.querySelectorAll('.vis-text.vis-minor');
                         minorTexts.forEach(textElement => {
-                            if (textElement.innerHTML.includes('<br>')) {
-                                const parts = textElement.innerHTML.split('<br>');
+                            const content = textElement.innerHTML || textElement.textContent;
+                            
+                            // Check if already formatted to avoid reformatting
+                            if (content.includes('<br>') && content.match(/\d+<br>[MTWFS]/)) {
+                                return; // Already formatted
+                            }
+                            
+                            if (content.includes('<br>')) {
+                                const parts = content.split('<br>');
                                 if (parts.length === 2) {
                                     const dayNum = parts[0];
                                     let dayName = parts[1];
                                     
                                     // Convert to single letter
                                     const singleLetter = {
-                                        'Mon': 'M', 'Tue': 'T', 'Wed': 'W', 'Thu': 'T', 
-                                        'Fri': 'F', 'Sat': 'S', 'Sun': 'S'
+                                        'Mon': 'M', 'Monday': 'M',
+                                        'Tue': 'T', 'Tuesday': 'T',
+                                        'Wed': 'W', 'Wednesday': 'W',
+                                        'Thu': 'T', 'Thursday': 'T', 
+                                        'Fri': 'F', 'Friday': 'F',
+                                        'Sat': 'S', 'Saturday': 'S',
+                                        'Sun': 'S', 'Sunday': 'S'
+                                    };
+                                    
+                                    if (singleLetter[dayName]) {
+                                        textElement.innerHTML = dayNum + '<br>' + singleLetter[dayName];
+                                    }
+                                }
+                            } else {
+                                // Force format if no <br> found - this might happen with vis-timeline
+                                const text = textElement.textContent.trim();
+                                const matches = text.match(/(\d+)\s*(\w+)/);
+                                if (matches) {
+                                    const dayNum = matches[1];
+                                    const dayName = matches[2];
+                                    const singleLetter = {
+                                        'Mon': 'M', 'Monday': 'M',
+                                        'Tue': 'T', 'Tuesday': 'T',
+                                        'Wed': 'W', 'Wednesday': 'W',
+                                        'Thu': 'T', 'Thursday': 'T', 
+                                        'Fri': 'F', 'Friday': 'F',
+                                        'Sat': 'S', 'Saturday': 'S',
+                                        'Sun': 'S', 'Sunday': 'S'
                                     };
                                     
                                     if (singleLetter[dayName]) {
@@ -675,6 +880,67 @@
                 'X': 'Requested Off'
             };
             return descriptions[code] || code;
+        }
+        
+        async function loadCrewStatistics() {
+            try {
+                const response = await fetch('/api/timeline', {
+                    credentials: 'include'
+                });
+                
+                if (response.ok) {
+                    const timelineData = await response.json();
+                    
+                    // Calculate statistics
+                    const totalPilots = timelineData.length;
+                    let onDutyToday = 0;
+                    let vacationDays = 0;
+                    let weeklyHours = 0;
+                    
+                    timelineData.forEach(pilot => {
+                        // Check today's assignment (day 0 in schedule array)
+                        const todayCode = pilot.schedule[0];
+                        if (todayCode === 'P' || todayCode === 'S' || todayCode === 'H') {
+                            onDutyToday++;
+                        }
+                        if (todayCode === 'V') {
+                            vacationDays++;
+                        }
+                        
+                        // Count weekly hours (assuming 8 hours per work day)
+                        for (let i = 0; i < 7 && i < pilot.schedule.length; i++) {
+                            const code = pilot.schedule[i];
+                            if (code === 'P' || code === 'S' || code === 'H' || code === 'T' || code === 'R') {
+                                weeklyHours += 8;
+                            }
+                        }
+                    });
+                    
+                    // Update the display
+                    document.getElementById('totalPilots').textContent = totalPilots;
+                    document.getElementById('onDutyToday').textContent = onDutyToday;
+                    document.getElementById('weeklyHours').textContent = weeklyHours;
+                    document.getElementById('vacationDays').textContent = vacationDays;
+                    
+                    // Update schedule status
+                    const coverageRatio = totalPilots > 0 ? (onDutyToday / totalPilots) : 0;
+                    const coverageStatus = coverageRatio > 0.7 ? 'Excellent' : coverageRatio > 0.5 ? 'Good' : 'Low';
+                    document.getElementById('coverageStatus').textContent = coverageStatus;
+                    
+                    document.getElementById('conflictStatus').textContent = 'None'; // TODO: Implement conflict detection
+                    document.getElementById('upcomingStatus').textContent = `${Math.floor(weeklyHours / 8)} assignments`;
+                    
+                } else {
+                    console.log('Failed to load crew statistics');
+                }
+            } catch (error) {
+                console.error('Error loading crew statistics:', error);
+            }
+        }
+        
+        function exportSchedule() {
+            // TODO: Implement schedule export functionality
+            alert('Export functionality coming soon!');
         }
 
         // Initialize on page load
