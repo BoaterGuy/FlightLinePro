@@ -121,6 +121,14 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
+### July 29, 2025 - Simplified Timeline with Month Grouping & Built-in DOW Display
+- **Native DOW Integration**: Implemented day-of-week display using vis-timeline's built-in format function with day abbreviations below day numbers
+- **Month Grouping Restored**: Added month/year major labels (MMMM YYYY) with visual dividers between months using enhanced border styling  
+- **Streamlined Implementation**: Removed complex DOW overlay system in favor of vis-timeline's native formatting capabilities
+- **Professional Month Dividers**: Enhanced .vis-grid.vis-major styling with prominent white borders to clearly separate months
+- **Weekend Header Highlighting**: Maintained weekend (Sat/Sun) header highlighting for quick reference without body shading
+- **Clean Code Architecture**: Simplified DOW and weekend functions by leveraging timeline library features instead of custom overlays
+
 ### July 29, 2025 - Complete Timeline Visual Enhancement & Professional Dashboard
 - **Professional Crew Statistics Dashboard**: Added comprehensive overview with active pilots, on-duty status, weekly hours, vacation tracking
 - **Schedule Status Monitoring**: Real-time coverage analysis, conflict detection, and upcoming assignments display

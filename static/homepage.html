@@ -215,15 +215,16 @@
             color: white !important;
         }
 
-        /* Ensure DOW letters are visible with bright yellow color */
-        .vis-text.vis-minor div {
-            color: white !important;
-        }
-
-        .vis-text.vis-minor div:last-child {
+        .vis-text.vis-minor small {
             color: #ffff00 !important;
             font-weight: bold !important;
-            text-shadow: 1px 1px 2px rgba(0,0,0,0.8) !important;
+            text-shadow: 1px 1px 1px rgba(0,0,0,0.8) !important;
+            font-size: 9px !important;
+        }
+
+        /* Month dividers */
+        .vis-grid.vis-major {
+            border-left: 2px solid rgba(255, 255, 255, 0.3) !important;
         }
 
         /* Timeline items styling - flexible heights */
@@ -628,12 +629,7 @@
                         </button>
                     </div>
                 </div>
-                <div style="position: relative;">
-                    <div id="dow-overlay" style="position: absolute; top: 38px; left: 150px; height: 20px; z-index: 10; display: none; pointer-events: none;">
-                        <!-- DOW letters will be positioned here -->
-                    </div>
-                    <div id="timeline"></div>
-                </div>
+                <div id="timeline"></div>
                 
                 <!-- Assignment Code Legend -->
                 <div class="legend-container mt-3">
@@ -884,10 +880,14 @@
                     end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 1 month ahead
                     format: {
                         majorLabels: {
-                            day: 'MMMM'
+                            day: 'MMMM YYYY'
                         },
                         minorLabels: {
-                            day: 'D'
+                            day: function(date, scale, step) {
+                                const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                                const dayAbbr = dayNames[date.getDay()];
+                                return date.getDate() + '<br><small>' + dayAbbr + '</small>';
+                            }
                         }
                     },
                     timeAxis: {
@@ -1053,51 +1053,8 @@
 
                 
                 function addDOWLabels() {
-                    try {
-                        // New approach: Create overlay DOW labels
-                        const timeAxis = container.querySelector('.vis-time-axis');
-                        const dowOverlay = document.getElementById('dow-overlay');
-                        
-                        if (!timeAxis || !dowOverlay) {
-                            console.log('Time axis or DOW overlay not found');
-                            return;
-                        }
-                        
-                        const minorTexts = timeAxis.querySelectorAll('.vis-text.vis-minor');
-                        if (minorTexts.length === 0) {
-                            console.log('No minor text elements found');
-                            return;
-                        }
-                        
-                        const window = timeline.getWindow();
-                        const startTime = window.start.getTime();
-                        
-                        // Clear existing DOW overlay content
-                        dowOverlay.innerHTML = '';
-                        
-                        // Calculate positions and create DOW letters
-                        let dowHTML = '';
-                        minorTexts.forEach((textElement, index) => {
-                            const rect = textElement.getBoundingClientRect();
-                            const containerRect = container.getBoundingClientRect();
-                            const relativeLeft = rect.left - containerRect.left - 150; // Adjust for label width
-                            
-                            const dateTime = startTime + (index * 24 * 60 * 60 * 1000);
-                            const date = new Date(dateTime);
-                            const dayNames = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-                            const dayLetter = dayNames[date.getDay()];
-                            
-                            dowHTML += `<div style="position: absolute; left: ${relativeLeft + rect.width/2 - 5}px; top: 0; width: 10px; text-align: center; color: #ffff00; font-weight: bold; font-size: 11px; text-shadow: 1px 1px 1px rgba(0,0,0,0.8);">${dayLetter}</div>`;
-                            
-                            console.log(`DOW ${dayLetter} positioned at ${relativeLeft}px`);
-                        });
-                        
-                        dowOverlay.innerHTML = dowHTML;
-                        dowOverlay.style.display = 'block';
-                        
-                    } catch (error) {
-                        console.log('DOW overlay error:', error);
-                    }
+                    // DOW is now handled by vis-timeline format function - no additional processing needed
+                    console.log('DOW labels handled by timeline format');
                 }
                 
                 // Removed fixRowHeights function to restore flexible sizing
@@ -1119,13 +1076,6 @@
                         const window = timeline.getWindow();
                         const startTime = window.start.getTime();
                         
-                        // Remove weekend body shading but keep header formatting
-                        const allGrids = container.querySelectorAll('.vis-grid.vis-minor');
-                        allGrids.forEach((grid) => {
-                            grid.style.background = '';
-                            grid.classList.remove('weekend');
-                        });
-                        
                         // Keep weekend header highlighting for reference
                         const minorTexts = container.querySelectorAll('.vis-text.vis-minor');
                         minorTexts.forEach((textElement, index) => {
@@ -1135,10 +1085,8 @@
                             
                             if (dayOfWeek === 0 || dayOfWeek === 6) {
                                 textElement.style.background = 'rgba(220, 53, 69, 0.2)';
-                                textElement.style.color = '#ffcccc';
                             } else {
                                 textElement.style.background = '';
-                                textElement.style.color = '';
                             }
                         });
                         
