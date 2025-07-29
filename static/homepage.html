@@ -1144,9 +1144,9 @@
                                 }
                             }
                             
-                            // Calculate date based on timeline start + index 
+                            // Calculate date based on timeline start + index (corrected by -1 day)
                             let currentDate = new Date(startDate);
-                            currentDate.setDate(startDate.getDate() + index);
+                            currentDate.setDate(startDate.getDate() + index - 1);
                             
                             // Validate calculated date is reasonable
                             if (isNaN(currentDate.getTime())) {
@@ -1205,51 +1205,34 @@
                 function addWeekendHighlighting() {
                     if (!timeline) return;
                     
-                    // Clean up all existing weekend highlights from any source
+                    // Clean up all existing weekend highlights
                     document.querySelectorAll('.weekend-highlight, .weekend-background, .weekend-column').forEach(e => e.remove());
                     
                     const timelineContainer = document.getElementById('timeline');
                     if (!timelineContainer) return;
                     
-                    const range = timeline.getWindow();
-                    const startDate = new Date(range.start);
-                    
-                    // Use the exact same date calculation as addDOWLabels for perfect alignment
+                    // Simple approach: shade columns where DOW shows "S"
                     const minorLabels = timelineContainer.querySelectorAll('.vis-time-axis .vis-text.vis-minor');
                     
                     minorLabels.forEach((label, index) => {
-                        // Calculate date based on timeline start + index (EXACT same logic as DOW function)
-                        let currentDate = new Date(startDate);
-                        currentDate.setDate(startDate.getDate() + index);
-                        
-                        // Validate calculated date
-                        if (isNaN(currentDate.getTime())) {
-                            return;
-                        }
-                        
-                        const dayOfWeek = currentDate.getDay();
-                        const isWeekend = dayOfWeek === 0 || dayOfWeek === 6; // Sunday or Saturday
-                        
-                        if (!isWeekend) return;
-                        
-                        console.log(`Weekend column: ${currentDate.toDateString()} (Day ${dayOfWeek}) at index ${index}`);
-                        
-                        // Use vis-timeline's built-in grid structure for precise alignment
-                        const foreground = document.querySelector('.vis-foreground');
-                        const background = document.querySelector('.vis-background');
-                        
-                        if (background) {
-                            // Find the corresponding grid column using the same index
-                            const gridColumns = background.querySelectorAll('.vis-grid.vis-minor');
-                            if (gridColumns[index]) {
-                                // Apply background directly to the grid element for perfect alignment
-                                gridColumns[index].style.backgroundColor = 'rgba(255, 0, 0, 0.08)';
-                                gridColumns[index].classList.add('weekend-column');
+                        // Check if this label shows "S" in the DOW indicator
+                        const dowIndicator = label.querySelector('.dow-indicator');
+                        if (dowIndicator && dowIndicator.textContent.trim() === 'S') {
+                            console.log(`Highlighting Saturday column at index ${index}`);
+                            
+                            // Find the corresponding grid column and shade it
+                            const background = document.querySelector('.vis-background');
+                            if (background) {
+                                const gridColumns = background.querySelectorAll('.vis-grid.vis-minor');
+                                if (gridColumns[index]) {
+                                    gridColumns[index].style.backgroundColor = 'rgba(255, 0, 0, 0.08)';
+                                    gridColumns[index].classList.add('weekend-column');
+                                }
                             }
                         }
                     });
                     
-                    console.log('Weekend highlighting completed with exact DOW alignment');
+                    console.log('Weekend highlighting completed - shading columns where DOW = S');
                 }
                 
             } catch (error) {
