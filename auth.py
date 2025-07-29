@@ -52,13 +52,8 @@ def login():
                         logging.info(f"Redirecting to next page: {next_page}")
                         return redirect(next_page)
                     else:
-                        logging.info("Redirecting to main timeline interface")
-                        response = make_response(redirect('/'))
-                        response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
-                        response.headers['Pragma'] = 'no-cache'
-                        response.headers['Expires'] = '0'
-                        response.headers['Location'] = '/'
-                        return response
+                        logging.info("Redirecting to main homepage")
+                        return redirect('/')
                 else:
                     flash('Your account has been deactivated. Please contact your administrator.', 'error')
                     logging.warning(f"User {username} account is deactivated")

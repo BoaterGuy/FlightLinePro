@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FLAPS - Flight Line Assignment & Pairing System</title>
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/vis-timeline@latest/dist/vis-timeline-graph2d.min.css" />
+    <style>
+        :root {
+            --primary-bg: #1a1a2e;
+            --secondary-bg: #16213e;
+            --accent-bg: #0f3460;
+            --text-primary: #ffffff;
+            --text-secondary: #b8c4d4;
+            --border-color: #2d3e5f;
+            --success-color: #28a745;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--primary-bg) 0%, var(--secondary-bg) 100%);
+            color: var(--text-primary);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+
+        /* Navigation Header */
+        .navbar {
+            background: rgba(26, 26, 46, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0.5rem 1rem;
+        }
+
+        .navbar-brand {
+            color: var(--text-primary) !important;
+            font-weight: 700;
+            font-size: 1.5rem;
+        }
+
+        .navbar-brand i {
+            color: #3b82f6;
+            margin-right: 0.5rem;
+        }
+
+        /* Hamburger Menu */
+        .navbar-toggler {
+            border: none;
+            padding: 0.25rem 0.5rem;
+        }
+
+        .navbar-toggler:focus {
+            box-shadow: none;
+        }
+
+        .navbar-toggler-icon {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.8%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='m4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+        }
+
+        /* User Controls */
+        .user-controls {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .user-info {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .btn-auth {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: #3b82f6;
+            border-radius: 8px;
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .btn-auth:hover {
+            background: rgba(59, 130, 246, 0.2);
+            color: #60a5fa;
+            border-color: rgba(59, 130, 246, 0.5);
+        }
+
+        /* Dropdown Menu */
+        .dropdown-menu {
+            background: rgba(26, 26, 46, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 0.5rem 0;
+        }
+
+        .dropdown-item {
+            color: var(--text-secondary);
+            padding: 0.75rem 1.5rem;
+            border: none;
+            background: none;
+            transition: all 0.3s ease;
+        }
+
+        .dropdown-item:hover {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--text-primary);
+        }
+
+        .dropdown-divider {
+            border-color: var(--border-color);
+            margin: 0.5rem 0;
+        }
+
+        /* Main Content */
+        .main-content {
+            padding: 1rem;
+            height: calc(100vh - 80px);
+            overflow: hidden;
+        }
+
+        /* Login Prompt */
+        .login-prompt {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+        }
+
+        .login-prompt h2 {
+            color: var(--text-primary);
+            margin-bottom: 1rem;
+        }
+
+        .login-prompt p {
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+        }
+
+        /* Timeline Container */
+        .timeline-container {
+            height: 100%;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1rem;
+        }
+
+        #timeline {
+            height: calc(100% - 2rem);
+            width: 100%;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .user-controls {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+            
+            .main-content {
+                padding: 0.5rem;
+                height: calc(100vh - 70px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Header -->
+    <nav class="navbar navbar-expand-lg">
+        <div class="container-fluid">
+            <!-- Brand -->
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-plane"></i>FLAPS
+            </a>
+
+            <!-- User Controls -->
+            <div class="user-controls">
+                <!-- User Info (when logged in) -->
+                <div id="userInfo" class="user-info" style="display: none;">
+                    Welcome, <span id="username"></span>
+                </div>
+
+                <!-- Navigation Menu -->
+                <div class="dropdown">
+                    <button class="btn dropdown-toggle" type="button" id="navDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navDropdown">
+                        <li><a class="dropdown-item" href="/"><i class="fas fa-chart-gantt me-2"></i>Timeline</a></li>
+                        <li><a class="dropdown-item" href="/calendar"><i class="fas fa-calendar me-2"></i>Calendar</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li id="loginItem"><a class="dropdown-item" href="/auth/login"><i class="fas fa-sign-in-alt me-2"></i>Login</a></li>
+                        <li id="logoutItem" style="display: none;"><a class="dropdown-item" href="/auth/logout"><i class="fas fa-sign-out-alt me-2"></i>Logout</a></li>
+                    </ul>
+                </div>
+
+                <!-- Login Button (when not logged in) -->
+                <button id="loginBtn" class="btn btn-auth" onclick="window.location.href='/auth/login'" style="display: none;">
+                    <i class="fas fa-user me-2"></i>Login
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Login Prompt (when not authenticated) -->
+        <div id="loginPrompt" class="login-prompt" style="display: none;">
+            <h2><i class="fas fa-plane me-3"></i>Welcome to FLAPS</h2>
+            <p>Flight Line Assignment & Pairing System</p>
+            <p class="text-muted">Please log in to access the crew scheduling system.</p>
+            <button class="btn btn-auth btn-lg" onclick="window.location.href='/auth/login'">
+                <i class="fas fa-sign-in-alt me-2"></i>Login to Continue
+            </button>
+        </div>
+
+        <!-- Timeline Container (when authenticated) -->
+        <div id="timelineContainer" class="timeline-container" style="display: none;">
+            <div id="timeline"></div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/vis-timeline@latest/dist/vis-timeline-graph2d.min.js"></script>
+    <script>
+        // Check authentication status
+        async function checkAuth() {
+            try {
+                const response = await fetch('/api/auth/status', {
+                    credentials: 'include'
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.authenticated) {
+                        showAuthenticatedContent(data.user);
+                        loadTimeline();
+                    } else {
+                        showLoginPrompt();
+                    }
+                } else {
+                    showLoginPrompt();
+                }
+            } catch (error) {
+                console.log('Auth check failed, showing login prompt');
+                showLoginPrompt();
+            }
+        }
+
+        function showAuthenticatedContent(user) {
+            // Show user info
+            document.getElementById('username').textContent = user.username;
+            document.getElementById('userInfo').style.display = 'block';
+            
+            // Show timeline
+            document.getElementById('timelineContainer').style.display = 'block';
+            document.getElementById('loginPrompt').style.display = 'none';
+            
+            // Update navigation
+            document.getElementById('loginBtn').style.display = 'none';
+            document.getElementById('loginItem').style.display = 'none';
+            document.getElementById('logoutItem').style.display = 'block';
+        }
+
+        function showLoginPrompt() {
+            // Hide timeline
+            document.getElementById('timelineContainer').style.display = 'none';
+            document.getElementById('loginPrompt').style.display = 'flex';
+            
+            // Update navigation
+            document.getElementById('userInfo').style.display = 'none';
+            document.getElementById('loginBtn').style.display = 'block';
+            document.getElementById('loginItem').style.display = 'block';
+            document.getElementById('logoutItem').style.display = 'none';
+        }
+
+        function loadTimeline() {
+            // Initialize vis-timeline
+            const container = document.getElementById('timeline');
+            
+            // Sample data - this will be replaced with API calls
+            const items = new vis.DataSet([
+                {id: 1, group: 1, content: 'P', start: '2025-07-29', end: '2025-07-31', type: 'range'},
+                {id: 2, group: 2, content: 'S', start: '2025-07-30', end: '2025-08-01', type: 'range'}
+            ]);
+            
+            const groups = new vis.DataSet([
+                {id: 1, content: 'John Smith'},
+                {id: 2, content: 'Jane Doe'}
+            ]);
+            
+            const options = {
+                height: '100%',
+                stack: false,
+                showCurrentTime: true,
+                zoomMin: 1000 * 60 * 60 * 24,
+                zoomMax: 1000 * 60 * 60 * 24 * 365,
+                orientation: 'top',
+                template: function (item, element, data) {
+                    return '<div class="timeline-item">' + item.content + '</div>';
+                }
+            };
+            
+            const timeline = new vis.Timeline(container, items, groups, options);
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', checkAuth);
+    </script>
+</body>
+</html>

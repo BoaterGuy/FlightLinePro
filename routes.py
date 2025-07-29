@@ -11,30 +11,46 @@ from auth import auth_bp, require_permission
 # Register authentication blueprint
 app.register_blueprint(auth_bp, url_prefix='/auth')
 
-@app.route('/')
-@login_required
-def index():
-    """Main FLAPS scheduling interface - always show the Gantt chart"""
-    logging.info(f"FLAPS main page access - User: {current_user.username}, Role: {current_user.role}, Tail: {current_user.assigned_tail}")
-    
-    # Check permissions based on role
-    if current_user.role == 'admin':
-        has_permission = True
-    elif current_user.role == 'commander':
-        # Commander has full access regardless of tail assignment for now
-        has_permission = True
-        logging.info(f"Commander access granted to {current_user.username}")
-    elif current_user.role in ['pilot', 'cabin_server']:
-        has_permission = current_user.has_permission('view_team_readonly', current_user.assigned_tail)
+@app.route('/api/auth/status')
+def auth_status():
+    """Check authentication status"""
+    if current_user.is_authenticated:
+        return jsonify({
+            'authenticated': True,
+            'user': {
+                'username': current_user.username,
+                'role': current_user.role,
+                'assigned_tail': current_user.assigned_tail
+            }
+        })
     else:
-        has_permission = False
+        return jsonify({'authenticated': False})
+
+@app.route('/')
+def index():
+    """Main FLAPS homepage - timeline Gantt chart with navigation"""
+    if current_user.is_authenticated:
+        logging.info(f"FLAPS main page access - User: {current_user.username}, Role: {current_user.role}, Tail: {current_user.assigned_tail}")
+        
+        # Check permissions based on role
+        if current_user.role == 'admin':
+            has_permission = True
+        elif current_user.role == 'commander':
+            has_permission = True
+            logging.info(f"Commander access granted to {current_user.username}")
+        elif current_user.role in ['pilot', 'cabin_server']:
+            has_permission = current_user.has_permission('view_team_readonly', current_user.assigned_tail)
+        else:
+            has_permission = False
+        
+        if not has_permission:
+            logging.warning(f"User {current_user.username} denied FLAPS access - insufficient permissions")
+            return redirect(url_for('auth.login'))
+        
+        logging.info(f"FLAPS access granted to user {current_user.username}")
     
-    if not has_permission:
-        logging.warning(f"User {current_user.username} denied FLAPS access - no tail assignment or insufficient permissions")
-        return redirect(url_for('auth.login'))
-    
-    logging.info(f"FLAPS access granted to user {current_user.username}")
-    return send_from_directory('static', 'timeline_gantt.html')
+    # Always serve the homepage, authentication handled by the page itself
+    return send_from_directory('static', 'homepage.html')
 
 
 @app.route('/calendar')
