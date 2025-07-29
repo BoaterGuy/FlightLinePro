@@ -36,6 +36,8 @@
             backdrop-filter: blur(20px);
             border-bottom: 1px solid var(--border-color);
             padding: 0.5rem 1rem;
+            z-index: 9999 !important;
+            position: relative;
         }
 
         .navbar-brand {
@@ -107,6 +109,7 @@
             border: 1px solid var(--border-color);
             border-radius: 12px;
             padding: 0.5rem 0;
+            z-index: 9999 !important;
         }
 
         .dropdown-item {
@@ -567,7 +570,7 @@
                     <button class="navbar-toggler" type="button" id="navDropdown" data-bs-toggle="dropdown" aria-expanded="false">
                         <i class="fas fa-bars"></i>
                     </button>
-                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navDropdown" style="z-index: 1050;">
+                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navDropdown" style="z-index: 9999 !important;">
                         <li><a class="dropdown-item" href="/"><i class="fas fa-chart-gantt me-2"></i>Timeline</a></li>
                         <li><a class="dropdown-item" href="/calendar"><i class="fas fa-calendar me-2"></i>Calendar</a></li>
                         <li id="crewManagementItem" style="display: none;"><a class="dropdown-item" href="/settings"><i class="fas fa-users me-2"></i>Crew Management</a></li>
@@ -659,9 +662,6 @@
                     <div class="timeline-controls">
                         <button class="btn btn-sm btn-outline-light me-2" onclick="timeline.fit()">
                             <i class="fas fa-expand-arrows-alt"></i> Fit View
-                        </button>
-                        <button class="btn btn-sm btn-outline-light me-2" onclick="window.location.href='/settings'">
-                            <i class="fas fa-users"></i> Crew Management
                         </button>
                         <button class="btn btn-sm btn-outline-light" onclick="exportSchedule()">
                             <i class="fas fa-download"></i> Export
@@ -763,10 +763,7 @@
             document.getElementById('loginItem').style.display = 'none';
             document.getElementById('logoutItem').style.display = 'block';
             
-            // Show crew management for commanders, admins, and schedulers
-            if (user.role === 'admin' || user.role === 'commander' || user.role === 'crew_scheduler' || user.role === 'scheduler') {
-                document.getElementById('crewManagementItem').style.display = 'block';
-            }
+
         }
 
         function showLoginPrompt() {
@@ -779,7 +776,6 @@
             document.getElementById('loginBtn').style.display = 'block';
             document.getElementById('loginItem').style.display = 'block';
             document.getElementById('logoutItem').style.display = 'none';
-            document.getElementById('crewManagementItem').style.display = 'none';
         }
 
         async function loadTimeline() {
