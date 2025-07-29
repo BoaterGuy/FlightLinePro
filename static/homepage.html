@@ -897,7 +897,7 @@
                             day: 'MMMM YYYY'
                         },
                         minorLabels: {
-                            day: 'D'
+                            day: 'ddd'  // This will show 'Mon', 'Tue', etc. that we'll convert to single letters
                         }
                     },
                     timeAxis: {
@@ -913,16 +913,35 @@
                 timeline.on('rangechange', function () {
                     setTimeout(() => {
                         addWeekendHighlighting();
+                        addDOWLabels();
                     }, 100);
                 });
                 
                 timeline.on('changed', function () {
                     setTimeout(() => {
                         addWeekendHighlighting();
+                        addDOWLabels();
                         ensureConsistentRowHeights();
                         applyItemColors();
                     }, 100);
                 });
+                
+                timeline.on('rangechanged', function () {
+                    setTimeout(() => {
+                        addDOWLabels();
+                    }, 100);
+                });
+                
+                timeline.on('redraw', function () {
+                    setTimeout(() => {
+                        addDOWLabels();
+                    }, 100);
+                });
+                
+                // Initial DOW label update
+                setTimeout(() => {
+                    addDOWLabels();
+                }, 1000);
 
                 // Restore right-click context menu functionality
                 timeline.on('contextmenu', function (props) {
@@ -1057,9 +1076,40 @@
 
                 
                 function addDOWLabels() {
-                    // DOW functionality disabled to focus on core timeline functionality
-                    // Timeline displays day numbers only for clean, professional appearance
-                    console.log('DOW display disabled - showing day numbers only');
+                    try {
+                        console.log('Running addDOWLabels...');
+                        
+                        // Find all minor text elements in time axis
+                        const minorElements = document.querySelectorAll('.vis-time-axis .vis-text.vis-minor');
+                        console.log(`Found ${minorElements.length} minor text elements`);
+                        
+                        // Mapping for day name conversion to single letters
+                        const dayMap = { 
+                            'Sun': 'S', 'Mon': 'M', 'Tue': 'T', 'Wed': 'W', 
+                            'Thu': 'T', 'Fri': 'F', 'Sat': 'S' 
+                        };
+                        
+                        minorElements.forEach((element, index) => {
+                            const txt = element.textContent.trim();
+                            
+                            // Convert full day names to single letters
+                            if (dayMap[txt]) {
+                                element.textContent = dayMap[txt];
+                                
+                                // Add weekend highlighting for Saturday and Sunday
+                                if (txt === 'Sat' || txt === 'Sun') {
+                                    element.classList.add('weekend');
+                                }
+                                
+                                console.log(`Converted ${txt} to ${dayMap[txt]}`);
+                            }
+                        });
+                        
+                        console.log('addDOWLabels completed successfully');
+                        
+                    } catch (error) {
+                        console.error('Error in addDOWLabels:', error);
+                    }
                 }
                 
                 // Removed fixRowHeights function to restore flexible sizing
