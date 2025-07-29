@@ -818,6 +818,30 @@ def fullcalendar_test():
     return send_from_directory('static', 'fullcalendar-simple.html')
 
 
+@app.route('/simple-calendar')
+@login_required
+def simple_calendar():
+    """Serve the simple calendar page without external dependencies"""
+    # Check permissions same as FullCalendar
+    has_permission = False
+    
+    if current_user.role == 'admin':
+        has_permission = True
+    elif current_user.role == 'commander':
+        has_permission = current_user.has_permission('manage_crew_team', current_user.assigned_tail)
+    elif current_user.role in ['crew_scheduler', 'scheduler']:
+        has_permission = True
+    else:
+        has_permission = False
+        
+    if not has_permission:
+        logging.warning(f"User {current_user.username} denied Simple Calendar access")
+        return redirect(url_for('auth.login'))
+    
+    logging.info(f"Simple Calendar access granted to user {current_user.username}")
+    return send_from_directory('static', 'simple-calendar.html')
+
+
 @app.route('/api/fullcalendar-data')
 @login_required
 def get_fullcalendar_data():

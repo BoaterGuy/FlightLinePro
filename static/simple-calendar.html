@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FLAPS - Schedule Calendar</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        body {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        
+        .calendar-container {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(148, 163, 184, 0.1);
+            border-radius: 16px;
+            padding: 24px;
+            margin: 20px;
+        }
+        
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 2px;
+            background: rgba(148, 163, 184, 0.1);
+            border-radius: 8px;
+            padding: 2px;
+        }
+        
+        .calendar-day-header {
+            background: rgba(30, 41, 59, 0.8);
+            color: #94a3b8;
+            text-align: center;
+            padding: 12px 8px;
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+        
+        .calendar-day {
+            background: rgba(15, 23, 42, 0.4);
+            min-height: 120px;
+            padding: 8px;
+            border-radius: 4px;
+            position: relative;
+        }
+        
+        .calendar-day.other-month {
+            opacity: 0.3;
+        }
+        
+        .calendar-day.today {
+            background: rgba(59, 130, 246, 0.2);
+            border: 1px solid rgba(59, 130, 246, 0.5);
+        }
+        
+        .day-number {
+            font-weight: 600;
+            margin-bottom: 4px;
+            font-size: 0.875rem;
+        }
+        
+        .assignment-block {
+            background: rgba(59, 130, 246, 0.8);
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            margin: 1px 0;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .assignment-block:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        .assignment-P { background: rgba(30, 64, 175, 0.9); }
+        .assignment-S { background: rgba(59, 130, 246, 0.9); }
+        .assignment-H { background: rgba(234, 88, 12, 0.9); }
+        .assignment-V { background: rgba(234, 179, 8, 0.9); }
+        .assignment-T { background: rgba(124, 58, 237, 0.9); }
+        .assignment-R { background: rgba(139, 92, 246, 0.9); }
+        .assignment-I { background: rgba(5, 150, 105, 0.9); }
+        .assignment-X { background: rgba(220, 38, 38, 0.9); }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #94a3b8;
+        }
+        
+        .error {
+            background: rgba(220, 38, 38, 0.1);
+            border: 1px solid rgba(220, 38, 38, 0.3);
+            color: #fecaca;
+            padding: 16px;
+            border-radius: 8px;
+            margin: 20px;
+        }
+        
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 20px;
+            padding: 16px;
+            background: rgba(15, 23, 42, 0.4);
+            border-radius: 8px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.875rem;
+        }
+        
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="calendar-container">
+            <div class="calendar-header">
+                <h2><i class="fas fa-calendar-alt me-2"></i>FLAPS Schedule Calendar</h2>
+                <div class="btn-group">
+                    <button class="btn btn-outline-light btn-sm" onclick="previousMonth()">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <button class="btn btn-outline-light btn-sm" onclick="today()" id="monthYear">
+                        Loading...
+                    </button>
+                    <button class="btn btn-outline-light btn-sm" onclick="nextMonth()">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                    <button class="btn btn-outline-light btn-sm ms-2" onclick="refreshData()">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div id="loading" class="loading">
+                <i class="fas fa-spinner fa-spin"></i> Loading schedule data...
+            </div>
+            
+            <div id="error" class="error d-none"></div>
+            
+            <div id="calendar" class="d-none">
+                <div class="calendar-grid" id="calendarGrid">
+                    <!-- Calendar will be populated here -->
+                </div>
+                
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color assignment-P"></div>
+                        <span>P - Pilot in Command</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color assignment-S"></div>
+                        <span>S - Second in Command</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color assignment-H"></div>
+                        <span>H - Cabin Server</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color assignment-V"></div>
+                        <span>V - Vacation</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color assignment-T"></div>
+                        <span>T - Training</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color assignment-R"></div>
+                        <span>R - Recurrent</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color assignment-I"></div>
+                        <span>I - Incentive</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color assignment-X"></div>
+                        <span>X - Requested Off</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentDate = new Date();
+        let scheduleData = [];
+        
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'block' : 'none';
+        }
+        
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.classList.remove('d-none');
+        }
+        
+        function hideError() {
+            document.getElementById('error').classList.add('d-none');
+        }
+        
+        async function loadScheduleData() {
+            try {
+                showLoading(true);
+                hideError();
+                
+                const response = await fetch('/api/fullcalendar-data', {
+                    method: 'GET',
+                    credentials: 'same-origin'
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`API Error: ${response.status} ${response.statusText}`);
+                }
+                
+                scheduleData = await response.json();
+                console.log('Schedule data loaded:', scheduleData.length, 'crew members');
+                
+                renderCalendar();
+                document.getElementById('calendar').classList.remove('d-none');
+                
+            } catch (error) {
+                console.error('Error loading schedule data:', error);
+                showError('Failed to load schedule data: ' + error.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        function renderCalendar() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            
+            // Update month/year display
+            document.getElementById('monthYear').textContent = 
+                currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+            
+            // Get first day of month and number of days
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const daysInMonth = lastDay.getDate();
+            const startingDayOfWeek = firstDay.getDay();
+            
+            // Create calendar grid
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '';
+            
+            // Add day headers
+            const dayHeaders = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            dayHeaders.forEach(day => {
+                const header = document.createElement('div');
+                header.className = 'calendar-day-header';
+                header.textContent = day;
+                grid.appendChild(header);
+            });
+            
+            // Add empty cells for days before month starts
+            for (let i = 0; i < startingDayOfWeek; i++) {
+                const emptyDay = document.createElement('div');
+                emptyDay.className = 'calendar-day other-month';
+                grid.appendChild(emptyDay);
+            }
+            
+            // Add days of the month
+            const today = new Date();
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dayDiv = document.createElement('div');
+                dayDiv.className = 'calendar-day';
+                
+                const currentDay = new Date(year, month, day);
+                if (currentDay.toDateString() === today.toDateString()) {
+                    dayDiv.classList.add('today');
+                }
+                
+                const dayNumber = document.createElement('div');
+                dayNumber.className = 'day-number';
+                dayNumber.textContent = day;
+                dayDiv.appendChild(dayNumber);
+                
+                // Add assignments for this day
+                const dateStr = currentDay.toISOString().split('T')[0];
+                addAssignmentsForDay(dayDiv, dateStr);
+                
+                grid.appendChild(dayDiv);
+            }
+        }
+        
+        function addAssignmentsForDay(dayDiv, dateStr) {
+            scheduleData.forEach(member => {
+                if (member.schedule_blocks) {
+                    member.schedule_blocks.forEach(block => {
+                        const startDate = new Date(block.start_date);
+                        const endDate = new Date(block.end_date);
+                        const checkDate = new Date(dateStr);
+                        
+                        if (checkDate >= startDate && checkDate <= endDate) {
+                            const assignment = document.createElement('div');
+                            assignment.className = `assignment-block assignment-${block.duty_type}`;
+                            assignment.textContent = `${member.first_name || member.username} (${block.duty_type})`;
+                            assignment.title = `${member.first_name || ''} ${member.last_name || member.username} - ${block.duty_type}`;
+                            dayDiv.appendChild(assignment);
+                        }
+                    });
+                }
+            });
+        }
+        
+        function previousMonth() {
+            currentDate.setMonth(currentDate.getMonth() - 1);
+            renderCalendar();
+        }
+        
+        function nextMonth() {
+            currentDate.setMonth(currentDate.getMonth() + 1);
+            renderCalendar();
+        }
+        
+        function today() {
+            currentDate = new Date();
+            renderCalendar();
+        }
+        
+        function refreshData() {
+            loadScheduleData();
+        }
+        
+        // Initialize calendar when page loads
+        document.addEventListener('DOMContentLoaded', loadScheduleData);
+    </script>
+</body>
+</html>
