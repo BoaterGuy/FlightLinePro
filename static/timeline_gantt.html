@@ -33,6 +33,13 @@
             background: var(--glass-bg);
             backdrop-filter: blur(20px);
             border-bottom: 1px solid var(--glass-border);
+            z-index: 999999 !important;
+            position: relative;
+        }
+
+        .navbar .dropdown {
+            z-index: 999999 !important;
+            position: relative;
         }
 
         .navbar-toggler {
@@ -42,7 +49,8 @@
             background: rgba(255, 255, 255, 0.05);
             backdrop-filter: blur(10px);
             transition: all 0.3s ease;
-            z-index: 9999 !important;
+            z-index: 99999 !important;
+            position: relative;
         }
 
         .navbar-toggler:hover {
@@ -85,6 +93,8 @@
             border-radius: 12px;
             padding: 1.5rem;
             margin-bottom: 1.5rem;
+            z-index: 10 !important;
+            position: relative;
         }
 
         .btn-group .btn {
@@ -150,9 +160,11 @@
             border: 1px solid var(--glass-border);
             border-radius: 12px;
             padding: 1rem;
-            min-height: 400px;
+            min-height: 600px;
             overflow: visible;
             margin-bottom: 0.5rem;
+            z-index: 1 !important;
+            position: relative;
         }
 
         .compact-metrics-panel {
@@ -203,9 +215,16 @@
         }
 
         .dropdown-menu-dark {
-            background: var(--glass-bg);
+            background: var(--glass-bg) !important;
             backdrop-filter: blur(20px);
-            border: 1px solid var(--glass-border);
+            border: 1px solid var(--glass-border) !important;
+            z-index: 999999 !important;
+            position: absolute !important;
+        }
+
+        .dropdown-menu.show {
+            z-index: 999999 !important;
+            position: absolute !important;
         }
 
         .dropdown-item {
@@ -753,7 +772,7 @@
                     <button class="navbar-toggler" type="button" id="navDropdown" data-bs-toggle="dropdown" aria-expanded="false" style="display: block !important;">
                         <i class="fas fa-bars"></i>
                     </button>
-                    <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="navDropdown" style="z-index: 9999 !important;">
+                    <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="navDropdown" style="z-index: 99999 !important; position: absolute !important;">
                         <li><a class="dropdown-item" href="/"><i class="fas fa-chart-gantt me-2"></i>Timeline</a></li>
                         <li><a class="dropdown-item" href="/calendar"><i class="fas fa-calendar me-2"></i>Calendar</a></li>
                         <li id="crewManagementItem" style="display: none;"><a class="dropdown-item" href="/settings"><i class="fas fa-users me-2"></i>Crew Management</a></li>
