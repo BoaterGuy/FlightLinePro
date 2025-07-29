@@ -121,15 +121,15 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
-### July 29, 2025 - DOW Functionality Restored with Proper 3-Level Timeline
-- **Fixed DOW Display**: Removed "DOW display disabled" condition that was blocking day-of-week functionality
-- **Proper Timeline Format**: Changed minorLabels from 'D' to 'ddd' to display full day names for conversion
-- **Enhanced addDOWLabels Function**: Restored full functionality to convert Mon→M, Tue→T, etc.
-- **Complete Event Handling**: Added rangechange, changed, rangechanged, redraw events to trigger DOW updates
-- **Professional DOW Styling**: Single-letter day names with weekend highlighting and proper centering
-- **3-Row Time Axis Active**: Month/Year (top), full day names converted to single letters (bottom)
-- **Weekend Detection**: Proper Saturday/Sunday highlighting in both headers and columns
-- **Real-Time Updates**: DOW labels update automatically on timeline navigation and zoom changes
+### July 29, 2025 - Fixed DOW Calculation & Weekend Highlighting Accuracy
+- **Corrected DOW Calculation**: Fixed off-by-one day error using direct date.getDay() instead of string parsing
+- **Accurate Weekend Highlighting**: Fixed Saturday/Sunday detection using proper date calculations
+- **Proper Date Mapping**: DOW dayMap now uses numeric keys (0-6) for Sunday-Saturday mapping
+- **Enhanced Date Logic**: Both functions now calculate exact dates from timeline window start date
+- **Synchronized Functions**: addDOWLabels and addWeekendHighlighting use identical date calculation methods
+- **Console Debugging**: Added detailed logging showing actual dates being processed for verification
+- **3-Tier Structure**: Top: "August 2025", Middle: numeric dates, Bottom: accurate single-letter DOW
+- **Event Integration**: All timeline events trigger both DOW labels and weekend highlighting updates
 
 ### July 29, 2025 - Complete Timeline Visual Enhancement & Professional Dashboard
 - **Professional Crew Statistics Dashboard**: Added comprehensive overview with active pilots, on-duty status, weekly hours, vacation tracking

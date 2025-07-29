@@ -928,18 +928,21 @@
                 
                 timeline.on('rangechanged', function () {
                     setTimeout(() => {
+                        addWeekendHighlighting();
                         addDOWLabels();
                     }, 100);
                 });
                 
                 timeline.on('redraw', function () {
                     setTimeout(() => {
+                        addWeekendHighlighting();
                         addDOWLabels();
                     }, 100);
                 });
                 
-                // Initial DOW label update
+                // Initial updates with longer delay to ensure DOM is ready
                 setTimeout(() => {
+                    addWeekendHighlighting();
                     addDOWLabels();
                 }, 1000);
 
@@ -1080,11 +1083,11 @@
                         console.log('Running addDOWLabels...');
                         
                         const dayMap = {
-                            'Sun': 'S', 'Mon': 'M', 'Tue': 'T', 'Wed': 'W',
-                            'Thu': 'T', 'Fri': 'F', 'Sat': 'S'
+                            0: 'S', 1: 'M', 2: 'T', 3: 'W',
+                            4: 'T', 5: 'F', 6: 'S'
                         };
                         
-                        // Get timeline window to calculate dates
+                        // Get timeline window to calculate accurate dates
                         const window = timeline.getWindow();
                         const startDate = new Date(window.start);
                         
@@ -1097,14 +1100,12 @@
                             
                             // Only process if it's a numeric date and doesn't already have DOW
                             if (dateText && !isNaN(dateText) && !element.querySelector('.dow-sublabel')) {
-                                // Calculate the actual date for this column
+                                // Calculate the exact date for this column
                                 const currentDate = new Date(startDate);
                                 currentDate.setDate(startDate.getDate() + index);
                                 
-                                // Get day of week
-                                const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-                                const dayName = dayNames[currentDate.getDay()];
-                                const dow = dayMap[dayName] || '?';
+                                // Use actual date.getDay() for accurate DOW
+                                const dow = dayMap[currentDate.getDay()] || '?';
                                 
                                 // Create DOW sub-label and append it
                                 const sub = document.createElement('div');
@@ -1119,14 +1120,14 @@
                                     text-align: center;
                                 `;
                                 
-                                // Add weekend highlighting
-                                if (dayName === 'Sat' || dayName === 'Sun') {
+                                // Add weekend highlighting for Saturday (6) and Sunday (0)
+                                if (currentDate.getDay() === 0 || currentDate.getDay() === 6) {
                                     sub.style.color = '#ef4444';
                                     element.classList.add('weekend');
                                 }
                                 
                                 element.appendChild(sub);
-                                console.log(`Added ${dow} below date ${dateText}`);
+                                console.log(`Added ${dow} below ${currentDate.toDateString()}`);
                             }
                         });
                         
@@ -1152,46 +1153,42 @@
                 
                 function addWeekendHighlighting() {
                     try {
+                        console.log('Running addWeekendHighlighting...');
+                        
                         // Get timeline window for accurate date calculation
                         const window = timeline.getWindow();
                         const startDate = new Date(window.start);
                         
-                        // Get all timeline grid elements (both header and body)
-                        const timeAxis = container.querySelector('.vis-time-axis');
-                        const timelineBody = container.querySelector('.vis-content');
+                        // Find all minor text elements for weekend highlighting
+                        const minorElements = document.querySelectorAll('.vis-time-axis .vis-text.vis-minor');
                         
-                        if (!timeAxis) return;
-                        
-                        // Highlight weekend headers
-                        const minorGrids = timeAxis.querySelectorAll('.vis-grid.vis-minor');
-                        minorGrids.forEach((gridElement, index) => {
-                            const currentDate = new Date(startDate.getTime() + (index * 24 * 60 * 60 * 1000));
-                            const dayOfWeek = currentDate.getDay();
+                        minorElements.forEach((element, index) => {
+                            // Calculate the exact date for this column
+                            const currentDate = new Date(startDate);
+                            currentDate.setDate(startDate.getDate() + index);
                             
-                            if (dayOfWeek === 0 || dayOfWeek === 6) { // Sunday or Saturday
-                                gridElement.style.background = 'rgba(220, 53, 69, 0.2)';
+                            const dayOfWeek = currentDate.getDay(); // 0 = Sun, 6 = Sat
+                            
+                            // Apply weekend highlighting for Saturday (6) and Sunday (0)
+                            if (dayOfWeek === 0 || dayOfWeek === 6) {
+                                element.style.backgroundColor = 'rgba(255, 0, 0, 0.1)';
+                                if (element.parentElement) {
+                                    element.parentElement.style.backgroundColor = 'rgba(255, 0, 0, 0.05)';
+                                }
+                                console.log(`Weekend highlighting applied to ${currentDate.toDateString()}`);
                             } else {
-                                gridElement.style.background = '';
+                                // Remove weekend highlighting from weekdays
+                                element.style.backgroundColor = '';
+                                if (element.parentElement) {
+                                    element.parentElement.style.backgroundColor = '';
+                                }
                             }
                         });
                         
-                        // Also highlight text elements if they exist
-                        const minorTexts = timeAxis.querySelectorAll('.vis-text.vis-minor');
-                        minorTexts.forEach((textElement, index) => {
-                            const currentDate = new Date(startDate.getTime() + (index * 24 * 60 * 60 * 1000));
-                            const dayOfWeek = currentDate.getDay();
-                            
-                            if (dayOfWeek === 0 || dayOfWeek === 6) { // Sunday or Saturday
-                                textElement.style.background = 'rgba(220, 53, 69, 0.2)';
-                            } else {
-                                textElement.style.background = '';
-                            }
-                        });
-                        
-                        console.log(`Applied weekend highlighting based on actual dates starting ${startDate.toDateString()}`);
+                        console.log('addWeekendHighlighting completed successfully');
                         
                     } catch (error) {
-                        console.log('Weekend highlighting error:', error);
+                        console.error('Error in addWeekendHighlighting:', error);
                     }
                 }
                 
