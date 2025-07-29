@@ -1098,30 +1098,25 @@
                         
                         console.log(`Found ${labels.length} minor text elements for DOW labels`);
 
+                        // Get timeline window to calculate dates from actual timeline data
+                        const window = timeline.getWindow();
+                        const startDate = new Date(window.start);
+                        console.log(`Timeline start date: ${startDate.toDateString()}`);
+
                         labels.forEach((el, index) => {
-                            // Extract numeric date from the label text
-                            const labelText = el.textContent.trim().split('\n')[0];
-                            if (!labelText || isNaN(parseInt(labelText))) {
-                                console.log(`Skipping invalid label: "${labelText}"`);
-                                return;
-                            }
+                            // Calculate actual date based on timeline start date and index
+                            const actualDate = new Date(startDate);
+                            actualDate.setDate(startDate.getDate() + index);
                             
-                            const monthEl = el.closest('.vis-time-axis').querySelector('.vis-text.vis-major');
-                            if (!monthEl) {
-                                console.log('No month element found');
+                            // Skip if date is invalid
+                            if (isNaN(actualDate)) {
+                                console.log(`Invalid calculated date for index ${index}`);
                                 return;
                             }
 
-                            const monthText = monthEl.textContent.trim().split(' ')[0];
-                            const fullDateStr = `${monthText} ${labelText}, 2025`;
-                            const date = new Date(fullDateStr);
-                            if (isNaN(date)) {
-                                console.log(`Invalid date: ${fullDateStr}`);
-                                return;
-                            }
-
-                            const dow = dayMap[date.getDay()];
-                            el.setAttribute('data-date', date.toISOString().split('T')[0]);
+                            const dow = dayMap[actualDate.getDay()];
+                            const isoDate = actualDate.toISOString().split('T')[0];
+                            el.setAttribute('data-date', isoDate);
 
                             // Create DOW label element
                             const dowDiv = document.createElement('div');
@@ -1138,7 +1133,7 @@
                             `;
                             el.appendChild(dowDiv);
                             
-                            console.log(`Added ${dow} for ${date.toDateString()} (${labelText}/${monthText}) - Day ${date.getDay()}`);
+                            console.log(`Added ${dow} for ${actualDate.toDateString()} (${isoDate}) - Day ${actualDate.getDay()}`);
                         });
                         
                         console.log(`addDOWLabels completed - processed ${labels.length} elements`);

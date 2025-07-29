@@ -121,15 +121,15 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
-### July 29, 2025 - Finalized DOW & Weekend Highlighting with Reliable Date Parsing
-- **Robust Date Parsing**: DOW calculation now uses month text + date number for accurate date construction
-- **Proper Text Extraction**: Uses split('\n')[0] and split(' ')[0] to handle complex header text formatting
-- **Full Column Weekend Highlighting**: Complete vertical columns with red background for Saturday/Sunday
-- **Header Weekend Styling**: Weekend date headers get rounded red background highlighting
-- **Clean Highlight Management**: Removes existing weekend highlights before redrawing to prevent duplicates
-- **Enhanced Event Timing**: Increased timeout to 300ms for better DOM stability and rendering
-- **ISO Date Attributes**: Stores calculated dates as data-date attributes for precise weekend detection
-- **Professional Visual Polish**: Weekend columns with subtle transparency and proper z-index layering
+### July 29, 2025 - Fixed DOW Console Errors & Timeline Date Calculation 
+- **Fixed Invalid Date Errors**: Eliminated console spam by using timeline.getWindow() for accurate date calculation instead of text parsing
+- **Timeline-Based Date Logic**: DOW calculation now uses actual timeline start date + index for precise date determination
+- **Robust Error Handling**: Added comprehensive date validation and detailed logging to prevent invalid date processing
+- **Enhanced DOM Verification**: 500ms delay with fallback retry system ensures timeline elements are ready before processing
+- **Improved Weekend Detection**: Uses calculated dates with data-date attributes for accurate Saturday/Sunday identification
+- **Console Cleanup**: Eliminated "Invalid date" errors that were flooding the console and preventing proper functionality
+- **Professional Logging**: Clear console output showing actual dates processed and DOW assignments for debugging
+- **Reliable Event Coordination**: Both addDOWLabels and addWeekendHighlighting use consistent date calculation methods
 
 ### July 29, 2025 - Complete Timeline Visual Enhancement & Professional Dashboard
 - **Professional Crew Statistics Dashboard**: Added comprehensive overview with active pilots, on-duty status, weekly hours, vacation tracking
