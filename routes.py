@@ -28,6 +28,12 @@ def auth_status():
 
 
 
+@app.route('/timeline-demo')
+def timeline_demo():
+    """Serve the standalone 3-level timeline demo"""
+    from flask import send_file
+    return send_file('timeline_demo.html')
+
 @app.route('/')
 def index():
     """Main FLAPS homepage - timeline Gantt chart with navigation"""
