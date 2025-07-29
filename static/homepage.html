@@ -311,7 +311,53 @@
             background: rgba(220, 53, 69, 0.05) !important;
         }
 
-        /* Duplicate color styles removed - using the ones defined above */
+        /* Legend Styling */
+        .legend-container {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .legend-container h6 {
+            color: var(--text-primary);
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .legend-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .legend-color.code-P { background: #1e40af; }
+        .legend-color.code-S { background: #3b82f6; }
+        .legend-color.code-H { background: #ea580c; }
+        .legend-color.code-V { background: #eab308; }
+        .legend-color.code-T { background: #7c3aed; }
+        .legend-color.code-R { background: #7c2d12; }
+        .legend-color.code-I { background: #059669; }
+        .legend-color.code-X { background: #dc2626; }
+
+        .legend-text {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
 
 
 
@@ -539,6 +585,45 @@
                     </div>
                 </div>
                 <div id="timeline"></div>
+                
+                <!-- Assignment Code Legend -->
+                <div class="legend-container mt-3">
+                    <h6><i class="fas fa-info-circle me-2"></i>Assignment Code Legend</h6>
+                    <div class="legend-grid">
+                        <div class="legend-item">
+                            <span class="legend-color code-P"></span>
+                            <span class="legend-text">P - Pilot in Command</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color code-S"></span>
+                            <span class="legend-text">S - Second in Command</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color code-H"></span>
+                            <span class="legend-text">H - Cabin Server</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color code-V"></span>
+                            <span class="legend-text">V - Vacation</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color code-T"></span>
+                            <span class="legend-text">T - Training</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color code-R"></span>
+                            <span class="legend-text">R - Recurrent</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color code-I"></span>
+                            <span class="legend-text">I - Incentive</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color code-X"></span>
+                            <span class="legend-text">X - Requested Off</span>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -693,12 +778,12 @@
                 ];
                 
                 items = [
-                    {id: 1, group: 1, content: 'P', start: '2025-07-29', end: '2025-07-31', type: 'range', title: 'Pilot in Command'},
-                    {id: 2, group: 1, content: 'S', start: '2025-08-01', end: '2025-08-03', type: 'range', title: 'Second in Command'},
-                    {id: 3, group: 2, content: 'H', start: '2025-07-30', end: '2025-08-01', type: 'range', title: 'Cabin Server'},
-                    {id: 4, group: 2, content: 'V', start: '2025-08-05', end: '2025-08-07', type: 'range', title: 'Vacation'},
-                    {id: 5, group: 3, content: 'P', start: '2025-07-29', end: '2025-07-30', type: 'range', title: 'Pilot in Command'},
-                    {id: 6, group: 4, content: 'T', start: '2025-08-02', end: '2025-08-04', type: 'range', title: 'Training'}
+                    {id: 1, group: 1, content: 'P', start: '2025-07-29', end: '2025-07-31', type: 'range', title: 'Pilot in Command', className: 'code-P'},
+                    {id: 2, group: 1, content: 'S', start: '2025-08-01', end: '2025-08-03', type: 'range', title: 'Second in Command', className: 'code-S'},
+                    {id: 3, group: 2, content: 'H', start: '2025-07-30', end: '2025-08-01', type: 'range', title: 'Cabin Server', className: 'code-H'},
+                    {id: 4, group: 2, content: 'V', start: '2025-08-05', end: '2025-08-07', type: 'range', title: 'Vacation', className: 'code-V'},
+                    {id: 5, group: 3, content: 'P', start: '2025-07-29', end: '2025-07-30', type: 'range', title: 'Pilot in Command', className: 'code-P'},
+                    {id: 6, group: 4, content: 'T', start: '2025-08-02', end: '2025-08-04', type: 'range', title: 'Training', className: 'code-T'}
                 ];
                 
                 console.log('Groups:', groups);
@@ -727,7 +812,9 @@
                     groupOrder: 'content',
                     // Remove group height restrictions for flexible sizing
                     template: function (item, element, data) {
-                        return '<div class="timeline-item code-' + item.content + '" title="' + (item.title || item.content) + '" style="display: flex; align-items: center; justify-content: center; height: 100%; width: 100%;">' + item.content + '</div>';
+                        // Apply proper CSS class for color coding
+                        element.className = 'vis-item code-' + item.content;
+                        return '<div class="timeline-item-content" style="display: flex; align-items: center; justify-content: center; height: 100%; width: 100%; font-weight: 600; color: white;">' + item.content + '</div>';
                     },
                     margin: {
                         item: 10,
