@@ -982,22 +982,23 @@
                     });
                 });
                 
-                // Initial setup - DOW, weekend highlighting, and consistent row heights
-                setTimeout(() => {
+                // Enhanced timeline ready detection and setup
+                function setupTimelineEnhancements() {
                     addWeekendHighlighting();
                     addDOWLabels();
                     ensureConsistentRowHeights();
                     applyItemColors();
-                }, 500);
+                }
 
-                // Additional DOW label attempts to ensure they appear
-                setTimeout(() => {
-                    addDOWLabels();
-                }, 1000);
-                
-                setTimeout(() => {
-                    addDOWLabels();
-                }, 2000);
+                // Use rangechange event to detect when timeline is fully rendered
+                timeline.on('rangechange', function() {
+                    setTimeout(setupTimelineEnhancements, 100);
+                });
+
+                // Initial setup with multiple attempts
+                setTimeout(setupTimelineEnhancements, 300);
+                setTimeout(setupTimelineEnhancements, 800);
+                setTimeout(setupTimelineEnhancements, 1500);
 
                 function applyItemColors() {
                     try {
@@ -1051,14 +1052,27 @@
                 function addDOWLabels() {
                     try {
                         const timeAxis = container.querySelector('.vis-time-axis');
-                        if (!timeAxis) return;
+                        if (!timeAxis) {
+                            console.log('Time axis not found for DOW labels');
+                            return;
+                        }
                         
                         const minorTexts = timeAxis.querySelectorAll('.vis-text.vis-minor');
+                        console.log(`Found ${minorTexts.length} minor text elements for DOW`);
+                        
+                        if (minorTexts.length === 0) {
+                            console.log('No minor text elements found - timeline may not be ready');
+                            return;
+                        }
+                        
                         const window = timeline.getWindow();  
                         const startTime = window.start.getTime();
                         
+                        let processedCount = 0;
                         minorTexts.forEach((textElement, index) => {
                             const dayNum = textElement.textContent.trim();
+                            
+                            // Only process if it's a number and hasn't been processed yet
                             if (dayNum && !isNaN(dayNum) && !textElement.querySelector('small')) {
                                 const dateTime = startTime + (index * 24 * 60 * 60 * 1000);
                                 const date = new Date(dateTime);
@@ -1066,13 +1080,17 @@
                                 const dayAbbr = dayNames[date.getDay()];
                                 
                                 textElement.innerHTML = `
-                                    <div style="text-align: center; line-height: 1.1;">
-                                        <div style="font-weight: bold; font-size: 12px;">${dayNum}</div>
-                                        <small style="font-size: 9px; color: #ffff00; font-weight: bold;">${dayAbbr}</small>
+                                    <div style="text-align: center; line-height: 1.1; width: 100%; height: 100%;">
+                                        <div style="font-weight: bold; font-size: 12px; color: white;">${dayNum}</div>
+                                        <small data-dow="${dayAbbr}" style="font-size: 9px; color: #ffff00; font-weight: bold; text-shadow: 1px 1px 1px rgba(0,0,0,0.8);">${dayAbbr}</small>
                                     </div>
                                 `;
+                                processedCount++;
+                                console.log(`Added DOW ${dayAbbr} to day ${dayNum}`);
                             }
                         });
+                        
+                        console.log(`Successfully processed ${processedCount} DOW labels`);
                     } catch (error) {
                         console.log('DOW label error:', error);
                     }
