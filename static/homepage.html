@@ -1355,6 +1355,166 @@
             };
             return descriptions[code] || code;
         }
+
+        function showGroupContextMenu(event, groupId, time) {
+            hideContextMenu();
+            
+            const menu = document.createElement('div');
+            menu.className = 'context-menu';
+            menu.style.cssText = `
+                position: fixed;
+                top: ${event.clientY}px;
+                left: ${event.clientX}px;
+                background: rgba(30, 41, 59, 0.95);
+                border: 1px solid var(--border-color);
+                border-radius: 8px;
+                padding: 8px 0;
+                z-index: 10000;
+                backdrop-filter: blur(10px);
+                min-width: 150px;
+            `;
+            
+            const actions = [
+                {label: 'Add Assignment', action: () => addNewItem(groupId, time)},
+                {label: 'Paste', action: () => pasteItem(groupId, time), disabled: !copiedItem}
+            ];
+            
+            actions.forEach(({label, action, disabled}) => {
+                const item = document.createElement('div');
+                item.className = 'context-menu-item';
+                item.style.cssText = `
+                    padding: 8px 16px;
+                    cursor: ${disabled ? 'not-allowed' : 'pointer'};
+                    color: ${disabled ? 'rgba(255, 255, 255, 0.5)' : 'var(--text-primary)'};
+                    font-size: 14px;
+                `;
+                item.textContent = label;
+                
+                if (!disabled) {
+                    item.addEventListener('mouseenter', () => {
+                        item.style.background = 'rgba(59, 130, 246, 0.2)';
+                    });
+                    
+                    item.addEventListener('mouseleave', () => {
+                        item.style.background = 'transparent';
+                    });
+                    
+                    item.addEventListener('click', () => {
+                        action();
+                        hideContextMenu();
+                    });
+                }
+                
+                menu.appendChild(item);
+            });
+            
+            document.body.appendChild(menu);
+            contextMenu = menu;
+            
+            // Close menu when clicking elsewhere
+            setTimeout(() => {
+                document.addEventListener('click', hideContextMenu, {once: true});
+            }, 10);
+        }
+
+        function copyItem(itemId) {
+            if (timeline && timeline.itemsData) {
+                const item = timeline.itemsData.get(itemId);
+                if (item) {
+                    copiedItem = {
+                        content: item.content,
+                        title: item.title,
+                        className: item.className,
+                        start: item.start,
+                        end: item.end
+                    };
+                    console.log('Copied item:', copiedItem);
+                    showNotification('Assignment copied');
+                }
+            }
+        }
+
+        function pasteItem(groupId, time) {
+            if (copiedItem && timeline && timeline.itemsData) {
+                const duration = copiedItem.end.getTime() - copiedItem.start.getTime();
+                const newStart = new Date(time);
+                newStart.setHours(0, 0, 0, 0);
+                const newEnd = new Date(newStart.getTime() + duration);
+                
+                const newItem = {
+                    id: Date.now() + Math.random(), // Generate unique ID
+                    content: copiedItem.content,
+                    title: copiedItem.title,
+                    className: copiedItem.className,
+                    start: newStart,
+                    end: newEnd,
+                    group: groupId
+                };
+                
+                timeline.itemsData.add(newItem);
+                console.log('Pasted new item:', newItem);
+                showNotification('Assignment pasted');
+                
+                // Apply colors after adding
+                setTimeout(applyItemColors, 100);
+            }
+        }
+
+        function addNewItem(groupId, time) {
+            if (timeline && timeline.itemsData) {
+                const startTime = new Date(time);
+                startTime.setHours(0, 0, 0, 0);
+                const endTime = new Date(startTime.getTime() + 24 * 60 * 60 * 1000); // 1 day duration
+                
+                const newItem = {
+                    id: Date.now() + Math.random(), // Generate unique ID
+                    content: 'P',
+                    title: 'Pilot in Command',
+                    className: 'code-P',
+                    start: startTime,
+                    end: endTime,
+                    group: groupId
+                };
+                
+                timeline.itemsData.add(newItem);
+                console.log('Added new item:', newItem);
+                showNotification('New assignment added');
+                
+                // Apply colors after adding
+                setTimeout(applyItemColors, 100);
+            }
+        }
+
+        function deleteItem(itemId) {
+            if (timeline && timeline.itemsData) {
+                timeline.itemsData.remove(itemId);
+                console.log('Deleted item:', itemId);
+                showNotification('Assignment deleted');
+            }
+        }
+
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: rgba(34, 197, 94, 0.9);
+                color: white;
+                padding: 12px 20px;
+                border-radius: 8px;
+                font-size: 14px;
+                z-index: 10001;
+                backdrop-filter: blur(10px);
+            `;
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 2000);
+        }
         
         async function loadCrewStatistics() {
             try {
@@ -1421,6 +1581,7 @@
         let selectedItemId = null;
         let contextMenu = null;
         let timeline = null; // Global timeline reference
+        let copiedItem = null; // Store copied item data
 
         function showItemContextMenu(event, itemId) {
             hideContextMenu();
@@ -1450,6 +1611,50 @@
                 {code: 'I', label: 'Incentive'},
                 {code: 'X', label: 'Requested Off'}
             ];
+            
+            // Add copy/paste/delete options first
+            const actions = [
+                {label: 'Copy', action: () => copyItem(itemId)},
+                {label: 'Delete', action: () => deleteItem(itemId)},
+                {label: 'divider', action: null}
+            ];
+            
+            actions.forEach(({label, action}) => {
+                if (label === 'divider') {
+                    const divider = document.createElement('div');
+                    divider.style.cssText = `
+                        height: 1px;
+                        background: var(--border-color);
+                        margin: 4px 0;
+                    `;
+                    menu.appendChild(divider);
+                } else {
+                    const item = document.createElement('div');
+                    item.className = 'context-menu-item';
+                    item.style.cssText = `
+                        padding: 8px 16px;
+                        cursor: pointer;
+                        color: var(--text-primary);
+                        font-size: 14px;
+                    `;
+                    item.textContent = label;
+                    
+                    item.addEventListener('mouseenter', () => {
+                        item.style.background = 'rgba(59, 130, 246, 0.2)';
+                    });
+                    
+                    item.addEventListener('mouseleave', () => {
+                        item.style.background = 'transparent';
+                    });
+                    
+                    item.addEventListener('click', () => {
+                        action();
+                        hideContextMenu();
+                    });
+                    
+                    menu.appendChild(item);
+                }
+            });
             
             codes.forEach(({code, label}) => {
                 const item = document.createElement('div');

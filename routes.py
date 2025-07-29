@@ -675,8 +675,8 @@ def update_timeline_block():
 def get_timeline_data():
     """Get timeline data for vis-timeline with schedule arrays"""
     try:
-        # Get all users visible in schedule with their schedule data
-        users = User.query.filter_by(view_in_schedule=True, is_active=True).all()
+        # Get all active users with their schedule data
+        users = User.query.filter_by(is_active=True).all()
         timeline_data = []
         
         for user in users:
