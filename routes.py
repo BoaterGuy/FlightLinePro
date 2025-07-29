@@ -675,8 +675,8 @@ def update_timeline_block():
 def get_timeline_data():
     """Get timeline data for vis-timeline with schedule arrays"""
     try:
-        # Get all users with their schedule data
-        users = User.query.all()
+        # Get all users visible in schedule with their schedule data
+        users = User.query.filter_by(view_in_schedule=True, is_active=True).all()
         timeline_data = []
         
         for user in users:
@@ -697,11 +697,15 @@ def get_timeline_data():
                     if 0 <= day < 365:
                         schedule[day] = block.duty_type
             
+            # Only include users who have a proper name and are relevant for scheduling
+            display_name = f"{user.first_name} {user.last_name}".strip() if user.first_name and user.last_name else user.username
+            
             timeline_data.append({
                 'id': user.employee_id or user.username,
-                'name': f"{user.first_name} {user.last_name}".strip(),
-                'crew_role': user.role,
-                'schedule': schedule
+                'name': display_name,
+                'crew_role': user.crew_role or user.role,
+                'schedule': schedule,
+                'user_id': user.id  # Include for database operations
             })
         
         logging.info(f"Retrieved timeline data for {len(timeline_data)} users")
