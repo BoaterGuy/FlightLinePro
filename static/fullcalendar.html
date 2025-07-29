@@ -398,30 +398,9 @@
                     eventDisplay: 'block',
                     eventOverlap: false,
                     
-                    // Data sources
-                    resources: function(info, successCallback, failureCallback) {
-                        loadScheduleData()
-                            .then(data => {
-                                const resources = generateResources(data);
-                                successCallback(resources);
-                            })
-                            .catch(error => {
-                                console.error('Failed to load resources:', error);
-                                failureCallback(error);
-                            });
-                    },
-                    
-                    events: function(info, successCallback, failureCallback) {
-                        loadScheduleData()
-                            .then(data => {
-                                const events = generateEvents(data);
-                                successCallback(events);
-                            })
-                            .catch(error => {
-                                console.error('Failed to load events:', error);
-                                failureCallback(error);
-                            });
-                    },
+                    // Static data sources - will be loaded separately
+                    resources: [],
+                    events: [],
                     
                     // Event handlers
                     eventClick: function(info) {
@@ -447,10 +426,13 @@
                 });
 
                 calendar.render();
+                
+                // Load data after calendar is rendered
+                loadScheduleDataAndPopulate();
             }
 
-            // Load schedule data from API
-            async function loadScheduleData() {
+            // Load schedule data and populate calendar
+            async function loadScheduleDataAndPopulate() {
                 try {
                     showLoading(true);
                     console.log('Loading schedule data from API...');
@@ -475,13 +457,22 @@
                     scheduleData = await response.json();
                     console.log('Schedule data loaded successfully:', scheduleData.length, 'crew members');
                     
+                    // Generate resources and events
+                    const resources = generateResources(scheduleData);
+                    const events = generateEvents(scheduleData);
+                    
+                    console.log('Generated resources:', resources.length);
+                    console.log('Generated events:', events.length);
+                    
+                    // Add resources and events to calendar
+                    calendar.addResourceBulk(resources);
+                    calendar.addEventSource(events);
+                    
                     hideError();
-                    return scheduleData;
                     
                 } catch (error) {
                     console.error('Error loading schedule data:', error);
                     showError('Failed to load schedule data: ' + error.message);
-                    throw error;
                 } finally {
                     showLoading(false);
                 }
@@ -631,8 +622,10 @@
             });
 
             document.getElementById('refreshBtn')?.addEventListener('click', () => {
-                calendar.refetchEvents();
-                calendar.refetchResources();
+                console.log('Refreshing calendar data...');
+                calendar.removeAllEvents();
+                calendar.getResources().forEach(resource => calendar.getResourceById(resource.id).remove());
+                loadScheduleDataAndPopulate();
             });
 
             // Initialize calendar
