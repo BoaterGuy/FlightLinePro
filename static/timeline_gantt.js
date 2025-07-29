@@ -308,14 +308,14 @@ function initializeTimeline() {
         items = new vis.DataSet([]);
     }
 
-    // Calculate dynamic height based on number of pilots
-    const numberOfPilots = pilotsWithSchedules.length;
+    // Calculate dynamic height based on number of pilots that actually appear (have groups)
+    const actualDisplayedPilots = groups.length;
     const baseHeight = 60; // Height per pilot row
     const headerHeight = 100; // Space for timeline header
-    const minHeight = 450; // Minimum height to ensure timeline shows
-    const calculatedHeight = Math.max(minHeight, (numberOfPilots * baseHeight) + headerHeight);
+    const minHeight = 300; // Minimum height
+    const calculatedHeight = Math.max(minHeight, (actualDisplayedPilots * baseHeight) + headerHeight);
     
-    console.log(`📏 Timeline sizing: ${numberOfPilots} pilots, calculated height: ${calculatedHeight}px`);
+    console.log(`📏 Timeline sizing: ${actualDisplayedPilots} displayed pilots, calculated height: ${calculatedHeight}px`);
     
     // Timeline options with enhanced header formatting and selective overlap prevention
     const options = {
