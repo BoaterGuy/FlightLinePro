@@ -4,7 +4,7 @@ from datetime import datetime, date, timedelta
 from flask import jsonify, make_response, send_from_directory, request, redirect, url_for
 from flask_login import login_required, current_user
 from app_new import app, db
-from models import User, PilotSchedule, ScheduleBlock, DutyType
+from models import User, PilotSchedule, ScheduleBlock, DutyType, TailNumber, CrewTransfer
 from auth import auth_bp, require_permission
 
 
@@ -1237,3 +1237,279 @@ def update_crew_member(pilot_id):
         logging.error(f"Error updating crew member: {e}")
         db.session.rollback()
         return jsonify({'error': 'Failed to update crew member'}), 500
+
+
+# =============================================================================
+# ADMIN ROUTES - Team Management System
+# =============================================================================
+
+@app.route('/admin')
+@login_required
+def admin_dashboard():
+    """Admin dashboard for system administration"""
+    if current_user.role != 'admin':
+        return redirect(url_for('index'))
+    
+    return send_from_directory('static', 'admin.html')
+
+
+@app.route('/api/admin/overview')
+@login_required
+def admin_overview():
+    """Get admin overview statistics"""
+    if current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    try:
+        # Get overview statistics
+        total_tails = TailNumber.query.filter_by(is_active=True).count()
+        total_commanders = User.query.filter_by(role='commander', active=True).count()
+        total_crew_members = User.query.filter(User.role.in_(['pilot', 'cabin_server']), User.active == True).count()
+        pending_transfers = CrewTransfer.query.filter_by(status='pending').count()
+        
+        # Get team structure
+        teams = db.session.query(
+            TailNumber.id,
+            TailNumber.tail_number,
+            TailNumber.aircraft_type,
+            User.first_name.label('commander_first_name'),
+            User.last_name.label('commander_last_name')
+        ).outerjoin(User, TailNumber.commander_id == User.id).filter(TailNumber.is_active == True).all()
+        
+        team_structure = []
+        for team in teams:
+            commander_name = None
+            if team.commander_first_name and team.commander_last_name:
+                commander_name = f"{team.commander_first_name} {team.commander_last_name}"
+            
+            # Get team members for this tail
+            members = User.query.filter(
+                User.assigned_tail == team.tail_number,
+                User.role.in_(['pilot', 'cabin_server']),
+                User.active == True
+            ).all()
+            
+            team_structure.append({
+                'tail_number': team.tail_number,
+                'aircraft_type': team.aircraft_type,
+                'commander_name': commander_name,
+                'member_count': len(members),
+                'members': [{'name': f"{m.first_name} {m.last_name}", 'role': m.crew_role} for m in members]
+            })
+        
+        return jsonify({
+            'total_tails': total_tails,
+            'total_commanders': total_commanders,
+            'total_crew_members': total_crew_members,
+            'pending_transfers': pending_transfers,
+            'team_structure': team_structure
+        })
+        
+    except Exception as e:
+        logging.error(f"Error getting admin overview: {e}")
+        return jsonify({'error': 'Failed to load overview data'}), 500
+
+
+@app.route('/api/admin/tails')
+@login_required
+def admin_get_tails():
+    """Get all tail numbers for admin"""
+    if current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    try:
+        tails = db.session.query(
+            TailNumber.id,
+            TailNumber.tail_number,
+            TailNumber.aircraft_type,
+            TailNumber.is_active,
+            TailNumber.commander_id,
+            User.first_name.label('commander_first_name'),
+            User.last_name.label('commander_last_name')
+        ).outerjoin(User, TailNumber.commander_id == User.id).all()
+        
+        tail_list = []
+        for tail in tails:
+            commander_name = None
+            if tail.commander_first_name and tail.commander_last_name:
+                commander_name = f"{tail.commander_first_name} {tail.commander_last_name}"
+            
+            # Count team members
+            member_count = User.query.filter(
+                User.assigned_tail == tail.tail_number,
+                User.active == True
+            ).count()
+            
+            tail_list.append({
+                'id': tail.id,
+                'tail_number': tail.tail_number,
+                'aircraft_type': tail.aircraft_type,
+                'is_active': tail.is_active,
+                'commander_id': tail.commander_id,
+                'commander_name': commander_name,
+                'member_count': member_count
+            })
+        
+        return jsonify(tail_list)
+        
+    except Exception as e:
+        logging.error(f"Error getting tail numbers: {e}")
+        return jsonify({'error': 'Failed to load tail numbers'}), 500
+
+
+@app.route('/api/admin/tails', methods=['POST'])
+@login_required
+def admin_add_tail():
+    """Add new tail number"""
+    if current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    try:
+        data = request.get_json()
+        tail_number = data.get('tail_number', '').strip().upper()
+        aircraft_type = data.get('aircraft_type', '').strip()
+        commander_id = data.get('commander_id')
+        
+        if not tail_number:
+            return jsonify({'error': 'Tail number is required'}), 400
+        
+        # Check if tail number already exists
+        existing = TailNumber.query.filter_by(tail_number=tail_number).first()
+        if existing:
+            return jsonify({'error': 'Tail number already exists'}), 400
+        
+        # Create new tail number
+        new_tail = TailNumber(
+            tail_number=tail_number,
+            aircraft_type=aircraft_type,
+            commander_id=commander_id if commander_id else None,
+            created_by=current_user.id
+        )
+        
+        db.session.add(new_tail)
+        db.session.commit()
+        
+        logging.info(f"Admin {current_user.username} added tail number {tail_number}")
+        return jsonify({'success': True, 'message': 'Tail number added successfully'})
+        
+    except Exception as e:
+        logging.error(f"Error adding tail number: {e}")
+        db.session.rollback()
+        return jsonify({'error': 'Failed to add tail number'}), 500
+
+
+@app.route('/api/admin/tails/<int:tail_id>/commander', methods=['POST'])
+@login_required
+def admin_assign_commander(tail_id):
+    """Assign commander to tail number"""
+    if current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    try:
+        data = request.get_json()
+        commander_id = data.get('commander_id')
+        
+        if not commander_id:
+            return jsonify({'error': 'Commander ID is required'}), 400
+        
+        # Get tail and commander
+        tail = TailNumber.query.get_or_404(tail_id)
+        commander = User.query.filter_by(id=commander_id, role='commander').first()
+        
+        if not commander:
+            return jsonify({'error': 'Invalid commander'}), 400
+        
+        # Update tail assignment
+        tail.commander_id = commander_id
+        tail.updated_at = datetime.utcnow()
+        
+        # Update commander's assigned tail
+        commander.assigned_tail = tail.tail_number
+        
+        db.session.commit()
+        
+        logging.info(f"Admin {current_user.username} assigned commander {commander.username} to tail {tail.tail_number}")
+        return jsonify({'success': True, 'message': 'Commander assigned successfully'})
+        
+    except Exception as e:
+        logging.error(f"Error assigning commander: {e}")
+        db.session.rollback()
+        return jsonify({'error': 'Failed to assign commander'}), 500
+
+
+@app.route('/api/admin/commanders')
+@login_required
+def admin_get_commanders():
+    """Get all commanders for admin"""
+    if current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    try:
+        commanders = User.query.filter_by(role='commander').all()
+        
+        commander_list = []
+        for commander in commanders:
+            # Count team members
+            team_count = User.query.filter(
+                User.commander_id == commander.id,
+                User.active == True
+            ).count()
+            
+            commander_list.append({
+                'id': commander.id,
+                'username': commander.username,
+                'first_name': commander.first_name,
+                'last_name': commander.last_name,
+                'email': commander.email,
+                'assigned_tail': commander.assigned_tail,
+                'active': commander.active,
+                'team_count': team_count
+            })
+        
+        return jsonify(commander_list)
+        
+    except Exception as e:
+        logging.error(f"Error getting commanders: {e}")
+        return jsonify({'error': 'Failed to load commanders'}), 500
+
+
+@app.route('/api/admin/transfers')
+@login_required
+def admin_get_transfers():
+    """Get all transfer requests for admin"""
+    if current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    try:
+        transfers = db.session.query(
+            CrewTransfer.id,
+            CrewTransfer.status,
+            CrewTransfer.requested_at,
+            CrewTransfer.responded_at,
+            User.first_name.label('user_first_name'),
+            User.last_name.label('user_last_name'),
+            User.email.label('user_email')
+        ).join(User, CrewTransfer.user_id == User.id).all()
+        
+        transfer_list = []
+        for transfer in transfers:
+            # Get commander names
+            from_commander = User.query.get(transfer.from_commander_id)
+            to_commander = User.query.get(transfer.to_commander_id)
+            
+            transfer_list.append({
+                'id': transfer.id,
+                'user_name': f"{transfer.user_first_name} {transfer.user_last_name}",
+                'user_email': transfer.user_email,
+                'from_commander_name': f"{from_commander.first_name} {from_commander.last_name}" if from_commander else "Unknown",
+                'to_commander_name': f"{to_commander.first_name} {to_commander.last_name}" if to_commander else "Unknown",
+                'status': transfer.status,
+                'requested_at': transfer.requested_at.isoformat() if transfer.requested_at else None,
+                'responded_at': transfer.responded_at.isoformat() if transfer.responded_at else None
+            })
+        
+        return jsonify(transfer_list)
+        
+    except Exception as e:
+        logging.error(f"Error getting transfers: {e}")
+        return jsonify({'error': 'Failed to load transfers'}), 500

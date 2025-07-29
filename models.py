@@ -17,7 +17,7 @@ class User(UserMixin, db.Model):
     last_name = db.Column(db.String(50), nullable=True)
     role = db.Column(db.String(20), nullable=False, default='pilot')  # admin, commander, pilot, cabin_server, scheduler, crew_scheduler
     crew_role = db.Column(db.String(20), nullable=False, default='Pilot')  # Pilot, Cabin Server
-    is_active = db.Column(db.Boolean, default=True)
+    active = db.Column(db.Boolean, default=True)  # Renamed to avoid UserMixin conflict
     employee_id = db.Column(db.String(20), unique=True, nullable=True)
     
     # Enhanced contact information
@@ -56,10 +56,23 @@ class User(UserMixin, db.Model):
     # Status for crew management
     status = db.Column(db.String(20), default='active')  # active, suspended, removed
     
+    # Team management fields
+    commander_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)  # Commander who manages this user
+    
+    # Invitation system
+    invitation_status = db.Column(db.String(20), default='none')  # none, sent, accepted, expired
+    invitation_token = db.Column(db.String(255), nullable=True)
+    invitation_sent_at = db.Column(db.DateTime, nullable=True)
+    temp_password = db.Column(db.String(255), nullable=True)  # Temporary password for new users
+    password_changed = db.Column(db.Boolean, default=False)  # Track if user changed from temp password
+    
     # Relationships
     pilot_schedules = db.relationship('PilotSchedule', backref='user', lazy=True)
     schedule_blocks = db.relationship('ScheduleBlock', foreign_keys='ScheduleBlock.user_id', backref='pilot_user', lazy=True)
     created_blocks = db.relationship('ScheduleBlock', foreign_keys='ScheduleBlock.created_by', backref='creator', lazy=True)
+    
+    # Team relationships
+    commander = db.relationship('User', remote_side=[id], backref='team_members')
     
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -221,3 +234,42 @@ class SystemConfig(db.Model):
 
     def __repr__(self):
         return f'<SystemConfig {self.key}>'
+
+
+# Crew Transfer model for tracking transfers between commanders
+class CrewTransfer(db.Model):
+    __tablename__ = 'crew_transfers'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    from_commander_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    to_commander_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    
+    # Transfer status
+    status = db.Column(db.String(20), default='pending')  # pending, accepted, rejected, completed
+    transfer_token = db.Column(db.String(255), nullable=True)
+    
+    # Transfer details
+    reason = db.Column(db.Text, nullable=True)
+    requested_at = db.Column(db.DateTime, default=datetime.utcnow)
+    responded_at = db.Column(db.DateTime, nullable=True)
+    completed_at = db.Column(db.DateTime, nullable=True)
+    
+    # Relationships
+    user = db.relationship('User', foreign_keys=[user_id], backref='transfers')
+    from_commander = db.relationship('User', foreign_keys=[from_commander_id], backref='sent_transfers')
+    to_commander = db.relationship('User', foreign_keys=[to_commander_id], backref='received_transfers')
+    
+    def to_dict(self):
+        """Convert to dictionary for JSON serialization"""
+        return {
+            'id': self.id,
+            'user_id': self.user_id,
+            'from_commander_id': self.from_commander_id,
+            'to_commander_id': self.to_commander_id,
+            'status': self.status,
+            'reason': self.reason,
+            'requested_at': self.requested_at.isoformat() if self.requested_at else None,
+            'responded_at': self.responded_at.isoformat() if self.responded_at else None,
+            'completed_at': self.completed_at.isoformat() if self.completed_at else None
+        }
