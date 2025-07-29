@@ -1051,17 +1051,35 @@
                 
                 function addDOWLabels() {
                     try {
+                        // Debug: Find all possible timeline header elements
                         const timeAxis = container.querySelector('.vis-time-axis');
                         if (!timeAxis) {
                             console.log('Time axis not found for DOW labels');
                             return;
                         }
                         
-                        const minorTexts = timeAxis.querySelectorAll('.vis-text.vis-minor');
-                        console.log(`Found ${minorTexts.length} minor text elements for DOW`);
+                        // Try different selectors to find the day elements
+                        let minorTexts = timeAxis.querySelectorAll('.vis-text.vis-minor');
+                        if (minorTexts.length === 0) {
+                            minorTexts = timeAxis.querySelectorAll('.vis-text');
+                        }
+                        if (minorTexts.length === 0) {
+                            minorTexts = timeAxis.querySelectorAll('div[style*="text-align"]');
+                        }
+                        if (minorTexts.length === 0) {
+                            // Fallback: find any divs with numeric content
+                            const allDivs = timeAxis.querySelectorAll('div');
+                            minorTexts = Array.from(allDivs).filter(div => {
+                                const text = div.textContent.trim();
+                                return text && !isNaN(text) && text.length <= 2;
+                            });
+                        }
+                        
+                        console.log(`Found ${minorTexts.length} potential day elements`);
+                        console.log('Timeline DOM structure:', timeAxis.innerHTML.substring(0, 500));
                         
                         if (minorTexts.length === 0) {
-                            console.log('No minor text elements found - timeline may not be ready');
+                            console.log('No day elements found in any format');
                             return;
                         }
                         
