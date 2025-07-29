@@ -190,10 +190,18 @@
             position: relative;
         }
 
-        /* Timeline container sizing */
+        /* Timeline container sizing with enhanced framework */
         #timelineContainer {
-            min-height: 400px;
+            min-height: 300px;
             width: 100%;
+            border: 1px solid rgba(100, 116, 139, 0.2);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        /* Add subtle inner framework */
+        .vis-timeline .vis-panel {
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.1) !important;
         }
 
         .compact-metrics-panel {
@@ -371,6 +379,48 @@
 
         .vis-time-axis .vis-grid.vis-major {
             border-color: rgba(100, 116, 139, 0.4) !important;
+        }
+
+        /* Enhanced body framework and borders */
+        .vis-panel.vis-center {
+            border: 1px solid rgba(100, 116, 139, 0.3) !important;
+            background: rgba(15, 23, 42, 0.4) !important;
+        }
+
+        .vis-panel.vis-left {
+            border-right: 2px solid rgba(100, 116, 139, 0.4) !important;
+            background: rgba(30, 41, 59, 0.8) !important;
+        }
+
+        .vis-content {
+            border: 1px solid rgba(100, 116, 139, 0.2) !important;
+        }
+
+        /* Light grid framework */
+        .vis-itemset .vis-background {
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 59px,
+                rgba(100, 116, 139, 0.1) 60px
+            ) !important;
+        }
+
+        /* Subtle row separators */
+        .vis-labelset .vis-label:not(:last-child) {
+            border-bottom: 1px solid rgba(100, 116, 139, 0.2) !important;
+        }
+
+        /* Column grid lines */
+        .vis-time-axis .vis-grid {
+            border-color: rgba(100, 116, 139, 0.15) !important;
+            border-width: 1px !important;
+        }
+
+        /* Weekend column highlighting with light borders */
+        .vis-time-axis .vis-grid.weekend {
+            background: rgba(255, 0, 0, 0.03) !important;
+            border-color: rgba(255, 0, 0, 0.15) !important;
         }
 
         .vis-item {
