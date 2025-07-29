@@ -246,6 +246,54 @@
             max-height: 60px !important;
         }
 
+        /* Center justify timeline items within rows */
+        .vis-item {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
+
+        /* Color coding for different assignment types */
+        .timeline-item.code-P, .vis-item.code-P {
+            background: #1e40af !important; /* Dark blue for PIC */
+            border: 1px solid #1d4ed8 !important;
+        }
+
+        .timeline-item.code-S, .vis-item.code-S {
+            background: #3b82f6 !important; /* Light blue for SIC */
+            border: 1px solid #2563eb !important;
+        }
+
+        .timeline-item.code-H, .vis-item.code-H {
+            background: #ea580c !important; /* Orange for Cabin Server */
+            border: 1px solid #dc2626 !important;
+        }
+
+        .timeline-item.code-V, .vis-item.code-V {
+            background: #eab308 !important; /* Yellow for Vacation */
+            border: 1px solid #ca8a04 !important;
+        }
+
+        .timeline-item.code-T, .vis-item.code-T {
+            background: #7c3aed !important; /* Purple for Training */
+            border: 1px solid #6d28d9 !important;
+        }
+
+        .timeline-item.code-R, .vis-item.code-R {
+            background: #7c2d12 !important; /* Brown for Recurrent */
+            border: 1px solid #92400e !important;
+        }
+
+        .timeline-item.code-I, .vis-item.code-I {
+            background: #059669 !important; /* Green for Incentive */
+            border: 1px solid #047857 !important;
+        }
+
+        .timeline-item.code-X, .vis-item.code-X {
+            background: #dc2626 !important; /* Red for Requested Off */
+            border: 1px solid #b91c1c !important;
+        }
+
         .vis-grid.vis-minor {
             border-left: 1px solid rgba(255, 255, 255, 0.1) !important;
         }
@@ -263,46 +311,7 @@
             background: rgba(220, 53, 69, 0.05) !important;
         }
 
-        /* Assignment Type Colors */
-        .vis-item.code-P {
-            background: rgba(59, 130, 246, 0.9) !important;
-            border-color: #3b82f6 !important;
-        }
-
-        .vis-item.code-S {
-            background: rgba(99, 179, 237, 0.9) !important;
-            border-color: #63b3ed !important;
-        }
-
-        .vis-item.code-H {
-            background: rgba(249, 115, 22, 0.9) !important;
-            border-color: #f97316 !important;
-        }
-
-        .vis-item.code-V {
-            background: rgba(234, 179, 8, 0.9) !important;
-            border-color: #eab308 !important;
-        }
-
-        .vis-item.code-T {
-            background: rgba(168, 85, 247, 0.9) !important;
-            border-color: #a855f7 !important;
-        }
-
-        .vis-item.code-R {
-            background: rgba(139, 69, 19, 0.9) !important;
-            border-color: #8b4513 !important;
-        }
-
-        .vis-item.code-I {
-            background: rgba(34, 197, 94, 0.9) !important;
-            border-color: #22c55e !important;
-        }
-
-        .vis-item.code-X {
-            background: rgba(220, 53, 69, 0.9) !important;
-            border-color: #dc3545 !important;
-        }
+        /* Duplicate color styles removed - using the ones defined above */
 
 
 
@@ -718,7 +727,7 @@
                     groupOrder: 'content',
                     // Remove group height restrictions for flexible sizing
                     template: function (item, element, data) {
-                        return '<div class="timeline-item code-' + item.content + '" title="' + (item.title || item.content) + '">' + item.content + '</div>';
+                        return '<div class="timeline-item code-' + item.content + '" title="' + (item.title || item.content) + '" style="display: flex; align-items: center; justify-content: center; height: 100%; width: 100%;">' + item.content + '</div>';
                     },
                     margin: {
                         item: 10,
