@@ -205,6 +205,12 @@
         .vis-time-axis .vis-minor {
             min-height: 45px !important;
         }
+        
+        /* Style the DOW text in timeline headers */
+        .vis-text.vis-minor {
+            overflow: visible !important;
+            white-space: normal !important;
+        }
 
         .vis-text {
             color: var(--text-primary) !important;
@@ -891,7 +897,14 @@
                             day: 'MMMM YYYY'
                         },
                         minorLabels: {
-                            day: 'D'
+                            day: function(date) {
+                                const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                                const dow = dayNames[date.getDay()];
+                                return `<div style="text-align:center;line-height:1.1;">
+                                    <div style="font-size:12px;font-weight:bold;">${date.getDate()}</div>
+                                    <div style="font-size:9px;color:#ffff00;font-weight:bold;text-shadow:1px 1px 1px rgba(0,0,0,0.8);">${dow}</div>
+                                </div>`;
+                            }
                         }
                     },
                     timeAxis: {
@@ -1058,115 +1071,8 @@
 
                 
                 function addDOWLabels() {
-                    try {
-                        const timeAxis = container.querySelector('.vis-time-axis');
-                        if (!timeAxis) return;
-                        
-                        // Create or get DOW container
-                        let dowContainer = container.querySelector('.dow-overlay-container');
-                        if (!dowContainer) {
-                            dowContainer = document.createElement('div');
-                            dowContainer.className = 'dow-overlay-container';
-                            dowContainer.style.cssText = `
-                                position: absolute;
-                                top: 35px;
-                                left: 0;
-                                right: 0;
-                                height: 15px;
-                                pointer-events: none;
-                                z-index: 10;
-                            `;
-                            timeAxis.appendChild(dowContainer);
-                        }
-                        
-                        // Clear existing labels
-                        dowContainer.innerHTML = '';
-                        
-                        // Get timeline window and find all day number text elements
-                        const window = timeline.getWindow();
-                        const startDate = new Date(window.start);
-                        
-                        // Find all day number elements by looking for text content that is a day number
-                        const allTextElements = timeAxis.querySelectorAll('.vis-text.vis-minor');
-                        const dayElements = [];
-                        
-                        allTextElements.forEach(element => {
-                            const text = element.textContent.trim();
-                            if (text && !isNaN(text) && parseInt(text) >= 1 && parseInt(text) <= 31) {
-                                const dayNum = parseInt(text);
-                                dayElements.push({ element, dayNum, text: text });
-                            }
-                        });
-                        
-                        console.log(`Found ${dayElements.length} day elements:`, dayElements.map(d => d.text));
-                        
-                        // Sort by position to ensure correct order
-                        dayElements.sort((a, b) => {
-                            const aRect = a.element.getBoundingClientRect();
-                            const bRect = b.element.getBoundingClientRect();
-                            return aRect.left - bRect.left;
-                        });
-                        
-                        // Calculate start date by finding the first day number
-                        let actualStartDate;
-                        if (dayElements.length > 0) {
-                            const firstDayNum = dayElements[0].dayNum;
-                            // Adjust start date based on the first visible day
-                            actualStartDate = new Date(startDate);
-                            actualStartDate.setDate(firstDayNum);
-                            
-                            // If first day is greater than 15, it's probably previous month
-                            if (firstDayNum > 20) {
-                                actualStartDate.setMonth(actualStartDate.getMonth() - 1);
-                            }
-                        } else {
-                            actualStartDate = startDate;
-                        }
-                        
-                        // Add DOW labels based on actual day positions
-                        dayElements.forEach((dayItem, index) => {
-                            // Calculate the actual date for this day element
-                            const actualDate = new Date(actualStartDate);
-                            actualDate.setDate(dayItem.dayNum);
-                            
-                            // If this day number is smaller than previous and we're not at start, it's next month
-                            if (index > 0 && dayItem.dayNum < dayElements[index-1].dayNum) {
-                                actualDate.setMonth(actualDate.getMonth() + 1);
-                            }
-                            
-                            const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-                            const dowLabel = dayNames[actualDate.getDay()];
-                            
-                            // Position DOW label relative to the day element
-                            const elementRect = dayItem.element.getBoundingClientRect();
-                            const timeAxisRect = timeAxis.getBoundingClientRect();
-                            const leftPosition = elementRect.left - timeAxisRect.left;
-                            const elementWidth = elementRect.width;
-                            
-                            const dowElement = document.createElement('div');
-                            dowElement.style.cssText = `
-                                position: absolute;
-                                left: ${leftPosition + (elementWidth / 2) - 8}px;
-                                top: 0;
-                                width: 16px;
-                                text-align: center;
-                                color: #ffff00;
-                                font-size: 9px;
-                                font-weight: bold;
-                                text-shadow: 1px 1px 1px rgba(0,0,0,0.8);
-                            `;
-                            dowElement.textContent = dowLabel;
-                            dowElement.title = `${dayItem.dayNum} - ${actualDate.toDateString()}`; // Debug tooltip
-                            dowContainer.appendChild(dowElement);
-                            
-                            console.log(`Day ${dayItem.dayNum} = ${dowLabel} (${actualDate.toDateString()})`);
-                        });
-                        
-                        console.log(`Added ${dayElements.length} DOW labels with date alignment`);
-                        
-                    } catch (error) {
-                        console.log('DOW alignment error:', error);
-                    }
+                    // DOW now handled by built-in vis-timeline format function - much more reliable
+                    console.log('DOW display handled by vis-timeline built-in format function');
                 }
                 
                 // Removed fixRowHeights function to restore flexible sizing
