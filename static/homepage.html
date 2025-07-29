@@ -909,13 +909,29 @@
                 timeline = new vis.Timeline(container, itemsDataSet, groupsDataSet, options);
                 timeline.itemsData = itemsDataSet; // Store reference for context menu
                 
-                // Consolidated timeline enhancement function
+                // Consolidated timeline enhancement function with robust delay
                 function setupTimelineEnhancements() {
+                    console.log('Setting up timeline enhancements with 500ms delay...');
                     setTimeout(() => {
-                        console.log('Setting up timeline enhancements...');
-                        addDOWLabels();
-                        addWeekendHighlighting();
-                    }, 300);
+                        console.log('Timeline enhancement delay complete - checking DOM availability...');
+                        
+                        // Verify DOM elements are available
+                        const minorElements = document.querySelectorAll('.vis-time-axis .vis-text.vis-minor');
+                        const foreground = document.querySelector('.vis-foreground');
+                        
+                        console.log(`Found ${minorElements.length} minor elements and foreground: ${!!foreground}`);
+                        
+                        if (minorElements.length > 0) {
+                            addDOWLabels();
+                            addWeekendHighlighting();
+                        } else {
+                            console.log('Timeline elements not ready yet, trying again in 250ms...');
+                            setTimeout(() => {
+                                addDOWLabels();
+                                addWeekendHighlighting();
+                            }, 250);
+                        }
+                    }, 500);
                 }
 
                 // Event handling with right-click functionality restored
@@ -934,6 +950,7 @@
                 
                 // Initial setup with longer delay to ensure DOM is ready
                 setTimeout(() => {
+                    console.log('Initial timeline setup starting...');
                     setupTimelineEnhancements();
                 }, 1000);
 
@@ -1073,44 +1090,58 @@
                     try {
                         console.log('Running addDOWLabels...');
                         
+                        // Cleanup existing DOW labels to avoid duplication
+                        document.querySelectorAll('.dow-label').forEach(el => el.remove());
+                        
                         const dayMap = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
                         const labels = document.querySelectorAll('.vis-time-axis .vis-text.vis-minor');
+                        
+                        console.log(`Found ${labels.length} minor text elements for DOW labels`);
 
-                        labels.forEach(el => {
+                        labels.forEach((el, index) => {
                             // Extract numeric date from the label text
                             const labelText = el.textContent.trim().split('\n')[0];
-                            if (!labelText || isNaN(parseInt(labelText))) return;
+                            if (!labelText || isNaN(parseInt(labelText))) {
+                                console.log(`Skipping invalid label: "${labelText}"`);
+                                return;
+                            }
                             
                             const monthEl = el.closest('.vis-time-axis').querySelector('.vis-text.vis-major');
-                            if (!monthEl) return;
+                            if (!monthEl) {
+                                console.log('No month element found');
+                                return;
+                            }
 
                             const monthText = monthEl.textContent.trim().split(' ')[0];
                             const fullDateStr = `${monthText} ${labelText}, 2025`;
                             const date = new Date(fullDateStr);
-                            if (isNaN(date)) return;
+                            if (isNaN(date)) {
+                                console.log(`Invalid date: ${fullDateStr}`);
+                                return;
+                            }
 
                             const dow = dayMap[date.getDay()];
                             el.setAttribute('data-date', date.toISOString().split('T')[0]);
 
-                            // Only add DOW label if not already present
-                            if (!el.querySelector('.dow-label')) {
-                                const dowDiv = document.createElement('div');
-                                dowDiv.className = 'dow-label';
-                                dowDiv.textContent = dow;
-                                dowDiv.style.cssText = `
-                                    font-size: 0.7em;
-                                    opacity: 0.8;
-                                    margin-top: 2px;
-                                    text-align: center;
-                                    line-height: 1;
-                                `;
-                                el.appendChild(dowDiv);
-                            }
+                            // Create DOW label element
+                            const dowDiv = document.createElement('div');
+                            dowDiv.className = 'dow-label';
+                            dowDiv.textContent = dow;
+                            dowDiv.style.cssText = `
+                                font-size: 10px;
+                                color: white;
+                                opacity: 0.5;
+                                margin-top: 2px;
+                                text-align: center;
+                                line-height: 1;
+                                display: block;
+                            `;
+                            el.appendChild(dowDiv);
                             
-                            console.log(`Added ${dow} for ${date.toDateString()} (${labelText}/${monthText})`);
+                            console.log(`Added ${dow} for ${date.toDateString()} (${labelText}/${monthText}) - Day ${date.getDay()}`);
                         });
                         
-                        console.log('addDOWLabels completed successfully');
+                        console.log(`addDOWLabels completed - processed ${labels.length} elements`);
                         
                     } catch (error) {
                         console.error('Error in addDOWLabels:', error);
@@ -1137,38 +1168,63 @@
                         // Clean up existing weekend highlights
                         document.querySelectorAll('.weekend-highlight').forEach(e => e.remove());
 
-                        const weekendDays = [0, 6];
-                        const foreground = document.querySelector('.vis-foreground');
-                        if (!foreground) return;
+                        const weekendDays = [0, 6]; // Sunday and Saturday
+                        const labels = document.querySelectorAll('.vis-time-axis .vis-text.vis-minor');
+                        
+                        console.log(`Found ${labels.length} minor text elements for weekend highlighting`);
 
-                        document.querySelectorAll('.vis-time-axis .vis-text.vis-minor').forEach(el => {
+                        labels.forEach(el => {
                             const iso = el.getAttribute('data-date');
-                            if (!iso) return;
+                            if (!iso) {
+                                console.log('No data-date attribute found');
+                                return;
+                            }
+                            
                             const date = new Date(iso);
-                            if (!weekendDays.includes(date.getDay())) return;
+                            const dayOfWeek = date.getDay();
+                            
+                            if (!weekendDays.includes(dayOfWeek)) return;
 
-                            const left = el.offsetLeft;
-                            const width = el.offsetWidth;
-                            const height = foreground.offsetHeight;
+                            console.log(`Processing weekend day: ${date.toDateString()} (Day ${dayOfWeek})`);
 
-                            const overlay = document.createElement('div');
-                            overlay.className = 'weekend-highlight';
-                            overlay.style.position = 'absolute';
-                            overlay.style.left = `${left}px`;
-                            overlay.style.width = `${width}px`;
-                            overlay.style.height = `${height}px`;
-                            overlay.style.backgroundColor = 'rgba(255, 0, 0, 0.08)';
-                            overlay.style.top = '0';
-                            overlay.style.zIndex = '-1';
-                            overlay.style.pointerEvents = 'none';
-                            foreground.appendChild(overlay);
-
-                            // Style weekend headers with border-radius and bold
+                            // Highlight the header element
                             el.style.backgroundColor = 'rgba(255, 0, 0, 0.15)';
                             el.style.borderRadius = '4px';
                             el.style.fontWeight = 'bold';
-                            
-                            console.log(`Weekend highlighting applied to ${date.toDateString()}`);
+
+                            // Find and highlight the corresponding grid column
+                            const foreground = document.querySelector('.vis-foreground');
+                            if (foreground) {
+                                const left = el.offsetLeft;
+                                const width = el.offsetWidth;
+                                const height = foreground.offsetHeight;
+
+                                const overlay = document.createElement('div');
+                                overlay.className = 'weekend-highlight';
+                                overlay.style.cssText = `
+                                    position: absolute;
+                                    left: ${left}px;
+                                    width: ${width}px;
+                                    height: ${height}px;
+                                    top: 0;
+                                    background-color: rgba(255, 0, 0, 0.08);
+                                    z-index: -1;
+                                    pointer-events: none;
+                                `;
+                                foreground.appendChild(overlay);
+                                
+                                console.log(`Added weekend column highlight for ${date.toDateString()}`);
+                            }
+
+                            // Also try to highlight background grid if available
+                            const gridElements = document.querySelectorAll('.vis-background .vis-grid.vis-minor');
+                            if (gridElements.length > 0) {
+                                const gridIndex = Array.from(labels).indexOf(el);
+                                if (gridElements[gridIndex]) {
+                                    gridElements[gridIndex].style.backgroundColor = 'rgba(255, 0, 0, 0.08)';
+                                    console.log(`Highlighted grid element ${gridIndex} for ${date.toDateString()}`);
+                                }
+                            }
                         });
                         
                         console.log('addWeekendHighlighting completed successfully');
