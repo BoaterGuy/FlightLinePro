@@ -214,45 +214,21 @@
             min-height: 35px !important;
         }
 
-        /* Fix row height consistency and alignment issues */
+        /* Timeline items styling - flexible heights */
         .vis-item {
             border-radius: 4px !important;
             color: white !important;
             font-weight: 600 !important;
             text-align: center !important;
-            min-height: 25px !important;
-            line-height: 25px !important;
         }
 
         .vis-label {
             color: var(--text-primary) !important;
             border-bottom: 1px solid var(--border-color) !important;
             background: transparent !important;
-            height: 50px !important;
-            min-height: 50px !important;
-            max-height: 50px !important;
             display: flex !important;
             align-items: center !important;
             padding-left: 10px !important;
-            box-sizing: border-box !important;
-        }
-
-        .vis-group {
-            height: 50px !important;
-            min-height: 50px !important;
-            max-height: 50px !important;
-        }
-
-        .vis-labelset .vis-vlabel {
-            height: 50px !important;
-            min-height: 50px !important;
-            max-height: 50px !important;
-        }
-
-        .vis-foreground .vis-group {
-            height: 50px !important;
-            min-height: 50px !important;
-            max-height: 50px !important;
         }
 
         .vis-grid.vis-minor {
@@ -708,10 +684,10 @@
                 const groupsDataSet = new vis.DataSet(groups);
                 const itemsDataSet = new vis.DataSet(items);
                 
-                // Calculate dynamic height based on number of groups - ensure consistent row heights
+                // Calculate dynamic height based on number of groups - flexible sizing
                 const groupCount = groups.length;
-                const rowHeight = 50; // Fixed row height
-                const headerHeight = 60; // Space for header with DOW
+                const rowHeight = 60; // Base row height
+                const headerHeight = 50;
                 const minHeight = 300;
                 const dynamicHeight = Math.max(minHeight, headerHeight + (groupCount * rowHeight));
                 
@@ -725,7 +701,7 @@
                     editable: true,
                     selectable: true,
                     groupOrder: 'content',
-                    groupHeightMode: 'fitItems', // Fix group height mode
+                    // Remove group height restrictions for flexible sizing
                     template: function (item, element, data) {
                         return '<div class="timeline-item code-' + item.content + '" title="' + (item.title || item.content) + '">' + item.content + '</div>';
                     },
@@ -763,15 +739,13 @@
                     setTimeout(() => {
                         addWeekendHighlighting();
                         addDOWLabels();
-                        fixRowHeights();
                     }, 100);
                 });
                 
-                // Initial setup
+                // Initial setup - only DOW and weekend highlighting
                 setTimeout(() => {
                     addWeekendHighlighting();
                     addDOWLabels();
-                    fixRowHeights();
                 }, 500);
                 
 
@@ -807,27 +781,7 @@
                     }
                 }
                 
-                function fixRowHeights() {
-                    try {
-                        const labels = container.querySelectorAll('.vis-label');
-                        const groups = container.querySelectorAll('.vis-group');
-                        
-                        labels.forEach(label => {
-                            label.style.height = '50px';
-                            label.style.minHeight = '50px';
-                            label.style.maxHeight = '50px';
-                            label.style.lineHeight = '50px';
-                        });
-                        
-                        groups.forEach(group => {
-                            group.style.height = '50px';
-                            group.style.minHeight = '50px';
-                            group.style.maxHeight = '50px';
-                        });
-                    } catch (error) {
-                        console.log('Row height fix error:', error);
-                    }
-                }
+                // Removed fixRowHeights function to restore flexible sizing
                 
                 // Handle timeline events
                 timeline.on('select', function (selection) {
