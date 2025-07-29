@@ -203,6 +203,13 @@
         .vis-text {
             color: var(--text-primary) !important;
             font-weight: 500 !important;
+            text-align: center !important;
+            line-height: 1.2 !important;
+        }
+        
+        .vis-text.vis-minor {
+            font-size: 11px !important;
+            padding: 2px !important;
         }
 
         .vis-grid.vis-minor {
@@ -536,26 +543,10 @@
                     end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 1 month ahead
                     format: {
                         majorLabels: {
-                            millisecond: 'SSS',
-                            second: 's',
-                            minute: 'HH:mm',
-                            hour: 'HH:mm',
-                            weekday: 'MMM',
-                            day: 'MMMM',
-                            week: 'MMM',
-                            month: 'YYYY',
-                            year: 'YYYY'
+                            day: 'MMMM YYYY'
                         },
                         minorLabels: {
-                            millisecond: 'SSS',
-                            second: 'ss',
-                            minute: 'mm',
-                            hour: 'HH',
-                            weekday: 'dd D',
-                            day: 'D dd',
-                            week: 'w',
-                            month: 'MMM',
-                            year: 'YYYY'
+                            day: 'D<br>ddd'
                         }
                     },
                     timeAxis: {
@@ -566,17 +557,26 @@
                 
                 const timeline = new vis.Timeline(container, itemsDataSet, groupsDataSet, options);
                 
-                // Add weekend highlighting after timeline is rendered
+                // Add weekend highlighting and DOW formatting after timeline is rendered
                 timeline.on('rangechange', function () {
-                    setTimeout(() => addWeekendHighlighting(), 100);
+                    setTimeout(() => {
+                        addWeekendHighlighting();
+                        formatDayOfWeek();
+                    }, 100);
                 });
                 
                 timeline.on('changed', function () {
-                    setTimeout(() => addWeekendHighlighting(), 100);
+                    setTimeout(() => {
+                        addWeekendHighlighting();
+                        formatDayOfWeek();
+                    }, 100);
                 });
                 
-                // Initial weekend highlighting
-                setTimeout(() => addWeekendHighlighting(), 500);
+                // Initial weekend highlighting and DOW formatting
+                setTimeout(() => {
+                    addWeekendHighlighting();
+                    formatDayOfWeek();
+                }, 500);
                 
                 // Handle timeline events
                 timeline.on('select', function (selection) {
@@ -587,37 +587,71 @@
                     console.log('Double click:', properties);
                 });
                 
-                function addWeekendHighlighting() {
+                function formatDayOfWeek() {
                     try {
-                        const timeAxisElement = container.querySelector('.vis-time-axis');
-                        if (!timeAxisElement) return;
-                        
-                        const minorTexts = timeAxisElement.querySelectorAll('.vis-text.vis-minor');
+                        const minorTexts = container.querySelectorAll('.vis-text.vis-minor');
                         minorTexts.forEach(textElement => {
-                            const text = textElement.textContent.trim();
-                            
-                            // Check if this is a day format like "29 Tue" or "30 Wed"
-                            if (text.includes('Sat') || text.includes('Sun')) {
-                                const gridElement = textElement.closest('.vis-minor');
-                                if (gridElement) {
-                                    gridElement.classList.add('weekend');
-                                    gridElement.style.background = 'rgba(220, 53, 69, 0.1)';
+                            if (textElement.innerHTML.includes('<br>')) {
+                                const parts = textElement.innerHTML.split('<br>');
+                                if (parts.length === 2) {
+                                    const dayNum = parts[0];
+                                    let dayName = parts[1];
+                                    
+                                    // Convert to single letter
+                                    const singleLetter = {
+                                        'Mon': 'M', 'Tue': 'T', 'Wed': 'W', 'Thu': 'T', 
+                                        'Fri': 'F', 'Sat': 'S', 'Sun': 'S'
+                                    };
+                                    
+                                    if (singleLetter[dayName]) {
+                                        textElement.innerHTML = dayNum + '<br>' + singleLetter[dayName];
+                                    }
                                 }
                             }
                         });
+                    } catch (error) {
+                        console.log('DOW formatting error:', error);
+                    }
+                }
+                
+                function addWeekendHighlighting() {
+                    try {
+                        // Get current window to calculate dates
+                        const window = timeline.getWindow();
+                        const startTime = window.start.getTime();
                         
-                        // Also highlight weekend columns in the main timeline area
+                        // Highlight weekend columns based on actual dates
                         const allGrids = container.querySelectorAll('.vis-grid.vis-minor');
                         allGrids.forEach((grid, index) => {
-                            const timeValue = timeline.getWindow().start.getTime() + (index * 24 * 60 * 60 * 1000);
-                            const date = new Date(timeValue);
-                            const dayOfWeek = date.getDay();
+                            const dateTime = startTime + (index * 24 * 60 * 60 * 1000);
+                            const date = new Date(dateTime);
+                            const dayOfWeek = date.getDay(); // 0 = Sunday, 6 = Saturday
                             
-                            if (dayOfWeek === 0 || dayOfWeek === 6) { // Sunday or Saturday
+                            if (dayOfWeek === 0 || dayOfWeek === 6) {
+                                grid.style.background = 'rgba(220, 53, 69, 0.1)';
                                 grid.classList.add('weekend');
-                                grid.style.background = 'rgba(220, 53, 69, 0.05)';
+                            } else {
+                                grid.style.background = '';
+                                grid.classList.remove('weekend');
                             }
                         });
+                        
+                        // Also highlight the time axis headers for weekends
+                        const minorTexts = container.querySelectorAll('.vis-text.vis-minor');
+                        minorTexts.forEach((textElement, index) => {
+                            const dateTime = startTime + (index * 24 * 60 * 60 * 1000);
+                            const date = new Date(dateTime);
+                            const dayOfWeek = date.getDay();
+                            
+                            if (dayOfWeek === 0 || dayOfWeek === 6) {
+                                textElement.style.background = 'rgba(220, 53, 69, 0.2)';
+                                textElement.style.color = '#ffcccc';
+                            } else {
+                                textElement.style.background = '';
+                                textElement.style.color = '';
+                            }
+                        });
+                        
                     } catch (error) {
                         console.log('Weekend highlighting error:', error);
                     }
