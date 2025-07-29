@@ -1058,25 +1058,26 @@
                             return;
                         }
                         
-                        // Try different selectors to find the day elements
-                        let minorTexts = timeAxis.querySelectorAll('.vis-text.vis-minor');
+                        // Target the correct day elements based on console output
+                        let minorTexts = timeAxis.querySelectorAll('div[class*="vis-day"]');
                         if (minorTexts.length === 0) {
-                            minorTexts = timeAxis.querySelectorAll('.vis-text');
+                            // Fallback to minor text elements
+                            minorTexts = timeAxis.querySelectorAll('.vis-minor');
                         }
                         if (minorTexts.length === 0) {
-                            minorTexts = timeAxis.querySelectorAll('div[style*="text-align"]');
-                        }
-                        if (minorTexts.length === 0) {
-                            // Fallback: find any divs with numeric content
+                            // Final fallback: find divs with day numbers
                             const allDivs = timeAxis.querySelectorAll('div');
                             minorTexts = Array.from(allDivs).filter(div => {
                                 const text = div.textContent.trim();
-                                return text && !isNaN(text) && text.length <= 2;
+                                return text && !isNaN(text) && text.length <= 2 && parseInt(text) >= 1 && parseInt(text) <= 31;
                             });
                         }
                         
                         console.log(`Found ${minorTexts.length} potential day elements`);
-                        console.log('Timeline DOM structure:', timeAxis.innerHTML.substring(0, 500));
+                        if (minorTexts.length > 0) {
+                            console.log('First day element class:', minorTexts[0].className);
+                            console.log('First day element content:', minorTexts[0].textContent);
+                        }
                         
                         if (minorTexts.length === 0) {
                             console.log('No day elements found in any format');
