@@ -894,10 +894,10 @@
                     end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 1 month ahead
                     format: {
                         majorLabels: {
-                            day: 'MMMM YYYY'
+                            month: 'MMMM YYYY'  // Top row: "August 2025"
                         },
                         minorLabels: {
-                            day: 'ddd'  // This will show 'Mon', 'Tue', etc. that we'll convert to single letters
+                            day: 'D'  // Middle row: Shows numeric day like 24, 25, etc.
                         }
                     },
                     timeAxis: {
@@ -1079,29 +1079,54 @@
                     try {
                         console.log('Running addDOWLabels...');
                         
+                        const dayMap = {
+                            'Sun': 'S', 'Mon': 'M', 'Tue': 'T', 'Wed': 'W',
+                            'Thu': 'T', 'Fri': 'F', 'Sat': 'S'
+                        };
+                        
+                        // Get timeline window to calculate dates
+                        const window = timeline.getWindow();
+                        const startDate = new Date(window.start);
+                        
                         // Find all minor text elements in time axis
                         const minorElements = document.querySelectorAll('.vis-time-axis .vis-text.vis-minor');
                         console.log(`Found ${minorElements.length} minor text elements`);
                         
-                        // Mapping for day name conversion to single letters
-                        const dayMap = { 
-                            'Sun': 'S', 'Mon': 'M', 'Tue': 'T', 'Wed': 'W', 
-                            'Thu': 'T', 'Fri': 'F', 'Sat': 'S' 
-                        };
-                        
                         minorElements.forEach((element, index) => {
-                            const txt = element.textContent.trim();
+                            const dateText = element.textContent.trim();
                             
-                            // Convert full day names to single letters
-                            if (dayMap[txt]) {
-                                element.textContent = dayMap[txt];
+                            // Only process if it's a numeric date and doesn't already have DOW
+                            if (dateText && !isNaN(dateText) && !element.querySelector('.dow-sublabel')) {
+                                // Calculate the actual date for this column
+                                const currentDate = new Date(startDate);
+                                currentDate.setDate(startDate.getDate() + index);
                                 
-                                // Add weekend highlighting for Saturday and Sunday
-                                if (txt === 'Sat' || txt === 'Sun') {
+                                // Get day of week
+                                const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                                const dayName = dayNames[currentDate.getDay()];
+                                const dow = dayMap[dayName] || '?';
+                                
+                                // Create DOW sub-label and append it
+                                const sub = document.createElement('div');
+                                sub.className = 'dow-sublabel';
+                                sub.textContent = dow;
+                                sub.style.cssText = `
+                                    font-size: 0.7em;
+                                    opacity: 0.8;
+                                    color: #fbbf24;
+                                    font-weight: bold;
+                                    margin-top: 2px;
+                                    text-align: center;
+                                `;
+                                
+                                // Add weekend highlighting
+                                if (dayName === 'Sat' || dayName === 'Sun') {
+                                    sub.style.color = '#ef4444';
                                     element.classList.add('weekend');
                                 }
                                 
-                                console.log(`Converted ${txt} to ${dayMap[txt]}`);
+                                element.appendChild(sub);
+                                console.log(`Added ${dow} below date ${dateText}`);
                             }
                         });
                         
