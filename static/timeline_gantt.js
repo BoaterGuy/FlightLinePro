@@ -310,15 +310,12 @@ function initializeTimeline() {
 
     // Calculate dynamic height based on number of pilots
     const numberOfPilots = pilotsWithSchedules.length;
-    const baseHeight = 80; // Height per pilot row
-    const headerHeight = 60; // Space for timeline header
-    const minHeight = 300; // Minimum height
+    const baseHeight = 60; // Height per pilot row
+    const headerHeight = 100; // Space for timeline header
+    const minHeight = 450; // Minimum height to ensure timeline shows
     const calculatedHeight = Math.max(minHeight, (numberOfPilots * baseHeight) + headerHeight);
     
     console.log(`📏 Timeline sizing: ${numberOfPilots} pilots, calculated height: ${calculatedHeight}px`);
-    
-    // Apply dynamic height to timeline container
-    container.style.height = `${calculatedHeight}px`;
     
     // Timeline options with enhanced header formatting and selective overlap prevention
     const options = {
@@ -423,8 +420,7 @@ function initializeTimeline() {
         return;
     }
     
-    // Set dynamic height based on number of active pilots with schedules
-    adjustTimelineHeight(pilotsWithSchedules);
+    // Height already set in options above
     
     // Set initial view
     setTimelineView(currentView);
