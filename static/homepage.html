@@ -1059,12 +1059,8 @@
                 
                 function addDOWLabels() {
                     try {
-                        // Get all the timeline grid elements to align DOW labels exactly
                         const timeAxis = container.querySelector('.vis-time-axis');
                         if (!timeAxis) return;
-                        
-                        const gridMinor = timeAxis.querySelectorAll('.vis-grid.vis-minor');
-                        if (gridMinor.length === 0) return;
                         
                         // Create or get DOW container
                         let dowContainer = container.querySelector('.dow-overlay-container');
@@ -1086,26 +1082,71 @@
                         // Clear existing labels
                         dowContainer.innerHTML = '';
                         
-                        // Get timeline window for date calculation
+                        // Get timeline window and find all day number text elements
                         const window = timeline.getWindow();
                         const startDate = new Date(window.start);
                         
-                        // Add DOW label for each grid column
-                        gridMinor.forEach((gridElement, index) => {
-                            const currentDate = new Date(startDate.getTime() + (index * 24 * 60 * 60 * 1000));
-                            const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-                            const dowLabel = dayNames[currentDate.getDay()];
+                        // Find all day number elements by looking for text content that is a day number
+                        const allTextElements = timeAxis.querySelectorAll('.vis-text.vis-minor');
+                        const dayElements = [];
+                        
+                        allTextElements.forEach(element => {
+                            const text = element.textContent.trim();
+                            if (text && !isNaN(text) && parseInt(text) >= 1 && parseInt(text) <= 31) {
+                                const dayNum = parseInt(text);
+                                dayElements.push({ element, dayNum, text: text });
+                            }
+                        });
+                        
+                        console.log(`Found ${dayElements.length} day elements:`, dayElements.map(d => d.text));
+                        
+                        // Sort by position to ensure correct order
+                        dayElements.sort((a, b) => {
+                            const aRect = a.element.getBoundingClientRect();
+                            const bRect = b.element.getBoundingClientRect();
+                            return aRect.left - bRect.left;
+                        });
+                        
+                        // Calculate start date by finding the first day number
+                        let actualStartDate;
+                        if (dayElements.length > 0) {
+                            const firstDayNum = dayElements[0].dayNum;
+                            // Adjust start date based on the first visible day
+                            actualStartDate = new Date(startDate);
+                            actualStartDate.setDate(firstDayNum);
                             
-                            // Get the exact position and width of this grid column
-                            const gridRect = gridElement.getBoundingClientRect();
+                            // If first day is greater than 15, it's probably previous month
+                            if (firstDayNum > 20) {
+                                actualStartDate.setMonth(actualStartDate.getMonth() - 1);
+                            }
+                        } else {
+                            actualStartDate = startDate;
+                        }
+                        
+                        // Add DOW labels based on actual day positions
+                        dayElements.forEach((dayItem, index) => {
+                            // Calculate the actual date for this day element
+                            const actualDate = new Date(actualStartDate);
+                            actualDate.setDate(dayItem.dayNum);
+                            
+                            // If this day number is smaller than previous and we're not at start, it's next month
+                            if (index > 0 && dayItem.dayNum < dayElements[index-1].dayNum) {
+                                actualDate.setMonth(actualDate.getMonth() + 1);
+                            }
+                            
+                            const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                            const dowLabel = dayNames[actualDate.getDay()];
+                            
+                            // Position DOW label relative to the day element
+                            const elementRect = dayItem.element.getBoundingClientRect();
                             const timeAxisRect = timeAxis.getBoundingClientRect();
-                            const leftPosition = gridRect.left - timeAxisRect.left;
-                            const columnWidth = gridRect.width;
+                            const leftPosition = elementRect.left - timeAxisRect.left;
+                            const elementWidth = elementRect.width;
                             
                             const dowElement = document.createElement('div');
                             dowElement.style.cssText = `
                                 position: absolute;
-                                left: ${leftPosition + (columnWidth / 2) - 8}px;
+                                left: ${leftPosition + (elementWidth / 2) - 8}px;
                                 top: 0;
                                 width: 16px;
                                 text-align: center;
@@ -1115,10 +1156,13 @@
                                 text-shadow: 1px 1px 1px rgba(0,0,0,0.8);
                             `;
                             dowElement.textContent = dowLabel;
+                            dowElement.title = `${dayItem.dayNum} - ${actualDate.toDateString()}`; // Debug tooltip
                             dowContainer.appendChild(dowElement);
+                            
+                            console.log(`Day ${dayItem.dayNum} = ${dowLabel} (${actualDate.toDateString()})`);
                         });
                         
-                        console.log(`Added ${gridMinor.length} aligned DOW labels`);
+                        console.log(`Added ${dayElements.length} DOW labels with date alignment`);
                         
                     } catch (error) {
                         console.log('DOW alignment error:', error);
