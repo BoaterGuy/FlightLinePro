@@ -883,11 +883,7 @@
                             day: 'MMMM YYYY'
                         },
                         minorLabels: {
-                            day: function(date, scale, step) {
-                                const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-                                const dayAbbr = dayNames[date.getDay()];
-                                return date.getDate() + '<br><small>' + dayAbbr + '</small>';
-                            }
+                            day: 'D'
                         }
                     },
                     timeAxis: {
@@ -1053,8 +1049,33 @@
 
                 
                 function addDOWLabels() {
-                    // DOW is now handled by vis-timeline format function - no additional processing needed
-                    console.log('DOW labels handled by timeline format');
+                    try {
+                        const timeAxis = container.querySelector('.vis-time-axis');
+                        if (!timeAxis) return;
+                        
+                        const minorTexts = timeAxis.querySelectorAll('.vis-text.vis-minor');
+                        const window = timeline.getWindow();  
+                        const startTime = window.start.getTime();
+                        
+                        minorTexts.forEach((textElement, index) => {
+                            const dayNum = textElement.textContent.trim();
+                            if (dayNum && !isNaN(dayNum) && !textElement.querySelector('small')) {
+                                const dateTime = startTime + (index * 24 * 60 * 60 * 1000);
+                                const date = new Date(dateTime);
+                                const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                                const dayAbbr = dayNames[date.getDay()];
+                                
+                                textElement.innerHTML = `
+                                    <div style="text-align: center; line-height: 1.1;">
+                                        <div style="font-weight: bold; font-size: 12px;">${dayNum}</div>
+                                        <small style="font-size: 9px; color: #ffff00; font-weight: bold;">${dayAbbr}</small>
+                                    </div>
+                                `;
+                            }
+                        });
+                    } catch (error) {
+                        console.log('DOW label error:', error);
+                    }
                 }
                 
                 // Removed fixRowHeights function to restore flexible sizing
