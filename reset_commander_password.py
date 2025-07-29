@@ -19,7 +19,7 @@ if not DATABASE_URL:
 engine = create_engine(DATABASE_URL)
 
 # Generate new password hash
-new_password = "password123"
+new_password = "commander123"
 password_hash = generate_password_hash(new_password)
 
 print(f"Setting commander password to: {new_password}")
