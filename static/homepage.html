@@ -1104,8 +1104,8 @@
                     
                     console.log('addDOWLabels: Starting DOW label processing...');
                     
-                    // Clean up existing Saturday column shadows
-                    document.querySelectorAll('.saturday-column-shadow').forEach(el => el.remove());
+                    // Clean up existing weekend column shadows
+                    document.querySelectorAll('.saturday-column-shadow, .sunday-column-shadow').forEach(el => el.remove());
                     
                     const range = timeline.getWindow();
                     const startDate = new Date(range.start);
@@ -1174,8 +1174,8 @@
                             if (isWeekend) {
                                 label.classList.add('weekend-date');
                                 
-                                // Add column shadow for Saturday (dayOfWeek === 6)
-                                if (currentDate.getDay() === 6) {
+                                // Add column shadow for both Saturday and Sunday
+                                if (currentDate.getDay() === 6 || currentDate.getDay() === 0) {
                                     // Create a column shadow overlay
                                     const timelineContainer = document.getElementById('timeline');
                                     const foreground = timelineContainer.querySelector('.vis-foreground');
@@ -1186,7 +1186,7 @@
                                         const relativeLeft = labelRect.left - foregroundRect.left;
                                         
                                         const overlay = document.createElement('div');
-                                        overlay.className = 'saturday-column-shadow';
+                                        overlay.className = currentDate.getDay() === 6 ? 'saturday-column-shadow' : 'sunday-column-shadow';
                                         overlay.style.cssText = `
                                             position: absolute;
                                             left: ${relativeLeft}px;
