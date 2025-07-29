@@ -1073,15 +1073,26 @@
                         const window = timeline.getWindow();
                         const startDate = new Date(window.start);
                         
-                        // Find all day text elements and add DOW
-                        const dayTexts = timeAxis.querySelectorAll('.vis-text.vis-minor');
+                        // Try multiple selectors to find day elements
+                        let dayTexts = timeAxis.querySelectorAll('.vis-text.vis-minor');
+                        if (dayTexts.length === 0) {
+                            dayTexts = timeAxis.querySelectorAll('.vis-text');
+                        }
+                        if (dayTexts.length === 0) {
+                            dayTexts = timeAxis.querySelectorAll('div');
+                        }
+                        
+                        console.log(`Found ${dayTexts.length} potential day elements`);
+                        
+                        // Filter to only numeric day elements and add DOW
+                        let processedCount = 0;
                         dayTexts.forEach((element, index) => {
                             const dayText = element.textContent.trim();
                             if (dayText && !isNaN(dayText)) {
                                 const dayNum = parseInt(dayText);
                                 if (dayNum >= 1 && dayNum <= 31) {
                                     // Calculate date for this day
-                                    const currentDate = new Date(startDate.getTime() + (index * 24 * 60 * 60 * 1000));
+                                    const currentDate = new Date(startDate.getTime() + (processedCount * 24 * 60 * 60 * 1000));
                                     const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
                                     const dow = dayNames[currentDate.getDay()];
                                     
@@ -1092,12 +1103,14 @@
                                             <div style="font-weight: bold;">${dayNum}</div>
                                             <div class="dow-label" style="font-size: 9px; color: #ffff00; font-weight: bold; text-shadow: 1px 1px 1px rgba(0,0,0,0.8);">${dow}</div>
                                         `;
+                                        processedCount++;
+                                        console.log(`Added ${dow} to day ${dayNum}`);
                                     }
                                 }
                             }
                         });
                         
-                        console.log(`Added DOW labels to ${dayTexts.length} day elements`);
+                        console.log(`Added DOW labels to ${processedCount} day elements`);
                         
                     } catch (error) {
                         console.log('DOW error:', error);

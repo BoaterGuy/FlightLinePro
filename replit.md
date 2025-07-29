@@ -121,13 +121,13 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes: Latest modifications with dates
 
-### July 29, 2025 - Simplified Timeline with Month Grouping & Built-in DOW Display
-- **Native DOW Integration**: Implemented day-of-week display using vis-timeline's built-in format function with day abbreviations below day numbers
-- **Month Grouping Restored**: Added month/year major labels (MMMM YYYY) with visual dividers between months using enhanced border styling  
-- **Streamlined Implementation**: Removed complex DOW overlay system in favor of vis-timeline's native formatting capabilities
-- **Professional Month Dividers**: Enhanced .vis-grid.vis-major styling with prominent white borders to clearly separate months
-- **Weekend Header Highlighting**: Maintained weekend (Sat/Sun) header highlighting for quick reference without body shading
-- **Clean Code Architecture**: Simplified DOW and weekend functions by leveraging timeline library features instead of custom overlays
+### July 29, 2025 - DOW Display Implementation with Enhanced Element Detection
+- **Multiple Selector Strategy**: Implemented fallback selectors (.vis-text.vis-minor, .vis-text, div) to reliably find day elements
+- **Calendar-Accurate DOW Calculation**: Uses timeline window start date to calculate correct day-of-week for each visible day
+- **Month Grouping Maintained**: Preserved month/year major labels (MMMM YYYY) with visual dividers between months
+- **Enhanced Debug Logging**: Added detailed console logging to track element detection and DOW assignment process
+- **Weekend Header Highlighting**: Calendar-accurate weekend highlighting based on actual dates rather than column positions
+- **Flexible Element Detection**: Robust system handles various vis-timeline DOM structures and configurations
 
 ### July 29, 2025 - Complete Timeline Visual Enhancement & Professional Dashboard
 - **Professional Crew Statistics Dashboard**: Added comprehensive overview with active pilots, on-duty status, weekly hours, vacation tracking
