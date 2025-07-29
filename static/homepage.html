@@ -194,16 +194,84 @@
             background: transparent !important;
         }
 
+        /* Timeline Header Styling */
+        .vis-time-axis {
+            background: rgba(255, 255, 255, 0.05) !important;
+            border-bottom: 1px solid var(--border-color) !important;
+        }
+
+        .vis-text {
+            color: var(--text-primary) !important;
+            font-weight: 500 !important;
+        }
+
+        .vis-grid.vis-minor {
+            border-left: 1px solid rgba(255, 255, 255, 0.1) !important;
+        }
+
+        .vis-grid.vis-major {
+            border-left: 1px solid var(--border-color) !important;
+        }
+
+        /* Weekend Column Styling */
+        .vis-grid.weekend {
+            background: rgba(220, 53, 69, 0.1) !important;
+        }
+
+        .vis-minor.weekend {
+            background: rgba(220, 53, 69, 0.05) !important;
+        }
+
+        /* Assignment Type Colors */
+        .vis-item.code-P {
+            background: rgba(59, 130, 246, 0.9) !important;
+            border-color: #3b82f6 !important;
+        }
+
+        .vis-item.code-S {
+            background: rgba(99, 179, 237, 0.9) !important;
+            border-color: #63b3ed !important;
+        }
+
+        .vis-item.code-H {
+            background: rgba(249, 115, 22, 0.9) !important;
+            border-color: #f97316 !important;
+        }
+
+        .vis-item.code-V {
+            background: rgba(234, 179, 8, 0.9) !important;
+            border-color: #eab308 !important;
+        }
+
+        .vis-item.code-T {
+            background: rgba(168, 85, 247, 0.9) !important;
+            border-color: #a855f7 !important;
+        }
+
+        .vis-item.code-R {
+            background: rgba(139, 69, 19, 0.9) !important;
+            border-color: #8b4513 !important;
+        }
+
+        .vis-item.code-I {
+            background: rgba(34, 197, 94, 0.9) !important;
+            border-color: #22c55e !important;
+        }
+
+        .vis-item.code-X {
+            background: rgba(220, 53, 69, 0.9) !important;
+            border-color: #dc3545 !important;
+        }
+
         .vis-item {
-            background: rgba(59, 130, 246, 0.8) !important;
-            border: 1px solid #3b82f6 !important;
             border-radius: 4px !important;
             color: white !important;
+            font-weight: 600 !important;
+            text-align: center !important;
         }
 
         .vis-item.vis-selected {
-            background: rgba(59, 130, 246, 1) !important;
-            border-color: #60a5fa !important;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5) !important;
         }
 
         /* Responsive */
@@ -458,17 +526,57 @@
                     selectable: true,
                     groupOrder: 'content',
                     template: function (item, element, data) {
-                        return '<div class="timeline-item" title="' + (item.title || item.content) + '">' + item.content + '</div>';
+                        return '<div class="timeline-item code-' + item.content + '" title="' + (item.title || item.content) + '">' + item.content + '</div>';
                     },
                     margin: {
                         item: 10,
                         axis: 5
                     },
                     start: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), // 1 week ago
-                    end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) // 1 month ahead
+                    end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 1 month ahead
+                    format: {
+                        majorLabels: {
+                            millisecond: 'SSS',
+                            second: 's',
+                            minute: 'HH:mm',
+                            hour: 'HH:mm',
+                            weekday: 'MMM',
+                            day: 'MMMM',
+                            week: 'MMM',
+                            month: 'YYYY',
+                            year: 'YYYY'
+                        },
+                        minorLabels: {
+                            millisecond: 'SSS',
+                            second: 'ss',
+                            minute: 'mm',
+                            hour: 'HH',
+                            weekday: 'dd D',
+                            day: 'D dd',
+                            week: 'w',
+                            month: 'MMM',
+                            year: 'YYYY'
+                        }
+                    },
+                    timeAxis: {
+                        scale: 'day',
+                        step: 1
+                    }
                 };
                 
                 const timeline = new vis.Timeline(container, itemsDataSet, groupsDataSet, options);
+                
+                // Add weekend highlighting after timeline is rendered
+                timeline.on('rangechange', function () {
+                    setTimeout(() => addWeekendHighlighting(), 100);
+                });
+                
+                timeline.on('changed', function () {
+                    setTimeout(() => addWeekendHighlighting(), 100);
+                });
+                
+                // Initial weekend highlighting
+                setTimeout(() => addWeekendHighlighting(), 500);
                 
                 // Handle timeline events
                 timeline.on('select', function (selection) {
@@ -478,6 +586,42 @@
                 timeline.on('doubleClick', function (properties) {
                     console.log('Double click:', properties);
                 });
+                
+                function addWeekendHighlighting() {
+                    try {
+                        const timeAxisElement = container.querySelector('.vis-time-axis');
+                        if (!timeAxisElement) return;
+                        
+                        const minorTexts = timeAxisElement.querySelectorAll('.vis-text.vis-minor');
+                        minorTexts.forEach(textElement => {
+                            const text = textElement.textContent.trim();
+                            
+                            // Check if this is a day format like "29 Tue" or "30 Wed"
+                            if (text.includes('Sat') || text.includes('Sun')) {
+                                const gridElement = textElement.closest('.vis-minor');
+                                if (gridElement) {
+                                    gridElement.classList.add('weekend');
+                                    gridElement.style.background = 'rgba(220, 53, 69, 0.1)';
+                                }
+                            }
+                        });
+                        
+                        // Also highlight weekend columns in the main timeline area
+                        const allGrids = container.querySelectorAll('.vis-grid.vis-minor');
+                        allGrids.forEach((grid, index) => {
+                            const timeValue = timeline.getWindow().start.getTime() + (index * 24 * 60 * 60 * 1000);
+                            const date = new Date(timeValue);
+                            const dayOfWeek = date.getDay();
+                            
+                            if (dayOfWeek === 0 || dayOfWeek === 6) { // Sunday or Saturday
+                                grid.classList.add('weekend');
+                                grid.style.background = 'rgba(220, 53, 69, 0.05)';
+                            }
+                        });
+                    } catch (error) {
+                        console.log('Weekend highlighting error:', error);
+                    }
+                }
                 
             } catch (error) {
                 console.error('Failed to load timeline:', error);
