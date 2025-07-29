@@ -57,11 +57,11 @@
         </div>
     </div>
 
-    <!-- Scripts -->
-    <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/main.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/resource@6.1.15/main.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/resource-timeline@6.1.15/main.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/interaction@6.1.15/main.min.js"></script>
+    <!-- Scripts - Using unpkg CDN as fallback -->
+    <script src="https://unpkg.com/@fullcalendar/core@6.1.15/main.min.js"></script>
+    <script src="https://unpkg.com/@fullcalendar/resource@6.1.15/main.min.js"></script>
+    <script src="https://unpkg.com/@fullcalendar/resource-timeline@6.1.15/main.min.js"></script>
+    <script src="https://unpkg.com/@fullcalendar/interaction@6.1.15/main.min.js"></script>
 
     <script>
         let calendar;
@@ -228,13 +228,26 @@
         
         // Initialize when page loads
         document.addEventListener('DOMContentLoaded', function() {
-            // Check if FullCalendar is loaded
-            if (typeof FullCalendar === 'undefined') {
-                console.error('FullCalendar library not loaded');
-                showError('FullCalendar library failed to load. Please refresh the page.');
-                return;
+            // Wait for FullCalendar to load with timeout
+            let retryCount = 0;
+            const maxRetries = 20; // 2 seconds total
+            
+            function checkFullCalendarLoaded() {
+                if (typeof FullCalendar !== 'undefined') {
+                    console.log('FullCalendar loaded successfully');
+                    initializeCalendar();
+                } else if (retryCount < maxRetries) {
+                    retryCount++;
+                    console.log(`Waiting for FullCalendar... (${retryCount}/${maxRetries})`);
+                    setTimeout(checkFullCalendarLoaded, 100);
+                } else {
+                    console.error('FullCalendar library failed to load after retries');
+                    showError('FullCalendar library failed to load. Please check your internet connection and refresh the page.');
+                }
             }
-            initializeCalendar();
+            
+            // Start checking for FullCalendar
+            checkFullCalendarLoaded();
         });
     </script>
 </body>
