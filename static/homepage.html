@@ -1124,8 +1124,8 @@
                     
                     console.log('addDOWLabels: Starting DOW label processing...');
                     
-                    // Clean up existing weekend column shadows
-                    document.querySelectorAll('.saturday-column-shadow, .sunday-column-shadow').forEach(el => el.remove());
+                    // Clean up existing weekend column shadows and month grouping
+                    document.querySelectorAll('.saturday-column-shadow, .sunday-column-shadow, .month-grouping-background').forEach(el => el.remove());
                     
                     const range = timeline.getWindow();
                     const startDate = new Date(range.start);
@@ -1227,6 +1227,96 @@
                     });
                     
                     console.log(`DOW labels updated: ${updatedCount} labels processed`);
+                    
+                    // Add month grouping backgrounds after DOW processing
+                    addMonthGroupingBackgrounds();
+                }
+                
+                /**
+                 * MONTH GROUPING BACKGROUND SYSTEM
+                 * ================================
+                 * Creates alternating background shading for different months
+                 * to improve visual month separation in the timeline
+                 */
+                function addMonthGroupingBackgrounds() {
+                    const timelineContainer = document.getElementById('timeline');
+                    if (!timelineContainer || !timeline) return;
+                    
+                    const foreground = timelineContainer.querySelector('.vis-foreground');
+                    if (!foreground) return;
+                    
+                    const range = timeline.getWindow();
+                    const startDate = new Date(range.start);
+                    const minorLabels = timelineContainer.querySelectorAll('.vis-time-axis .vis-text.vis-minor');
+                    
+                    let currentMonth = -1;
+                    let monthCount = 0;
+                    let monthStartIndex = 0;
+                    
+                    // Define alternating month colors
+                    const monthColors = [
+                        'rgba(59, 130, 246, 0.05)',  // Light blue
+                        'rgba(16, 185, 129, 0.05)',  // Light green
+                        'rgba(139, 92, 246, 0.05)',  // Light purple
+                        'rgba(245, 158, 11, 0.05)'   // Light orange
+                    ];
+                    
+                    minorLabels.forEach((label, index) => {
+                        // Calculate date for this label
+                        let currentDate = new Date(startDate);
+                        currentDate.setDate(startDate.getDate() + index - 1);
+                        
+                        if (isNaN(currentDate.getTime())) return;
+                        
+                        const month = currentDate.getMonth();
+                        
+                        // Detect month change
+                        if (month !== currentMonth) {
+                            // Create background for previous month if we have one
+                            if (currentMonth !== -1 && index > monthStartIndex) {
+                                createMonthBackground(foreground, minorLabels, monthStartIndex, index - 1, monthColors[monthCount % monthColors.length]);
+                            }
+                            
+                            currentMonth = month;
+                            monthStartIndex = index;
+                            monthCount++;
+                        }
+                    });
+                    
+                    // Handle the last month
+                    if (monthStartIndex < minorLabels.length) {
+                        createMonthBackground(foreground, minorLabels, monthStartIndex, minorLabels.length - 1, monthColors[monthCount % monthColors.length]);
+                    }
+                }
+                
+                function createMonthBackground(foreground, labels, startIndex, endIndex, color) {
+                    if (startIndex >= labels.length || endIndex >= labels.length) return;
+                    
+                    const startLabel = labels[startIndex];
+                    const endLabel = labels[endIndex];
+                    
+                    if (!startLabel || !endLabel) return;
+                    
+                    const startRect = startLabel.getBoundingClientRect();
+                    const endRect = endLabel.getBoundingClientRect();
+                    const foregroundRect = foreground.getBoundingClientRect();
+                    
+                    const relativeLeft = startRect.left - foregroundRect.left;
+                    const width = (endRect.right - startRect.left);
+                    
+                    const monthBackground = document.createElement('div');
+                    monthBackground.className = 'month-grouping-background';
+                    monthBackground.style.cssText = `
+                        position: absolute;
+                        left: ${relativeLeft}px;
+                        width: ${width}px;
+                        height: 100%;
+                        top: 0;
+                        background-color: ${color};
+                        z-index: -2;
+                        pointer-events: none;
+                    `;
+                    foreground.appendChild(monthBackground);
                 }
                 
                 // Removed fixRowHeights function to restore flexible sizing
