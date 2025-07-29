@@ -143,14 +143,27 @@
 
         /* Ensure proper height for 3-row headers */
         .vis-time-axis .vis-minor {
-            min-height: 60px !important;
+            min-height: 50px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
         }
 
-        /* Multi-line label support */
+        /* Single-letter DOW styling */
         .vis-text.vis-minor {
             white-space: normal !important;
             overflow: visible !important;
             line-height: 1.2 !important;
+            text-align: center !important;
+            font-size: 14px !important;
+            font-weight: bold !important;
+        }
+
+        /* Weekend DOW highlighting */
+        .vis-text.vis-minor.weekend {
+            color: #ef4444 !important;
+            background: rgba(239, 68, 68, 0.1) !important;
+            border-radius: 4px !important;
         }
     </style>
 </head>
@@ -258,7 +271,7 @@
                     day: 'MMMM YYYY'  // Top row: "August 2025"
                 },
                 minorLabels: {
-                    day: 'DD'         // Middle row: "01", "02", etc.
+                    day: 'ddd'        // Will be converted to single letters by updateSlotLabels
                 }
             },
             
@@ -284,51 +297,29 @@
             try {
                 console.log('Running updateSlotLabels...');
                 
-                // Find the time axis container
-                const timeAxis = container.querySelector('.vis-time-axis');
-                if (!timeAxis) {
-                    console.log('Time axis not found, retrying in 200ms...');
-                    setTimeout(updateSlotLabels, 200);
-                    return;
-                }
-
-                // Get timeline window for date calculations
-                const window = timeline.getWindow();
-                const startDate = new Date(window.start);
-                
-                // Find all minor text elements (day numbers)
-                const minorElements = timeAxis.querySelectorAll('.vis-text.vis-minor');
+                // Find all minor text elements in time axis
+                const minorElements = document.querySelectorAll('.vis-time-axis .vis-text.vis-minor');
                 console.log(`Found ${minorElements.length} minor text elements`);
                 
+                // Mapping for day name conversion to single letters
+                const dayMap = { 
+                    'Sun': 'S', 'Mon': 'M', 'Tue': 'T', 'Wed': 'W', 
+                    'Thu': 'T', 'Fri': 'F', 'Sat': 'S' 
+                };
+                
                 minorElements.forEach((element, index) => {
-                    const dayText = element.textContent.trim();
+                    const txt = element.textContent.trim();
                     
-                    // Only process if it's a day number (DD format)
-                    if (dayText && dayText.match(/^\d{1,2}$/)) {
-                        const dayNum = parseInt(dayText);
+                    // Convert full day names to single letters
+                    if (dayMap[txt]) {
+                        element.textContent = dayMap[txt];
                         
-                        // Calculate the actual date for this column
-                        const currentDate = new Date(startDate);
-                        currentDate.setDate(startDate.getDate() + index);
-                        
-                        // Get day of week as single letter
-                        const dayNames = ['S', 'M', 'T', 'W', 'T', 'F', 'S']; // Sun, Mon, Tue, Wed, Thu, Fri, Sat
-                        const dow = dayNames[currentDate.getDay()];
-                        
-                        // Create 3-level structure if not already done
-                        if (!element.querySelector('.day-structure')) {
-                            element.innerHTML = `
-                                <div class="day-structure">
-                                    <div style="font-weight: bold; font-size: 13px;">${dayText}</div>
-                                    <div style="font-size: 10px; color: #fbbf24; font-weight: bold; margin-top: 2px;">${dow}</div>
-                                </div>
-                            `;
-                            
-                            // Add weekend highlighting
-                            if (currentDate.getDay() === 0 || currentDate.getDay() === 6) {
-                                element.classList.add('weekend');
-                            }
+                        // Add weekend highlighting for Saturday and Sunday
+                        if (txt === 'Sat' || txt === 'Sun') {
+                            element.classList.add('weekend');
                         }
+                        
+                        console.log(`Converted ${txt} to ${dayMap[txt]}`);
                     }
                 });
                 
@@ -350,7 +341,7 @@
                 const endDate = new Date(window.end);
                 
                 // Calculate how many days are visible
-                const daysDiff = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24));
+                const daysDiff = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 1000));
                 
                 // Find center panel for weekend highlighting
                 const centerPanel = container.querySelector('.vis-panel.vis-center');
@@ -404,8 +395,16 @@
                 setTimeout(updateSlotLabels, 100);
             });
             
-            // Initial label update
-            setTimeout(updateSlotLabels, 500);
+            timeline.on('rangechanged', function() {
+                setTimeout(updateSlotLabels, 100);
+            });
+            
+            timeline.on('redraw', function() {
+                setTimeout(updateSlotLabels, 100);
+            });
+            
+            // Initial label update with longer delay to ensure DOM is ready
+            setTimeout(updateSlotLabels, 1000);
             
             console.log('Timeline initialized successfully');
         }
