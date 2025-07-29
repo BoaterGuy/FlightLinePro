@@ -227,15 +227,25 @@
             color: white !important;
         }
 
-        /* DOW label styling */
-        .dow-label {
-            font-size: 10px;
-            color: white;
+        /* DOW indicator styling */
+        .dow-indicator {
+            font-size: 9px;
             opacity: 0.7;
-            margin-top: 3px;
+            margin-top: 1px;
             text-align: center;
             display: block;
             line-height: 1;
+        }
+        
+        /* Enhanced minor label styling for DOW support */
+        .vis-text.vis-minor {
+            overflow: visible !important;
+            white-space: normal !important;
+            height: auto !important;
+            min-height: 35px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
         }
 
         .vis-text.vis-minor small {
@@ -1115,70 +1125,82 @@
 
                 
                 function addDOWLabels() {
+                    if (!timeline) return;
+                    
                     try {
-                        console.log('Running addDOWLabels...');
+                        console.log('Running addDOWLabels using timeline range method...');
                         
-                        const minorLabels = document.querySelectorAll('.vis-time-axis .vis-text.vis-minor');
-                        console.log(`Found ${minorLabels.length} minor text elements for DOW labels`);
-
-                        minorLabels.forEach(label => {
-                            const labelText = label.innerText.trim();
-
-                            // Extract the numeric day
-                            const dayMatch = labelText.match(/\d+/);
-                            if (!dayMatch) {
-                                console.log(`No day number found in: "${labelText}"`);
-                                return;
-                            }
-
-                            const day = parseInt(dayMatch[0]);
-
-                            // Traverse upward to find matching major label for this minor label
-                            let monthYear = '';
-                            let current = label;
-                            while (current && !monthYear) {
-                                const major = current.closest('.vis-panel')
-                                    ?.querySelector('.vis-time-axis .vis-text.vis-major');
-                                if (major && major.innerText.includes('2025')) {
-                                    monthYear = major.innerText.trim(); // e.g., "August 2025"
-                                }
-                                current = current.parentElement;
-                            }
-
-                            if (!monthYear) {
-                                console.log('No month/year found for label');
-                                return;
-                            }
-
-                            // Build full date and validate
-                            const fullDateStr = `${monthYear} ${day}`;
-                            const fullDate = new Date(fullDateStr);
-
-                            if (isNaN(fullDate)) {
-                                console.warn('Invalid date:', fullDateStr);
-                                return;
-                            }
-
-                            const dowMap = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-                            const dow = dowMap[fullDate.getDay()];
-
-                            // Store date for weekend highlighting
-                            const isoDate = fullDate.toISOString().split('T')[0];
-                            label.setAttribute('data-date', isoDate);
-
-                            // Remove existing if re-rendered
-                            label.querySelectorAll('.dow-label').forEach(el => el.remove());
-
-                            // Create and attach new label
-                            const dowEl = document.createElement('div');
-                            dowEl.className = 'dow-label';
-                            dowEl.textContent = dow;
-                            label.appendChild(dowEl);
+                        const timelineContainer = document.getElementById('timeline');
+                        if (!timelineContainer) return;
+                        
+                        const range = timeline.getWindow();
+                        const startDate = new Date(range.start);
+                        const endDate = new Date(range.end);
+                        
+                        console.log(`Timeline range: ${startDate.toDateString()} to ${endDate.toDateString()}`);
+                        
+                        // Find all minor label elements (day numbers)
+                        const minorLabels = timelineContainer.querySelectorAll('.vis-time-axis .vis-text.vis-minor');
+                        let updatedCount = 0;
+                        
+                        minorLabels.forEach((label, index) => {
+                            const text = label.textContent.trim();
+                            const currentInnerHTML = label.innerHTML;
                             
-                            console.log(`Added ${dow} for ${fullDate.toDateString()} (Day ${day}) - Day of week: ${fullDate.getDay()}`);
+                            // Check if this is a day number OR if it already has DOW but needs refresh
+                            if (/^\d+$/.test(text) || currentInnerHTML.includes('dow-indicator')) {
+                                let day;
+                                
+                                // Extract day number from either text content or existing HTML
+                                if (/^\d+$/.test(text)) {
+                                    day = parseInt(text);
+                                } else {
+                                    // Extract from existing HTML structure
+                                    const dayMatch = currentInnerHTML.match(/>(\d+)</);
+                                    if (dayMatch) {
+                                        day = parseInt(dayMatch[1]);
+                                    } else {
+                                        return; // Skip if we can't determine the day
+                                    }
+                                }
+                                
+                                // Calculate actual date based on timeline position
+                                const currentDate = new Date(startDate);
+                                currentDate.setDate(startDate.getDate() + index);
+                                
+                                // Verify the day matches what we expect
+                                if (currentDate.getDate() !== day) {
+                                    // Try alternative calculation
+                                    currentDate.setTime(startDate.getTime() + (index * 24 * 60 * 60 * 1000));
+                                }
+                                
+                                if (isNaN(currentDate)) {
+                                    console.log(`Invalid date calculation for index ${index}, day ${day}`);
+                                    return;
+                                }
+                                
+                                const dayOfWeek = currentDate.getDay();
+                                const dowLabels = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+                                const dowLetter = dowLabels[dayOfWeek];
+                                
+                                // Store the date for weekend highlighting
+                                const isoDate = currentDate.toISOString().split('T')[0];
+                                label.setAttribute('data-date', isoDate);
+                                
+                                // Update the label with DOW indicator
+                                label.innerHTML = `
+                                    <div style="line-height: 1.1; text-align: center;">
+                                        <div style="font-size: 11px; font-weight: 500;">${day}</div>
+                                        <div class="dow-indicator" style="font-size: 9px; opacity: 0.7; margin-top: 1px; color: ${dayOfWeek === 0 || dayOfWeek === 6 ? '#ff6b6b' : 'white'};">${dowLetter}</div>
+                                    </div>
+                                `;
+                                
+                                updatedCount++;
+                                console.log(`Updated day ${day} with DOW ${dowLetter} (${currentDate.toDateString()}) - Index: ${index}`);
+                            }
                         });
                         
-                        console.log(`addDOWLabels completed successfully`);
+                        console.log(`addDOWLabels completed - updated ${updatedCount} labels`);
                         
                     } catch (error) {
                         console.error('Error in addDOWLabels:', error);
