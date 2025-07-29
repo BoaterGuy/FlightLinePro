@@ -817,8 +817,16 @@
                     groupOrder: 'content',
                     // Remove group height restrictions for flexible sizing
                     template: function (item, element, data) {
-                        // Apply proper CSS class for color coding
-                        element.className = 'vis-item code-' + item.content;
+                        // Apply proper CSS classes for full item color coding
+                        element.className = 'vis-item vis-range code-' + item.content;
+                        element.style.cssText = `
+                            height: 35px !important;
+                            min-height: 35px !important;
+                            border-radius: 4px !important;
+                            display: flex !important;
+                            align-items: center !important;
+                            justify-content: center !important;
+                        `;
                         return '<div class="timeline-item-content" style="display: flex; align-items: center; justify-content: center; height: 35px; width: 100%; font-weight: 600; color: white; font-size: 16px;">' + item.content + '</div>';
                     },
                     margin: {
@@ -857,6 +865,7 @@
                         addWeekendHighlighting();
                         addDOWLabels();
                         ensureConsistentRowHeights();
+                        applyItemColors();
                     }, 100);
                 });
 
@@ -887,7 +896,24 @@
                     addWeekendHighlighting();
                     addDOWLabels();
                     ensureConsistentRowHeights();
+                    applyItemColors();
                 }, 500);
+
+                function applyItemColors() {
+                    try {
+                        // Apply colors to all timeline items after render
+                        const items = container.querySelectorAll('.vis-item');
+                        items.forEach(item => {
+                            const content = item.querySelector('.vis-item-content, .timeline-item-content');
+                            if (content) {
+                                const code = content.textContent.trim();
+                                item.className = 'vis-item vis-range code-' + code;
+                            }
+                        });
+                    } catch (error) {
+                        console.log('Color application error:', error);
+                    }
+                }
 
                 function ensureConsistentRowHeights() {
                     try {
@@ -1171,7 +1197,17 @@
                 if (item) {
                     item.content = newCode;
                     item.title = getCodeDescription(newCode);
+                    item.className = 'code-' + newCode;
                     timeline.itemsData.update(item);
+                    
+                    // Force re-render to apply new colors
+                    setTimeout(() => {
+                        const element = document.querySelector(`[data-id="${itemId}"]`);
+                        if (element) {
+                            element.className = 'vis-item vis-range code-' + newCode;
+                        }
+                    }, 50);
+                    
                     console.log(`Changed item ${itemId} to code ${newCode}`);
                 }
             }
