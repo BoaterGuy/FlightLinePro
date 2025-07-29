@@ -897,14 +897,7 @@
                             day: 'MMMM YYYY'
                         },
                         minorLabels: {
-                            day: function(date) {
-                                const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-                                const dow = dayNames[date.getDay()];
-                                return `<div style="text-align:center;line-height:1.1;">
-                                    <div style="font-size:12px;font-weight:bold;">${date.getDate()}</div>
-                                    <div style="font-size:9px;color:#ffff00;font-weight:bold;text-shadow:1px 1px 1px rgba(0,0,0,0.8);">${dow}</div>
-                                </div>`;
-                            }
+                            day: 'D'
                         }
                     },
                     timeAxis: {
@@ -1071,8 +1064,44 @@
 
                 
                 function addDOWLabels() {
-                    // DOW now handled by built-in vis-timeline format function - much more reliable
-                    console.log('DOW display handled by vis-timeline built-in format function');
+                    try {
+                        // Simple approach: Add DOW labels below day numbers using CSS pseudo-elements
+                        const timeAxis = container.querySelector('.vis-time-axis');
+                        if (!timeAxis) return;
+                        
+                        // Get timeline window to calculate start date
+                        const window = timeline.getWindow();
+                        const startDate = new Date(window.start);
+                        
+                        // Find all day text elements and add DOW
+                        const dayTexts = timeAxis.querySelectorAll('.vis-text.vis-minor');
+                        dayTexts.forEach((element, index) => {
+                            const dayText = element.textContent.trim();
+                            if (dayText && !isNaN(dayText)) {
+                                const dayNum = parseInt(dayText);
+                                if (dayNum >= 1 && dayNum <= 31) {
+                                    // Calculate date for this day
+                                    const currentDate = new Date(startDate.getTime() + (index * 24 * 60 * 60 * 1000));
+                                    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                                    const dow = dayNames[currentDate.getDay()];
+                                    
+                                    // Only add DOW if not already added
+                                    if (!element.querySelector('.dow-label')) {
+                                        element.style.lineHeight = '1.1';
+                                        element.innerHTML = `
+                                            <div style="font-weight: bold;">${dayNum}</div>
+                                            <div class="dow-label" style="font-size: 9px; color: #ffff00; font-weight: bold; text-shadow: 1px 1px 1px rgba(0,0,0,0.8);">${dow}</div>
+                                        `;
+                                    }
+                                }
+                            }
+                        });
+                        
+                        console.log(`Added DOW labels to ${dayTexts.length} day elements`);
+                        
+                    } catch (error) {
+                        console.log('DOW error:', error);
+                    }
                 }
                 
                 // Removed fixRowHeights function to restore flexible sizing
