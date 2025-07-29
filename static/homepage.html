@@ -1237,21 +1237,63 @@
                             console.log(`Found Saturday at index ${index} - applying highlight`);
                             saturdayCount++;
                             
-                            // Find the corresponding grid column and shade it
-                            const background = document.querySelector('.vis-background');
+                            // Try multiple approaches to find the grid columns
+                            const timeline = document.getElementById('timeline');
+                            let highlighted = false;
+                            
+                            // Approach 1: Try .vis-background .vis-grid.vis-minor
+                            const background = timeline.querySelector('.vis-background');
                             if (background) {
                                 const gridColumns = background.querySelectorAll('.vis-grid.vis-minor');
-                                console.log(`Available grid columns: ${gridColumns.length}`);
-                                
+                                console.log(`Approach 1 - grid columns in background: ${gridColumns.length}`);
                                 if (gridColumns[index]) {
                                     gridColumns[index].style.backgroundColor = 'rgba(255, 0, 0, 0.15)';
                                     gridColumns[index].classList.add('weekend-column');
-                                    console.log(`Successfully highlighted Saturday column ${index}`);
-                                } else {
-                                    console.log(`Grid column ${index} not found`);
+                                    highlighted = true;
+                                    console.log(`Success: Highlighted Saturday column ${index} via background grid`);
                                 }
-                            } else {
-                                console.log('Background element not found');
+                            }
+                            
+                            // Approach 2: Try all .vis-grid.vis-minor elements
+                            if (!highlighted) {
+                                const allGrids = timeline.querySelectorAll('.vis-grid.vis-minor');
+                                console.log(`Approach 2 - all grid elements: ${allGrids.length}`);
+                                if (allGrids[index]) {
+                                    allGrids[index].style.backgroundColor = 'rgba(255, 0, 0, 0.15)';
+                                    allGrids[index].classList.add('weekend-column');
+                                    highlighted = true;
+                                    console.log(`Success: Highlighted Saturday column ${index} via all grids`);
+                                }
+                            }
+                            
+                            // Approach 3: Create overlay on foreground if grid not available
+                            if (!highlighted) {
+                                const foreground = timeline.querySelector('.vis-foreground');
+                                if (foreground && label) {
+                                    const labelRect = label.getBoundingClientRect();
+                                    const foregroundRect = foreground.getBoundingClientRect();
+                                    const relativeLeft = labelRect.left - foregroundRect.left;
+                                    
+                                    const overlay = document.createElement('div');
+                                    overlay.className = 'weekend-column weekend-highlight';
+                                    overlay.style.cssText = `
+                                        position: absolute;
+                                        left: ${relativeLeft}px;
+                                        width: ${labelRect.width}px;
+                                        height: 100%;
+                                        top: 0;
+                                        background-color: rgba(255, 0, 0, 0.15);
+                                        z-index: -1;
+                                        pointer-events: none;
+                                    `;
+                                    foreground.appendChild(overlay);
+                                    highlighted = true;
+                                    console.log(`Success: Created Saturday overlay at index ${index}`);
+                                }
+                            }
+                            
+                            if (!highlighted) {
+                                console.log(`Failed to highlight Saturday column ${index} - no suitable target found`);
                             }
                         }
                     });
