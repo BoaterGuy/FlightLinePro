@@ -1107,10 +1107,18 @@
 
                 
                 function addDOWLabels() {
-                    if (!timeline) return;
+                    if (!timeline) {
+                        console.log('addDOWLabels: timeline not available');
+                        return;
+                    }
                     
                     const timelineContainer = document.getElementById('timeline');
-                    if (!timelineContainer) return;
+                    if (!timelineContainer) {
+                        console.log('addDOWLabels: timeline container not found');
+                        return;
+                    }
+                    
+                    console.log('addDOWLabels: Starting DOW label processing...');
                     
                     // Clean up existing Saturday column shadows
                     document.querySelectorAll('.saturday-column-shadow').forEach(el => el.remove());
@@ -1121,6 +1129,7 @@
                     
                     // Find all minor label elements (day numbers)
                     const minorLabels = timelineContainer.querySelectorAll('.vis-time-axis .vis-text.vis-minor');
+                    console.log(`addDOWLabels: Found ${minorLabels.length} minor labels to process`);
                     let updatedCount = 0;
                     
                     minorLabels.forEach((label, index) => {
