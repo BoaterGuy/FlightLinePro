@@ -146,14 +146,25 @@ function displayCommanders(commanderList) {
                     <h5>${commander.first_name} ${commander.last_name}</h5>
                     <p class="mb-1">${commander.email}</p>
                     <small class="text-muted">
+                        Username: ${commander.username} • 
                         Assigned to: ${commander.assigned_tail || 'No assignment'}
                         ${commander.team_count ? ` • ${commander.team_count} team members` : ''}
                     </small>
                 </div>
-                <div>
+                <div class="text-end">
                     <span class="status-badge status-${commander.active ? 'active' : 'suspended'}">
                         ${commander.active ? 'Active' : 'Inactive'}
                     </span>
+                    <div class="mt-2">
+                        <button class="btn btn-sm btn-outline-warning" onclick="editCommander('${commander.id}')">
+                            <i class="fas fa-edit me-1"></i>Edit
+                        </button>
+                        <button class="btn btn-sm btn-outline-${commander.active ? 'danger' : 'success'} ms-1" 
+                                onclick="toggleCommanderStatus('${commander.id}', ${commander.active})">
+                            <i class="fas fa-${commander.active ? 'pause' : 'play'} me-1"></i>
+                            ${commander.active ? 'Suspend' : 'Activate'}
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -401,4 +412,79 @@ function showToast(message, type = 'info') {
     toastEl.addEventListener('hidden.bs.toast', () => {
         toastEl.remove();
     });
+}
+
+// Add new commander
+async function addCommander() {
+    const username = document.getElementById('commanderUsername').value.trim();
+    const firstName = document.getElementById('commanderFirstName').value.trim();
+    const lastName = document.getElementById('commanderLastName').value.trim();
+    const email = document.getElementById('commanderEmail').value.trim();
+    const tempPassword = document.getElementById('commanderTempPassword').value.trim();
+    
+    if (!username || !firstName || !lastName || !email || !tempPassword) {
+        alert('Please fill in all required fields');
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/admin/commanders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                username: username,
+                first_name: firstName,
+                last_name: lastName,
+                email: email,
+                temp_password: tempPassword
+            })
+        });
+        
+        if (response.ok) {
+            bootstrap.Modal.getInstance(document.getElementById('addCommanderModal')).hide();
+            document.getElementById('addCommanderForm').reset();
+            loadCommanders();
+            loadOverviewData();
+            showToast('Commander added successfully', 'success');
+        } else {
+            const error = await response.json();
+            alert(error.error || 'Failed to add commander');
+        }
+    } catch (error) {
+        console.error('Error adding commander:', error);
+        alert('Failed to add commander');
+    }
+}
+
+// Toggle commander status
+async function toggleCommanderStatus(commanderId, currentStatus) {
+    const action = currentStatus ? 'suspend' : 'activate';
+    if (!confirm(`Are you sure you want to ${action} this commander?`)) {
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/admin/commanders/${commanderId}/status`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ is_active: !currentStatus })
+        });
+        
+        if (response.ok) {
+            loadCommanders();
+            loadOverviewData();
+            showToast(`Commander ${action}d successfully`, 'success');
+        } else {
+            const error = await response.json();
+            alert(error.error || `Failed to ${action} commander`);
+        }
+    } catch (error) {
+        console.error(`Error ${action}ing commander:`, error);
+        alert(`Failed to ${action} commander`);
+    }
+}
+
+// Edit commander (placeholder for future enhancement)
+function editCommander(commanderId) {
+    alert('Commander editing functionality coming soon!');
 }

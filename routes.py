@@ -1592,6 +1592,90 @@ def admin_get_commanders():
         return jsonify({'error': 'Failed to load commanders'}), 500
 
 
+@app.route('/api/admin/commanders', methods=['POST'])
+@login_required
+def admin_add_commander():
+    """Add new commander"""
+    if current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    try:
+        data = request.get_json()
+        username = data.get('username', '').strip()
+        first_name = data.get('first_name', '').strip()
+        last_name = data.get('last_name', '').strip()
+        email = data.get('email', '').strip()
+        temp_password = data.get('temp_password', '').strip()
+        
+        if not all([username, first_name, last_name, email, temp_password]):
+            return jsonify({'error': 'All fields are required'}), 400
+        
+        # Check if username already exists
+        existing_user = User.query.filter_by(username=username).first()
+        if existing_user:
+            return jsonify({'error': 'Username already exists'}), 400
+        
+        # Check if email already exists
+        existing_email = User.query.filter_by(email=email).first()
+        if existing_email:
+            return jsonify({'error': 'Email already exists'}), 400
+        
+        # Create new commander
+        new_commander = User(
+            username=username,
+            email=email,
+            first_name=first_name,
+            last_name=last_name,
+            role='commander',
+            is_active=True,
+            temp_password=temp_password,
+            password_changed=False,
+            invitation_status='created'
+        )
+        
+        # Set password hash from temp password
+        new_commander.password_hash = generate_password_hash(temp_password)
+        
+        db.session.add(new_commander)
+        db.session.commit()
+        
+        logging.info(f"Admin {current_user.username} created commander {username}")
+        return jsonify({'success': True, 'message': 'Commander added successfully'})
+        
+    except Exception as e:
+        logging.error(f"Error adding commander: {e}")
+        db.session.rollback()
+        return jsonify({'error': 'Failed to add commander'}), 500
+
+
+@app.route('/api/admin/commanders/<int:commander_id>/status', methods=['POST'])
+@login_required
+def admin_toggle_commander_status(commander_id):
+    """Toggle commander active status"""
+    if current_user.role != 'admin':
+        return jsonify({'error': 'Unauthorized'}), 403
+    
+    try:
+        data = request.get_json()
+        is_active = data.get('is_active', True)
+        
+        commander = User.query.filter_by(id=commander_id, role='commander').first()
+        if not commander:
+            return jsonify({'error': 'Commander not found'}), 404
+        
+        commander.is_active = is_active
+        db.session.commit()
+        
+        action = 'activated' if is_active else 'suspended'
+        logging.info(f"Admin {current_user.username} {action} commander {commander.username}")
+        return jsonify({'success': True, 'message': f'Commander {action} successfully'})
+        
+    except Exception as e:
+        logging.error(f"Error toggling commander status: {e}")
+        db.session.rollback()
+        return jsonify({'error': 'Failed to update commander status'}), 500
+
+
 @app.route('/api/admin/transfers')
 @login_required
 def admin_get_transfers():
