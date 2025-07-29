@@ -212,6 +212,18 @@
             padding: 2px !important;
             height: auto !important;
             min-height: 35px !important;
+            color: white !important;
+        }
+
+        /* Ensure DOW letters are visible with bright yellow color */
+        .vis-text.vis-minor div {
+            color: white !important;
+        }
+
+        .vis-text.vis-minor div:last-child {
+            color: #ffff00 !important;
+            font-weight: bold !important;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8) !important;
         }
 
         /* Timeline items styling - flexible heights */
@@ -1076,8 +1088,8 @@
                                 // Add DOW below the day number with enhanced styling
                                 textElement.innerHTML = `
                                     <div style="text-align: center; line-height: 1.1; width: 100%; height: 100%;">
-                                        <div style="font-weight: bold; font-size: 12px;">${dayNum}</div>
-                                        <div style="font-size: 9px; margin-top: 1px; color: #ccc;">${dayLetter}</div>
+                                        <div style="font-weight: bold; font-size: 12px; color: white;">${dayNum}</div>
+                                        <div style="font-size: 10px; margin-top: 1px; color: #ffff00; font-weight: bold; text-shadow: 1px 1px 1px rgba(0,0,0,0.8);">${dayLetter}</div>
                                     </div>
                                 `;
                             }
