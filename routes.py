@@ -684,6 +684,24 @@ def update_timeline_block():
         return jsonify({'error': 'Failed to update block'}), 500
 
 
+@app.route('/api/auth/status')
+def api_auth_status():
+    """API endpoint to check authentication status"""
+    if current_user.is_authenticated:
+        return jsonify({
+            'authenticated': True,
+            'user': {
+                'id': current_user.id,
+                'username': current_user.username,
+                'first_name': current_user.first_name,
+                'last_name': current_user.last_name,
+                'role': current_user.role,
+                'assigned_tail': current_user.assigned_tail
+            }
+        })
+    else:
+        return jsonify({'authenticated': False})
+
 @app.route('/api/timeline', methods=['GET'])
 def get_timeline_data():
     """Get timeline data for vis-timeline with schedule arrays"""
