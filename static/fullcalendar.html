@@ -335,15 +335,22 @@
     </div>
 
     <!-- Scripts -->
-    <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.18/main.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/resource@6.1.18/main.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/resource-timeline@6.1.18/main.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/interaction@6.1.18/main.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/main.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/resource@6.1.15/main.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/resource-timeline@6.1.15/main.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/interaction@6.1.15/main.min.js"></script>
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             let calendar;
             let scheduleData = [];
+
+            // Check if FullCalendar is loaded
+            if (typeof FullCalendar === 'undefined') {
+                console.error('FullCalendar library not loaded');
+                showError('FullCalendar library failed to load. Please refresh the page.');
+                return;
+            }
 
             // Initialize FullCalendar
             function initializeCalendar() {
