@@ -1039,23 +1039,7 @@
                     });
                 });
                 
-                // Enhanced timeline ready detection and setup
-                function setupTimelineEnhancements() {
-                    addWeekendHighlighting();
-                    addDOWLabels();
-                    ensureConsistentRowHeights();
-                    applyItemColors();
-                }
-
-                // Use rangechange event to detect when timeline is fully rendered
-                timeline.on('rangechange', function() {
-                    setTimeout(setupTimelineEnhancements, 100);
-                });
-
-                // Initial setup with multiple attempts
-                setTimeout(setupTimelineEnhancements, 300);
-                setTimeout(setupTimelineEnhancements, 800);
-                setTimeout(setupTimelineEnhancements, 1500);
+                // Remove duplicate setupTimelineEnhancements - using the earlier consolidated version
 
                 function applyItemColors() {
                     try {
