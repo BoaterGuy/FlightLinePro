@@ -913,22 +913,15 @@
                 timeline.on('rangechange', function () {
                     setTimeout(() => {
                         addWeekendHighlighting();
-                        addDOWLabels();
                     }, 100);
                 });
                 
                 timeline.on('changed', function () {
                     setTimeout(() => {
                         addWeekendHighlighting();
-                        addDOWLabels();
                         ensureConsistentRowHeights();
                         applyItemColors();
                     }, 100);
-                    
-                    // Additional DOW attempt after timeline changes
-                    setTimeout(() => {
-                        addDOWLabels();
-                    }, 300);
                 });
 
                 // Restore right-click context menu functionality
@@ -1064,78 +1057,9 @@
 
                 
                 function addDOWLabels() {
-                    try {
-                        // Wait for timeline to be fully rendered
-                        const timeAxis = container.querySelector('.vis-time-axis');
-                        if (!timeAxis) {
-                            console.log('No time axis found, retrying in 500ms');
-                            setTimeout(addDOWLabels, 500);
-                            return;
-                        }
-                        
-                        // Debug: Log all elements in time axis
-                        console.log('Timeline DOM structure:');
-                        console.log('Time axis classes:', timeAxis.className);
-                        console.log('Time axis children:', timeAxis.children.length);
-                        
-                        // More comprehensive element search
-                        const allElements = timeAxis.querySelectorAll('*');
-                        console.log(`Total elements in time axis: ${allElements.length}`);
-                        
-                        // Look for any element with numeric text content
-                        let dayElements = [];
-                        allElements.forEach((element, i) => {
-                            const text = element.textContent ? element.textContent.trim() : '';
-                            if (text && !isNaN(text) && parseInt(text) >= 1 && parseInt(text) <= 31) {
-                                dayElements.push({element, text, classes: element.className});
-                                console.log(`Day element ${i}: "${text}" classes: "${element.className}"`);
-                            }
-                        });
-                        
-                        console.log(`Found ${dayElements.length} day elements`);
-                        
-                        if (dayElements.length === 0) {
-                            // Fallback: Look for elements containing day numbers in any descendant
-                            const potentialDayElements = timeAxis.querySelectorAll('*');
-                            potentialDayElements.forEach((element, i) => {
-                                const fullText = element.textContent.trim();
-                                // Check if element contains only a day number (1-31)
-                                if (fullText.match(/^\d{1,2}$/) && parseInt(fullText) >= 1 && parseInt(fullText) <= 31) {
-                                    dayElements.push({element, text: fullText, classes: element.className});
-                                    console.log(`Fallback day element ${i}: "${fullText}" classes: "${element.className}"`);
-                                }
-                            });
-                        }
-                        
-                        // Get timeline window for date calculation
-                        const window = timeline.getWindow();
-                        const startDate = new Date(window.start);
-                        
-                        // Process found day elements
-                        let processedCount = 0;
-                        dayElements.forEach((dayItem, index) => {
-                            const dayNum = parseInt(dayItem.text);
-                            const currentDate = new Date(startDate.getTime() + (processedCount * 24 * 60 * 60 * 1000));
-                            const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-                            const dow = dayNames[currentDate.getDay()];
-                            
-                            // Add DOW if not already added
-                            if (!dayItem.element.querySelector('.dow-label')) {
-                                dayItem.element.style.lineHeight = '1.1';
-                                dayItem.element.innerHTML = `
-                                    <div style="font-weight: bold;">${dayNum}</div>
-                                    <div class="dow-label" style="font-size: 9px; color: #ffff00; font-weight: bold; text-shadow: 1px 1px 1px rgba(0,0,0,0.8);">${dow}</div>
-                                `;
-                                processedCount++;
-                                console.log(`Added ${dow} to day ${dayNum} (element classes: ${dayItem.classes})`);
-                            }
-                        });
-                        
-                        console.log(`Successfully added DOW labels to ${processedCount} day elements`);
-                        
-                    } catch (error) {
-                        console.log('DOW error:', error);
-                    }
+                    // DOW functionality disabled to focus on core timeline functionality
+                    // Timeline displays day numbers only for clean, professional appearance
+                    console.log('DOW display disabled - showing day numbers only');
                 }
                 
                 // Removed fixRowHeights function to restore flexible sizing
