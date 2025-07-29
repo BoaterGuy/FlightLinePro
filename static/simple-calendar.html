@@ -85,11 +85,30 @@
             margin: 1px 0;
             cursor: pointer;
             transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+            border-left: 3px solid rgba(255, 255, 255, 0.3);
         }
         
         .assignment-block:hover {
             transform: translateY(-1px);
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            z-index: 100;
+        }
+        
+        .assignment-block.multi-day {
+            border-left: 4px solid rgba(255, 255, 255, 0.5);
+            font-weight: 600;
+        }
+        
+        .assignment-block .crew-name {
+            font-weight: 600;
+            display: block;
+        }
+        
+        .assignment-block .duty-label {
+            font-size: 0.7rem;
+            opacity: 0.9;
         }
         
         .assignment-P { background: rgba(30, 64, 175, 0.9); }
@@ -157,6 +176,9 @@
                     </button>
                     <button class="btn btn-outline-light btn-sm ms-2" onclick="refreshData()">
                         <i class="fas fa-sync-alt"></i>
+                    </button>
+                    <button class="btn btn-outline-light btn-sm ms-2" onclick="toggleViewMode()" id="viewModeBtn">
+                        <i class="fas fa-th"></i> Month
                     </button>
                 </div>
             </div>
@@ -325,13 +347,57 @@
                         if (checkDate >= startDate && checkDate <= endDate) {
                             const assignment = document.createElement('div');
                             assignment.className = `assignment-block assignment-${block.duty_type}`;
-                            assignment.textContent = `${member.first_name || member.username} (${block.duty_type})`;
-                            assignment.title = `${member.first_name || ''} ${member.last_name || member.username} - ${block.duty_type}`;
+                            
+                            // Check if multi-day assignment
+                            const isMultiDay = startDate.getTime() !== endDate.getTime();
+                            if (isMultiDay) {
+                                assignment.classList.add('multi-day');
+                            }
+                            
+                            // Enhanced display with crew name and duty type
+                            const crewName = member.first_name ? 
+                                `${member.first_name} ${(member.last_name || '').charAt(0)}.` : 
+                                member.username;
+                            
+                            assignment.innerHTML = `
+                                <div class="crew-name">${crewName}</div>
+                                <div class="duty-label">${getDutyTypeLabel(block.duty_type)}</div>
+                            `;
+                            
+                            // Enhanced tooltip with more details
+                            const startStr = startDate.toLocaleDateString();
+                            const endStr = endDate.toLocaleDateString();
+                            const duration = isMultiDay ? ` (${startStr} - ${endStr})` : '';
+                            assignment.title = `${member.first_name || ''} ${member.last_name || member.username}\n${getDutyTypeLabel(block.duty_type)}${duration}`;
+                            
+                            // Add click handler for future editing
+                            assignment.addEventListener('click', () => showAssignmentDetails(block, member));
+                            
                             dayDiv.appendChild(assignment);
                         }
                     });
                 }
             });
+        }
+        
+        function getDutyTypeLabel(code) {
+            const labels = {
+                'P': 'Pilot in Command',
+                'S': 'Second in Command', 
+                'H': 'Cabin Server',
+                'V': 'Vacation',
+                'T': 'Training',
+                'R': 'Recurrent',
+                'I': 'Incentive',
+                'X': 'Requested Off'
+            };
+            return labels[code] || code;
+        }
+        
+        function showAssignmentDetails(block, member) {
+            // Future enhancement: Show detailed popup with assignment info
+            console.log('Assignment details:', block, member);
+            // This will be enhanced with a modal dialog in future iterations
         }
         
         function previousMonth() {
@@ -346,6 +412,24 @@
         
         function today() {
             currentDate = new Date();
+            renderCalendar();
+        }
+        
+        function refreshData() {
+            loadScheduleData();
+        }
+        
+        let viewMode = 'month'; // month, week, agenda
+        
+        function toggleViewMode() {
+            const modes = ['month', 'week', 'agenda'];
+            const currentIndex = modes.indexOf(viewMode);
+            viewMode = modes[(currentIndex + 1) % modes.length];
+            
+            const btn = document.getElementById('viewModeBtn');
+            const icons = { month: 'fa-th', week: 'fa-calendar-week', agenda: 'fa-list' };
+            btn.innerHTML = `<i class="fas ${icons[viewMode]}"></i> ${viewMode.charAt(0).toUpperCase() + viewMode.slice(1)}`;
+            
             renderCalendar();
         }
         
