@@ -910,20 +910,20 @@
                 timeline.itemsData = itemsDataSet; // Store reference for context menu
                 
                 // Event handling with right-click functionality restored
+                timeline.on('rangechanged', function () {
+                    setTimeout(() => {
+                        addDOWLabels();
+                        highlightWeekends();
+                    }, 300);
+                });
+
                 timeline.on('changed', function () {
                     setTimeout(() => {
                         addDOWLabels();
                         highlightWeekends();
                         ensureConsistentRowHeights();
                         applyItemColors();
-                    }, 250);
-                });
-
-                timeline.on('rangechanged', function () {
-                    setTimeout(() => {
-                        addDOWLabels();
-                        highlightWeekends();
-                    }, 250);
+                    }, 300);
                 });
                 
                 // Initial updates with longer delay to ensure DOM is ready
@@ -1068,37 +1068,32 @@
                     try {
                         console.log('Running addDOWLabels...');
                         
-                        // Clear existing weekend highlights
-                        document.querySelectorAll('.weekend-highlight').forEach(el => el.remove());
-                        
                         const dayMap = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-                        document.querySelectorAll('.vis-time-axis .vis-text.vis-minor').forEach(el => {
-                            const label = el.textContent.trim();
-                            const parent = el.parentElement;
-                            if (!label || isNaN(parseInt(label))) return;
+                        const labels = document.querySelectorAll('.vis-time-axis .vis-text.vis-minor');
 
-                            const topEl = el.closest('.vis-time-axis');
-                            const monthLabel = topEl.querySelector('.vis-text.vis-major');
-                            if (!monthLabel) return;
+                        labels.forEach(el => {
+                            const labelText = el.textContent.trim().split('\n')[0];
+                            const monthEl = el.closest('.vis-time-axis').querySelector('.vis-text.vis-major');
+                            if (!monthEl) return;
 
-                            const monthText = monthLabel.textContent.trim();
-                            const fullDateStr = `${monthText} ${label}, 2025`;
+                            const monthText = monthEl.textContent.trim().split(' ')[0];
+                            const fullDateStr = `${monthText} ${labelText}, 2025`;
                             const date = new Date(fullDateStr);
                             if (isNaN(date)) return;
 
-                            // Only add DOW if not already present
-                            if (!el.querySelector('.dow-sublabel')) {
-                                const dowLetter = dayMap[date.getDay()];
+                            const dow = dayMap[date.getDay()];
+                            el.setAttribute('data-date', date.toISOString().split('T')[0]);
+
+                            if (!el.querySelector('.dow-label')) {
                                 const dowDiv = document.createElement('div');
-                                dowDiv.className = 'dow-sublabel';
-                                dowDiv.textContent = dowLetter;
+                                dowDiv.className = 'dow-label';
+                                dowDiv.textContent = dow;
                                 dowDiv.style.fontSize = '0.65em';
                                 dowDiv.style.opacity = '0.65';
                                 el.appendChild(dowDiv);
                             }
-
-                            el.setAttribute('data-date', date.toISOString().split('T')[0]); // Add ISO date attribute for matching
-                            console.log(`Added ${dayMap[date.getDay()]} for ${date.toDateString()}`);
+                            
+                            console.log(`Added ${dow} for ${date.toDateString()}`);
                         });
                         
                         console.log('addDOWLabels completed successfully');
@@ -1125,37 +1120,38 @@
                     try {
                         console.log('Running highlightWeekends...');
                         
-                        const weekendDays = [0, 6]; // Sunday & Saturday
+                        // Clean up existing weekend highlights
+                        document.querySelectorAll('.weekend-highlight').forEach(e => e.remove());
+
+                        const weekendDays = [0, 6];
+                        const foreground = document.querySelector('.vis-foreground');
+                        if (!foreground) return;
+
                         document.querySelectorAll('.vis-time-axis .vis-text.vis-minor').forEach(el => {
                             const iso = el.getAttribute('data-date');
                             if (!iso) return;
                             const date = new Date(iso);
                             if (!weekendDays.includes(date.getDay())) return;
 
-                            // Header shading
-                            el.style.backgroundColor = 'rgba(255,0,0,0.15)';
-                            el.style.borderRadius = '4px';
-
-                            // Column shading
                             const left = el.offsetLeft;
                             const width = el.offsetWidth;
-                            const foreground = document.querySelector('.vis-foreground');
-                            if (!foreground) return;
-                            
                             const height = foreground.offsetHeight;
 
-                            const weekendCol = document.createElement('div');
-                            weekendCol.className = 'weekend-highlight';
-                            weekendCol.style.position = 'absolute';
-                            weekendCol.style.left = `${left}px`;
-                            weekendCol.style.top = `0px`;
-                            weekendCol.style.width = `${width}px`;
-                            weekendCol.style.height = `${height}px`;
-                            weekendCol.style.backgroundColor = 'rgba(255, 0, 0, 0.05)';
-                            weekendCol.style.zIndex = '-1';
-                            weekendCol.style.pointerEvents = 'none';
+                            const overlay = document.createElement('div');
+                            overlay.className = 'weekend-highlight';
+                            overlay.style.position = 'absolute';
+                            overlay.style.left = `${left}px`;
+                            overlay.style.width = `${width}px`;
+                            overlay.style.height = `${height}px`;
+                            overlay.style.backgroundColor = 'rgba(255, 0, 0, 0.05)';
+                            overlay.style.top = '0';
+                            overlay.style.zIndex = '-1';
+                            overlay.style.pointerEvents = 'none';
+                            foreground.appendChild(overlay);
 
-                            foreground.appendChild(weekendCol);
+                            el.style.backgroundColor = 'rgba(255, 0, 0, 0.12)';
+                            el.style.borderRadius = '4px';
+                            
                             console.log(`Weekend highlighting applied to ${date.toDateString()}`);
                         });
                         
