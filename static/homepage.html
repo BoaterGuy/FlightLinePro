@@ -57,6 +57,9 @@
             padding: 0.5rem;
             border-radius: 8px;
             background: rgba(59, 130, 246, 0.1);
+            display: block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
         }
 
         .navbar-toggler:focus {
@@ -110,6 +113,14 @@
             border-radius: 12px;
             padding: 0.5rem 0;
             z-index: 9999 !important;
+            position: absolute !important;
+        }
+        
+        /* Ensure dropdown container is always visible */
+        .dropdown {
+            display: block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
         }
 
         .dropdown-item {
@@ -535,6 +546,19 @@
             border-color: rgba(255, 255, 255, 0.3);
         }
 
+        /* Override Bootstrap responsive behavior for hamburger menu */
+        @media (min-width: 992px) {
+            .navbar-toggler {
+                display: block !important;
+            }
+        }
+        
+        @media (min-width: 768px) {
+            .navbar-toggler {
+                display: block !important;
+            }
+        }
+        
         /* Responsive */
         @media (max-width: 768px) {
             .user-controls {
@@ -567,7 +591,7 @@
 
                 <!-- Navigation Menu -->
                 <div class="dropdown">
-                    <button class="navbar-toggler" type="button" id="navDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                    <button class="navbar-toggler" type="button" id="navDropdown" data-bs-toggle="dropdown" aria-expanded="false" style="display: block !important;">
                         <i class="fas fa-bars"></i>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navDropdown" style="z-index: 9999 !important;">
