@@ -57,8 +57,8 @@ def index():
         
         logging.info(f"FLAPS access granted to user {current_user.username}")
     
-    # Always serve the homepage, authentication handled by the page itself
-    return send_from_directory('static', 'homepage.html')
+    # Redirect to preferred timeline-gantt layout instead of homepage
+    return redirect(url_for('timeline_gantt'))
 
 
 @app.route('/calendar')

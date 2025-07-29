@@ -35,6 +35,49 @@
             border-bottom: 1px solid var(--glass-border);
         }
 
+        .navbar-toggler {
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 0.5rem 0.7rem;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            z-index: 9999 !important;
+        }
+
+        .navbar-toggler:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .navbar-toggler .fas {
+            color: #e2e8f0;
+            font-size: 1.1rem;
+        }
+
+        .user-info {
+            color: #e2e8f0;
+            font-size: 0.9rem;
+            background: rgba(59, 130, 246, 0.1);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        /* Override Bootstrap responsive behavior for hamburger menu */
+        @media (min-width: 992px) {
+            .navbar-toggler {
+                display: block !important;
+            }
+        }
+        
+        @media (min-width: 768px) {
+            .navbar-toggler {
+                display: block !important;
+            }
+        }
+
         .control-panel {
             background: var(--glass-bg);
             backdrop-filter: blur(20px);
@@ -699,7 +742,27 @@
                 <i class="fas fa-plane me-2"></i>FLAPS
                 <small class="ms-2 text-muted">Flight Line Assignment & Pairing System</small>
             </a>
+            
+            <div class="d-flex align-items-center">
+                <div id="userInfo" class="user-info me-3" style="display: none;">
+                    Welcome, <span id="username"></span>
+                </div>
 
+                <!-- Navigation Menu -->
+                <div class="dropdown">
+                    <button class="navbar-toggler" type="button" id="navDropdown" data-bs-toggle="dropdown" aria-expanded="false" style="display: block !important;">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="navDropdown" style="z-index: 9999 !important;">
+                        <li><a class="dropdown-item" href="/"><i class="fas fa-chart-gantt me-2"></i>Timeline</a></li>
+                        <li><a class="dropdown-item" href="/calendar"><i class="fas fa-calendar me-2"></i>Calendar</a></li>
+                        <li id="crewManagementItem" style="display: none;"><a class="dropdown-item" href="/settings"><i class="fas fa-users me-2"></i>Crew Management</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li id="loginItem"><a class="dropdown-item" href="/auth/login"><i class="fas fa-sign-in-alt me-2"></i>Login</a></li>
+                        <li id="logoutItem" style="display: none;"><a class="dropdown-item" href="/auth/logout"><i class="fas fa-sign-out-alt me-2"></i>Logout</a></li>
+                    </ul>
+                </div>
+            </div>
         </div>
     </nav>
 
@@ -955,7 +1018,56 @@
     <!-- vis-timeline JavaScript (stable version from different source) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis-timeline-graph2d.min.js"></script>
     
-    <!-- Timeline Gantt Script (Simplified Version) -->
-    <script src="/timeline_simple.js"></script>
+    <!-- Authentication Check and Menu Logic -->
+    <script>
+        // Check authentication status on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAuthStatus();
+        });
+
+        async function checkAuthStatus() {
+            try {
+                const response = await fetch('/api/auth/status');
+                const data = await response.json();
+                
+                if (data.authenticated) {
+                    updateUIForAuthenticatedUser(data.user);
+                } else {
+                    updateUIForUnauthenticatedUser();
+                }
+            } catch (error) {
+                console.error('Authentication check failed:', error);
+                updateUIForUnauthenticatedUser();
+            }
+        }
+
+        function updateUIForAuthenticatedUser(user) {
+            // Show user info
+            document.getElementById('userInfo').style.display = 'block';
+            document.getElementById('username').textContent = user.username;
+            
+            // Update navigation
+            document.getElementById('loginItem').style.display = 'none';
+            document.getElementById('logoutItem').style.display = 'block';
+            
+            // Show crew management for commanders, admins, and schedulers
+            if (user.role === 'admin' || user.role === 'commander' || user.role === 'crew_scheduler' || user.role === 'scheduler') {
+                document.getElementById('crewManagementItem').style.display = 'block';
+            }
+        }
+
+        function updateUIForUnauthenticatedUser() {
+            // Hide user info
+            document.getElementById('userInfo').style.display = 'none';
+            
+            // Update navigation
+            document.getElementById('loginItem').style.display = 'block';
+            document.getElementById('logoutItem').style.display = 'none';
+            document.getElementById('crewManagementItem').style.display = 'none';
+        }
+    </script>
+
+    <!-- Timeline Gantt Script -->
+    <script src="/timeline_gantt.js"></script>
 </body>
 </html>
