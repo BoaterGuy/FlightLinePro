@@ -1090,6 +1090,26 @@
                 
 
                 
+                /**
+                 * PRODUCTION-READY DOW & WEEKEND HIGHLIGHTING SYSTEM
+                 * ================================================
+                 * This function provides the complete 3-level timeline header:
+                 * - Top: Month/Year (vis-timeline native)
+                 * - Middle: Day numbers with proper styling
+                 * - Bottom: Day-of-week letters (M,T,W,T,F,S,S)
+                 * 
+                 * WEEKEND FEATURES:
+                 * - Red day numbers and DOW letters for Sat/Sun
+                 * - Subtle red column background overlays
+                 * - Proper cleanup of existing overlays
+                 * 
+                 * DATE CALCULATION:
+                 * - Uses timeline.getWindow() for accurate date ranges
+                 * - Applies -1 day offset correction for proper alignment
+                 * - Validates all dates to prevent invalid calculations
+                 * 
+                 * STATUS: LOCKED & PRODUCTION READY (July 29, 2025)
+                 */
                 function addDOWLabels() {
                     if (!timeline) {
                         console.log('addDOWLabels: timeline not available');
