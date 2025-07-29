@@ -231,8 +231,8 @@
         .dow-label {
             font-size: 10px;
             color: white;
-            opacity: 0.65;
-            margin-top: 2px;
+            opacity: 0.7;
+            margin-top: 3px;
             text-align: center;
             display: block;
             line-height: 1;
@@ -1118,57 +1118,64 @@
                     try {
                         console.log('Running addDOWLabels...');
                         
-                        // Remove existing DOW labels to avoid duplicates
-                        document.querySelectorAll('.dow-label').forEach(el => el.remove());
+                        const minorLabels = document.querySelectorAll('.vis-time-axis .vis-text.vis-minor');
+                        console.log(`Found ${minorLabels.length} minor text elements for DOW labels`);
 
-                        // Select all day header elements (minor axis labels)
-                        const headers = document.querySelectorAll('.vis-time-axis .vis-text.vis-minor');
-                        console.log(`Found ${headers.length} minor text elements for DOW labels`);
+                        minorLabels.forEach(label => {
+                            const labelText = label.innerText.trim();
 
-                        headers.forEach(header => {
-                            const text = header.innerText.trim();
-
-                            // Extract the numeric day (assumed at the top of the header cell)
-                            const dayNumMatch = text.match(/\d{1,2}/);
-                            if (!dayNumMatch) {
-                                console.log(`No day number found in: "${text}"`);
+                            // Extract the numeric day
+                            const dayMatch = labelText.match(/\d+/);
+                            if (!dayMatch) {
+                                console.log(`No day number found in: "${labelText}"`);
                                 return;
                             }
 
-                            const dayNum = parseInt(dayNumMatch[0]);
+                            const day = parseInt(dayMatch[0]);
 
-                            // Extract the month/year from major label (for full date construction)
-                            const majorHeader = header.closest('.vis-panel').querySelector('.vis-time-axis .vis-text.vis-major');
-                            if (!majorHeader) {
-                                console.log('No major header found');
+                            // Traverse upward to find matching major label for this minor label
+                            let monthYear = '';
+                            let current = label;
+                            while (current && !monthYear) {
+                                const major = current.closest('.vis-panel')
+                                    ?.querySelector('.vis-time-axis .vis-text.vis-major');
+                                if (major && major.innerText.includes('2025')) {
+                                    monthYear = major.innerText.trim(); // e.g., "August 2025"
+                                }
+                                current = current.parentElement;
+                            }
+
+                            if (!monthYear) {
+                                console.log('No month/year found for label');
                                 return;
                             }
 
-                            const majorText = majorHeader.innerText.trim(); // e.g., "August 2025"
-                            const fullDateStr = `${majorText} ${dayNum}`;
-                            const dateObj = new Date(fullDateStr);
+                            // Build full date and validate
+                            const fullDateStr = `${monthYear} ${day}`;
+                            const fullDate = new Date(fullDateStr);
 
-                            if (isNaN(dateObj)) {
-                                console.log(`Invalid date: ${fullDateStr}`);
+                            if (isNaN(fullDate)) {
+                                console.warn('Invalid date:', fullDateStr);
                                 return;
                             }
 
-                            // Get DOW index and convert to short letter
-                            const dayIndex = dateObj.getDay();
-                            const dayLetterMap = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-                            const dayLetter = dayLetterMap[dayIndex];
+                            const dowMap = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+                            const dow = dowMap[fullDate.getDay()];
 
                             // Store date for weekend highlighting
-                            const isoDate = dateObj.toISOString().split('T')[0];
-                            header.setAttribute('data-date', isoDate);
+                            const isoDate = fullDate.toISOString().split('T')[0];
+                            label.setAttribute('data-date', isoDate);
 
-                            // Create and insert DOW label
-                            const label = document.createElement('div');
-                            label.className = 'dow-label';
-                            label.textContent = dayLetter;
-                            header.appendChild(label);
+                            // Remove existing if re-rendered
+                            label.querySelectorAll('.dow-label').forEach(el => el.remove());
+
+                            // Create and attach new label
+                            const dowEl = document.createElement('div');
+                            dowEl.className = 'dow-label';
+                            dowEl.textContent = dow;
+                            label.appendChild(dowEl);
                             
-                            console.log(`Added ${dayLetter} for ${dateObj.toDateString()} (Day ${dayNum}) - Day of week: ${dayIndex}`);
+                            console.log(`Added ${dow} for ${fullDate.toDateString()} (Day ${day}) - Day of week: ${fullDate.getDay()}`);
                         });
                         
                         console.log(`addDOWLabels completed successfully`);
