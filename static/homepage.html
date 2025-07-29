@@ -246,7 +246,7 @@
             max-height: 60px !important;
         }
 
-        /* Seamless timeline items with centered text */
+        /* Seamless timeline items with centered text - no borders */
         .vis-item {
             height: 35px !important;
             min-height: 35px !important;
@@ -254,6 +254,7 @@
             font-weight: 600 !important;
             color: white !important;
             border: none !important;
+            outline: none !important;
             box-shadow: none !important;
             border-radius: 4px !important;
             text-align: center !important;
@@ -262,8 +263,14 @@
             margin: 0 !important;
         }
 
+        .vis-item:before,
+        .vis-item:after {
+            display: none !important;
+        }
+
         .vis-item-content {
             border: none !important;
+            outline: none !important;
             background: transparent !important;
             box-shadow: none !important;
             padding: 0 !important;
@@ -272,6 +279,12 @@
             height: 100% !important;
             text-align: center !important;
             line-height: 35px !important;
+        }
+
+        .vis-item.vis-selected {
+            box-shadow: none !important;
+            border: none !important;
+            outline: none !important;
         }
 
         /* Color coding for different assignment types */
@@ -382,9 +395,7 @@
 
 
 
-        .vis-item.vis-selected {
-            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5) !important;
-        }
+        /* Remove selection styling that creates borders */
 
         /* Crew Statistics Cards */
         .crew-stats-card {
