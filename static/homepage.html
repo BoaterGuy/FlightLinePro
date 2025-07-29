@@ -567,9 +567,10 @@
                     <button class="navbar-toggler" type="button" id="navDropdown" data-bs-toggle="dropdown" aria-expanded="false">
                         <i class="fas fa-bars"></i>
                     </button>
-                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navDropdown">
+                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navDropdown" style="z-index: 1050;">
                         <li><a class="dropdown-item" href="/"><i class="fas fa-chart-gantt me-2"></i>Timeline</a></li>
                         <li><a class="dropdown-item" href="/calendar"><i class="fas fa-calendar me-2"></i>Calendar</a></li>
+                        <li id="crewManagementItem" style="display: none;"><a class="dropdown-item" href="/settings"><i class="fas fa-users me-2"></i>Crew Management</a></li>
                         <li><hr class="dropdown-divider"></li>
                         <li id="loginItem"><a class="dropdown-item" href="/auth/login"><i class="fas fa-sign-in-alt me-2"></i>Login</a></li>
                         <li id="logoutItem" style="display: none;"><a class="dropdown-item" href="/auth/logout"><i class="fas fa-sign-out-alt me-2"></i>Logout</a></li>
@@ -753,6 +754,11 @@
             document.getElementById('loginBtn').style.display = 'none';
             document.getElementById('loginItem').style.display = 'none';
             document.getElementById('logoutItem').style.display = 'block';
+            
+            // Show crew management for commanders, admins, and schedulers
+            if (data.role === 'admin' || data.role === 'commander' || data.role === 'crew_scheduler' || data.role === 'scheduler') {
+                document.getElementById('crewManagementItem').style.display = 'block';
+            }
         }
 
         function showLoginPrompt() {
@@ -765,6 +771,7 @@
             document.getElementById('loginBtn').style.display = 'block';
             document.getElementById('loginItem').style.display = 'block';
             document.getElementById('logoutItem').style.display = 'none';
+            document.getElementById('crewManagementItem').style.display = 'none';
         }
 
         async function loadTimeline() {
