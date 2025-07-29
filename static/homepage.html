@@ -944,12 +944,16 @@
                         
                         if (minorElements.length > 0) {
                             addDOWLabels();
-                            addWeekendHighlighting();
+                            setTimeout(() => {
+                                addWeekendHighlighting();
+                            }, 100);
                         } else {
                             console.log('Timeline elements not ready yet, trying again in 250ms...');
                             setTimeout(() => {
                                 addDOWLabels();
-                                addWeekendHighlighting();
+                                setTimeout(() => {
+                                    addWeekendHighlighting();
+                                }, 100);
                             }, 250);
                         }
                     }, 500);
@@ -958,7 +962,10 @@
                 // Simplified event handling - single coordinated function
                 function updateTimelineDisplay() {
                     addDOWLabels();
-                    addWeekendHighlighting();
+                    // Wait for DOW labels to be fully rendered before highlighting
+                    setTimeout(() => {
+                        addWeekendHighlighting();
+                    }, 100);
                     ensureConsistentRowHeights();
                     applyItemColors();
                 }
@@ -1211,28 +1218,45 @@
                     const timelineContainer = document.getElementById('timeline');
                     if (!timelineContainer) return;
                     
+                    console.log('Starting weekend highlighting process...');
+                    
                     // Simple approach: shade columns where DOW shows "S"
                     const minorLabels = timelineContainer.querySelectorAll('.vis-time-axis .vis-text.vis-minor');
+                    console.log(`Found ${minorLabels.length} minor labels for weekend highlighting`);
+                    
+                    let saturdayCount = 0;
                     
                     minorLabels.forEach((label, index) => {
                         // Check if this label shows "S" in the DOW indicator
                         const dowIndicator = label.querySelector('.dow-indicator');
-                        if (dowIndicator && dowIndicator.textContent.trim() === 'S') {
-                            console.log(`Highlighting Saturday column at index ${index}`);
+                        const dowText = dowIndicator ? dowIndicator.textContent.trim() : 'none';
+                        
+                        console.log(`Index ${index}: DOW indicator = "${dowText}"`);
+                        
+                        if (dowIndicator && dowText === 'S') {
+                            console.log(`Found Saturday at index ${index} - applying highlight`);
+                            saturdayCount++;
                             
                             // Find the corresponding grid column and shade it
                             const background = document.querySelector('.vis-background');
                             if (background) {
                                 const gridColumns = background.querySelectorAll('.vis-grid.vis-minor');
+                                console.log(`Available grid columns: ${gridColumns.length}`);
+                                
                                 if (gridColumns[index]) {
-                                    gridColumns[index].style.backgroundColor = 'rgba(255, 0, 0, 0.08)';
+                                    gridColumns[index].style.backgroundColor = 'rgba(255, 0, 0, 0.15)';
                                     gridColumns[index].classList.add('weekend-column');
+                                    console.log(`Successfully highlighted Saturday column ${index}`);
+                                } else {
+                                    console.log(`Grid column ${index} not found`);
                                 }
+                            } else {
+                                console.log('Background element not found');
                             }
                         }
                     });
                     
-                    console.log('Weekend highlighting completed - shading columns where DOW = S');
+                    console.log(`Weekend highlighting completed - found ${saturdayCount} Saturday columns`);
                 }
                 
             } catch (error) {
