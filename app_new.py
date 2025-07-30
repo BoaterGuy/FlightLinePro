@@ -78,16 +78,18 @@ login_manager.login_message_category = 'info'
 @login_manager.user_loader
 def load_user(user_id):
     from models import User
-    logging.debug(f"Loading user with ID: {user_id}")
+    logging.info(f"🔍 USER_LOADER CALLED: Loading user with ID: {user_id}")
+    from flask import session
+    logging.info(f"🔍 USER_LOADER: Session contents: {dict(session)}")
     try:
         user = User.query.get(int(user_id))
         if user:
-            logging.debug(f"User loaded successfully: {user.username}")
+            logging.info(f"✅ USER_LOADER SUCCESS: User loaded: {user.username} (ID: {user.id})")
         else:
-            logging.debug(f"User not found with ID: {user_id}")
+            logging.error(f"❌ USER_LOADER FAIL: User not found with ID: {user_id}")
         return user
     except Exception as e:
-        logging.error(f"Error loading user {user_id}: {e}")
+        logging.error(f"💥 USER_LOADER ERROR: Error loading user {user_id}: {e}")
         return None
 
 # Create tables and seed initial data

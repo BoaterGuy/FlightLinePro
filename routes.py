@@ -1,7 +1,8 @@
 import json
 import logging
+import os
 from datetime import datetime, date, timedelta
-from flask import jsonify, make_response, send_from_directory, request, redirect, url_for
+from flask import jsonify, make_response, send_from_directory, request, redirect, url_for, session
 from flask_login import login_required, current_user
 from app_new import app, db
 from models import User, PilotSchedule, ScheduleBlock, DutyType, TailNumber, CrewTransfer
@@ -249,24 +250,33 @@ def debug_session():
 @login_required
 def timeline_gantt():
     """Serve the timeline Gantt chart page with team-based access control"""
-    logging.info(f"Timeline access attempt - User: {current_user.username}, Role: {current_user.role}, Tail: {current_user.assigned_tail}")
+    logging.info(f"🎯 TIMELINE ACCESS: current_user.is_authenticated = {current_user.is_authenticated}")
+    logging.info(f"🎯 TIMELINE ACCESS: current_user object = {current_user}")
+    logging.info(f"🎯 TIMELINE ACCESS: Session contents = {dict(session)}")
+    logging.info(f"🎯 TIMELINE ACCESS: Flask-Login user_id = {session.get('_user_id', 'NOT FOUND')}")
     
-    # Check base permissions
-    if current_user.role == 'admin':
-        has_permission = True
-    elif current_user.role == 'commander':
-        has_permission = current_user.has_permission('view_team', current_user.assigned_tail)
-    elif current_user.role in ['pilot', 'cabin_server']:
-        has_permission = current_user.has_permission('view_team_readonly', current_user.assigned_tail)
+    if current_user.is_authenticated:
+        logging.info(f"✅ TIMELINE GRANTED: User {current_user.username}, Role: {current_user.role}, Tail: {current_user.assigned_tail}")
+        
+        # Check base permissions
+        if current_user.role == 'admin':
+            has_permission = True
+        elif current_user.role == 'commander':
+            has_permission = current_user.has_permission('view_team', current_user.assigned_tail)
+        elif current_user.role in ['pilot', 'cabin_server']:
+            has_permission = current_user.has_permission('view_team_readonly', current_user.assigned_tail)
+        else:
+            has_permission = False
+        
+        if not has_permission:
+            logging.warning(f"User {current_user.username} denied timeline access - no tail assignment or insufficient permissions")
+            return redirect(url_for('auth.login'))
+        
+        logging.info(f"Timeline access granted to user {current_user.username}")
+        return send_from_directory('static', 'timeline_gantt.html')
     else:
-        has_permission = False
-    
-    if not has_permission:
-        logging.warning(f"User {current_user.username} denied timeline access - no tail assignment or insufficient permissions")
+        logging.error("❌ TIMELINE DENIED: User not authenticated - @login_required failed!")
         return redirect(url_for('auth.login'))
-    
-    logging.info(f"Timeline access granted to user {current_user.username}")
-    return send_from_directory('static', 'timeline_gantt.html')
 
 
 @app.route('/timeline_gantt.js')

@@ -43,6 +43,9 @@ def login():
             
             if password_valid:
                 if user.is_active:
+                    # CRITICAL DEBUG: Show what we're about to store
+                    logging.info(f"🔑 LOGIN: About to store session for user ID: {user.id}, username: {user.username}")
+                    
                     # Set session data BEFORE login_user
                     session['user_role'] = user.role
                     session['user_permissions'] = get_user_permissions(user.role)
@@ -54,8 +57,11 @@ def login():
                     # Force session save
                     session.modified = True
                     
-                    logging.info(f"✓ User {user.username} ({user.role}) logged in successfully")
-                    logging.info(f"Session data: role={session.get('user_role')}, permissions={session.get('user_permissions')}")
+                    # CRITICAL DEBUG: Show what was actually stored
+                    logging.info(f"✅ LOGIN SUCCESS: User {user.username} (ID: {user.id}, role: {user.role})")
+                    logging.info(f"📦 SESSION STORED: {dict(session)}")
+                    logging.info(f"🍪 FLASK-LOGIN USER_ID: {session.get('_user_id', 'NOT SET')}")
+                    logging.info(f"🔐 USER AUTHENTICATED: {user.is_authenticated if hasattr(user, 'is_authenticated') else 'Unknown'}")
                     
                     # Handle redirect based on request type
                     next_page = request.args.get('next')
