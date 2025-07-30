@@ -119,6 +119,32 @@
             color: rgba(255, 255, 255, 0.8);
             font-size: 12px;
             font-family: monospace;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .console-log {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            padding: 10px;
+            margin-top: 10px;
+            color: #00ff00;
+            font-size: 11px;
+            font-family: monospace;
+            max-height: 150px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+        
+        .test-button {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            color: white;
+            padding: 8px 16px;
+            margin-top: 10px;
+            cursor: pointer;
         }
     </style>
 </head>
@@ -189,6 +215,11 @@
             <div>Local Storage: <span id="localStorageEnabled"></span></div>
             <div>Form Submission Status: <span id="formStatus">Ready</span></div>
             <div>Last Action: <span id="lastAction">Page loaded</span></div>
+            <button class="test-button" onclick="testLogin()">Test Login Manually</button>
+        </div>
+        
+        <div class="console-log" id="consoleLog">
+            <div><strong>Console Messages:</strong></div>
         </div>
     </div>
     
@@ -207,7 +238,46 @@
         }
         
         function updateStatus(message) {
-            document.getElementById('lastAction').textContent = message + ' - ' + new Date().toLocaleTimeString();
+            const timestamp = new Date().toLocaleTimeString();
+            document.getElementById('lastAction').textContent = message + ' - ' + timestamp;
+            
+            // Add to console log
+            const consoleLog = document.getElementById('consoleLog');
+            const logEntry = document.createElement('div');
+            logEntry.textContent = `[${timestamp}] ${message}`;
+            consoleLog.appendChild(logEntry);
+            consoleLog.scrollTop = consoleLog.scrollHeight;
+        }
+        
+        // Override console methods to capture messages
+        const originalConsoleLog = console.log;
+        const originalConsoleError = console.error;
+        
+        console.log = function(...args) {
+            originalConsoleLog.apply(console, args);
+            const consoleLog = document.getElementById('consoleLog');
+            const logEntry = document.createElement('div');
+            logEntry.textContent = `[LOG] ${args.join(' ')}`;
+            logEntry.style.color = '#00ff00';
+            consoleLog.appendChild(logEntry);
+            consoleLog.scrollTop = consoleLog.scrollHeight;
+        };
+        
+        console.error = function(...args) {
+            originalConsoleError.apply(console, args);
+            const consoleLog = document.getElementById('consoleLog');
+            const logEntry = document.createElement('div');
+            logEntry.textContent = `[ERROR] ${args.join(' ')}`;
+            logEntry.style.color = '#ff0000';
+            consoleLog.appendChild(logEntry);
+            consoleLog.scrollTop = consoleLog.scrollHeight;
+        };
+        
+        function testLogin() {
+            updateStatus('Manual test login triggered');
+            document.getElementById('username').value = 'commander';
+            document.getElementById('password').value = 'password123';
+            document.getElementById('loginForm').dispatchEvent(new Event('submit'));
         }
         
         // Password visibility toggle
@@ -248,34 +318,45 @@
                 updateStatus('XHR State: ' + xhr.readyState + ', Status: ' + xhr.status);
                 
                 if (xhr.readyState === 4) {
+                    updateStatus('Response received - Status: ' + xhr.status);
                     updateStatus('Response text length: ' + xhr.responseText.length);
-                    console.log('Full response:', xhr.responseText);
+                    console.log('Full XHR response:', xhr.responseText);
+                    console.log('XHR status:', xhr.status);
+                    console.log('XHR responseURL:', xhr.responseURL);
                     
                     if (xhr.status === 200) {
-                        updateStatus('Login response received - checking content');
+                        updateStatus('Processing 200 response');
                         try {
                             const response = JSON.parse(xhr.responseText);
-                            updateStatus('Parsed JSON: success=' + response.success + ', redirect=' + response.redirect);
+                            console.log('Parsed JSON response:', response);
+                            updateStatus('JSON parsed successfully');
+                            updateStatus('Success: ' + response.success + ', Redirect: ' + response.redirect);
+                            
                             if (response.success && response.redirect) {
-                                updateStatus('Login successful - navigating to: ' + response.redirect);
+                                updateStatus('Login successful! Redirecting in 2 seconds...');
+                                console.log('About to redirect to:', response.redirect);
+                                
                                 setTimeout(() => {
+                                    updateStatus('Executing redirect now');
+                                    console.log('Executing window.location.href =', response.redirect);
                                     window.location.href = response.redirect;
-                                }, 1000);
+                                }, 2000);
                             } else {
                                 updateStatus('Login failed - invalid response format');
+                                console.error('Invalid response format:', response);
                                 button.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>Sign In';
                                 button.disabled = false;
                             }
                         } catch (e) {
                             updateStatus('JSON parse error: ' + e.message);
-                            updateStatus('Raw response: ' + xhr.responseText.substring(0, 100));
-                            console.error('Parse error:', e);
-                            console.log('Response text:', xhr.responseText);
+                            console.error('JSON parse error:', e);
+                            console.log('Raw response that failed to parse:', xhr.responseText);
                             button.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>Sign In';
                             button.disabled = false;
                         }
                     } else {
                         updateStatus('HTTP error: ' + xhr.status + ' ' + xhr.statusText);
+                        console.error('HTTP error:', xhr.status, xhr.statusText);
                         button.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>Sign In';
                         button.disabled = false;
                     }
