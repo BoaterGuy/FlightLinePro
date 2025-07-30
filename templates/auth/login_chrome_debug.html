@@ -277,7 +277,11 @@
             updateStatus('Manual test login triggered');
             document.getElementById('username').value = 'commander';
             document.getElementById('password').value = 'password123';
-            document.getElementById('loginForm').dispatchEvent(new Event('submit'));
+            
+            // Trigger the form submission manually
+            const form = document.getElementById('loginForm');
+            const submitEvent = new Event('submit', { bubbles: true, cancelable: true });
+            form.dispatchEvent(submitEvent);
         }
         
         // Password visibility toggle
@@ -298,14 +302,19 @@
         });
         
         // Form submission with Chrome-specific handling
-        document.getElementById('loginForm').addEventListener('submit', function(e) {
-            e.preventDefault(); // Prevent default to handle manually
-            updateStatus('Form submitted - handling manually');
-            document.getElementById('formStatus').textContent = 'Submitting...';
+        function setupFormHandler() {
+            const form = document.getElementById('loginForm');
+            updateStatus('Setting up form handler');
             
-            const button = this.querySelector('.btn-login');
-            button.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Signing In...';
-            button.disabled = true;
+            form.addEventListener('submit', function(e) {
+                e.preventDefault(); // Prevent default to handle manually
+                updateStatus('Form submitted - handling manually');
+                console.log('Form submit event triggered');
+                document.getElementById('formStatus').textContent = 'Submitting...';
+                
+                const button = this.querySelector('.btn-login');
+                button.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Signing In...';
+                button.disabled = true;
             
             const formData = new FormData(this);
             
@@ -371,7 +380,8 @@
             
             updateStatus('Sending XHR request');
             xhr.send(formData);
-        });
+            });
+        }
         
         // Monitor for any JavaScript errors
         window.addEventListener('error', function(e) {
@@ -388,6 +398,108 @@
         });
         
         updateStatus('Script loaded successfully');
+        
+        // Set up form handler after DOM is ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function() {
+                setupFormHandler();
+                setupButtonHandler();
+            });
+        } else {
+            setupFormHandler();
+            setupButtonHandler();
+        }
+        
+        function setupButtonHandler() {
+            updateStatus('Setting up button handler');
+            const button = document.querySelector('.btn-login');
+            if (button) {
+                button.addEventListener('click', function(e) {
+                    updateStatus('Button clicked directly');
+                    console.log('Login button clicked');
+                    e.preventDefault();
+                    
+                    // Get form data
+                    const username = document.getElementById('username').value;
+                    const password = document.getElementById('password').value;
+                    
+                    if (!username || !password) {
+                        updateStatus('Missing credentials');
+                        return;
+                    }
+                    
+                    // Trigger AJAX login directly
+                    performAjaxLogin(username, password, button);
+                });
+                updateStatus('Button handler attached');
+            } else {
+                updateStatus('Login button not found');
+            }
+        }
+        
+        function performAjaxLogin(username, password, button) {
+            updateStatus('Performing AJAX login with: ' + username);
+            button.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Signing In...';
+            button.disabled = true;
+            
+            const formData = new FormData();
+            formData.append('username', username);
+            formData.append('password', password);
+            
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '/auth/login', true);
+            xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+            
+            xhr.onreadystatechange = function() {
+                updateStatus('XHR State: ' + xhr.readyState + ', Status: ' + xhr.status);
+                console.log('XHR state change:', xhr.readyState, xhr.status);
+                
+                if (xhr.readyState === 4) {
+                    updateStatus('Response received - Status: ' + xhr.status);
+                    console.log('Full XHR response:', xhr.responseText);
+                    
+                    if (xhr.status === 200) {
+                        try {
+                            const response = JSON.parse(xhr.responseText);
+                            console.log('Parsed JSON response:', response);
+                            updateStatus('Success: ' + response.success + ', Redirect: ' + response.redirect);
+                            
+                            if (response.success && response.redirect) {
+                                updateStatus('Login successful! Redirecting in 2 seconds...');
+                                setTimeout(() => {
+                                    updateStatus('Executing redirect now');
+                                    window.location.href = response.redirect;
+                                }, 2000);
+                            } else {
+                                updateStatus('Login failed - invalid response');
+                                button.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>Sign In';
+                                button.disabled = false;
+                            }
+                        } catch (e) {
+                            updateStatus('JSON parse error: ' + e.message);
+                            console.error('Parse error:', e);
+                            button.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>Sign In';
+                            button.disabled = false;
+                        }
+                    } else {
+                        updateStatus('HTTP error: ' + xhr.status);
+                        button.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>Sign In';
+                        button.disabled = false;
+                    }
+                }
+            };
+            
+            xhr.onerror = function() {
+                updateStatus('XHR Error occurred');
+                button.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>Sign In';
+                button.disabled = false;
+            };
+            
+            updateStatus('Sending XHR request');
+            xhr.send(formData);
+        }
+        
+        updateStatus('Form handler setup completed');
     </script>
 </body>
 </html>
