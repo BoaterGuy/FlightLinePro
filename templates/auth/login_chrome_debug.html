@@ -273,6 +273,69 @@
             consoleLog.scrollTop = consoleLog.scrollHeight;
         };
         
+        // Define performAjaxLogin function first
+        function performAjaxLogin(username, password, button) {
+            updateStatus('Performing AJAX login with: ' + username);
+            button.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Signing In...';
+            button.disabled = true;
+            
+            const formData = new FormData();
+            formData.append('username', username);
+            formData.append('password', password);
+            
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '/auth/login', true);
+            xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+            
+            xhr.onreadystatechange = function() {
+                updateStatus('XHR State: ' + xhr.readyState + ', Status: ' + xhr.status);
+                console.log('XHR state change:', xhr.readyState, xhr.status);
+                
+                if (xhr.readyState === 4) {
+                    updateStatus('Response received - Status: ' + xhr.status);
+                    console.log('Full XHR response:', xhr.responseText);
+                    
+                    if (xhr.status === 200) {
+                        try {
+                            const response = JSON.parse(xhr.responseText);
+                            console.log('Parsed JSON response:', response);
+                            updateStatus('Success: ' + response.success + ', Redirect: ' + response.redirect);
+                            
+                            if (response.success && response.redirect) {
+                                updateStatus('Login successful! Redirecting in 2 seconds...');
+                                setTimeout(() => {
+                                    updateStatus('Executing redirect now');
+                                    window.location.href = response.redirect;
+                                }, 2000);
+                            } else {
+                                updateStatus('Login failed - invalid response');
+                                button.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>Sign In';
+                                button.disabled = false;
+                            }
+                        } catch (e) {
+                            updateStatus('JSON parse error: ' + e.message);
+                            console.error('Parse error:', e);
+                            button.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>Sign In';
+                            button.disabled = false;
+                        }
+                    } else {
+                        updateStatus('HTTP error: ' + xhr.status);
+                        button.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>Sign In';
+                        button.disabled = false;
+                    }
+                }
+            };
+            
+            xhr.onerror = function() {
+                updateStatus('XHR Error occurred');
+                button.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>Sign In';
+                button.disabled = false;
+            };
+            
+            updateStatus('Sending XHR request');
+            xhr.send(formData);
+        }
+        
         function testLogin() {
             updateStatus('Manual test login triggered');
             console.log('Test login function called');
@@ -438,68 +501,6 @@
             } else {
                 updateStatus('Login button not found');
             }
-        }
-        
-        function performAjaxLogin(username, password, button) {
-            updateStatus('Performing AJAX login with: ' + username);
-            button.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Signing In...';
-            button.disabled = true;
-            
-            const formData = new FormData();
-            formData.append('username', username);
-            formData.append('password', password);
-            
-            const xhr = new XMLHttpRequest();
-            xhr.open('POST', '/auth/login', true);
-            xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
-            
-            xhr.onreadystatechange = function() {
-                updateStatus('XHR State: ' + xhr.readyState + ', Status: ' + xhr.status);
-                console.log('XHR state change:', xhr.readyState, xhr.status);
-                
-                if (xhr.readyState === 4) {
-                    updateStatus('Response received - Status: ' + xhr.status);
-                    console.log('Full XHR response:', xhr.responseText);
-                    
-                    if (xhr.status === 200) {
-                        try {
-                            const response = JSON.parse(xhr.responseText);
-                            console.log('Parsed JSON response:', response);
-                            updateStatus('Success: ' + response.success + ', Redirect: ' + response.redirect);
-                            
-                            if (response.success && response.redirect) {
-                                updateStatus('Login successful! Redirecting in 2 seconds...');
-                                setTimeout(() => {
-                                    updateStatus('Executing redirect now');
-                                    window.location.href = response.redirect;
-                                }, 2000);
-                            } else {
-                                updateStatus('Login failed - invalid response');
-                                button.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>Sign In';
-                                button.disabled = false;
-                            }
-                        } catch (e) {
-                            updateStatus('JSON parse error: ' + e.message);
-                            console.error('Parse error:', e);
-                            button.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>Sign In';
-                            button.disabled = false;
-                        }
-                    } else {
-                        updateStatus('HTTP error: ' + xhr.status);
-                        button.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>Sign In';
-                        button.disabled = false;
-                    }
-                }
-            };
-            
-            xhr.onerror = function() {
-                updateStatus('XHR Error occurred');
-                button.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>Sign In';
-                button.disabled = false;
-            };
-            
-            updateStatus('Sending XHR request');
-            xhr.send(formData);
         }
         
         updateStatus('Form handler setup completed');
