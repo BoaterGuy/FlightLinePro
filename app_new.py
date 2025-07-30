@@ -70,9 +70,10 @@ app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
 # Initialize the app with extensions
 db.init_app(app)
 login_manager.init_app(app)
-login_manager.login_view = 'auth.login'
-login_manager.login_message = 'Please log in to access FLAPS.'
-login_manager.login_message_category = 'info'
+# TEMPORARY: Disable automatic login redirects to fix browser cookie issue
+# login_manager.login_view = 'auth.login'
+# login_manager.login_message = 'Please log in to access FLAPS.'
+# login_manager.login_message_category = 'info'
 
 # Add user_loader function with enhanced debugging
 @login_manager.user_loader
