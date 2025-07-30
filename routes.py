@@ -222,6 +222,12 @@ def serve_professional_gantt_js():
     return send_from_directory('static', 'professional_gantt.js', mimetype='application/javascript')
 
 
+@app.route('/test-auth')
+@login_required
+def test_auth():
+    """Simple test route to verify authentication is working"""
+    return f"✅ SUCCESS: Logged in as {current_user.username} (Role: {current_user.role}, Tail: {current_user.assigned_tail})"
+
 @app.route('/debug-session')
 def debug_session():
     """Debug endpoint to check session data"""
