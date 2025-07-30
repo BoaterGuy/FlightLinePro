@@ -189,51 +189,16 @@
             }
         });
         
-        // Simple form handler that forces redirect after successful login
+        // Simplified form handler for better browser compatibility
         document.getElementById('loginForm').addEventListener('submit', function(e) {
-            e.preventDefault();
-            
-            const formData = new FormData(this);
             const button = this.querySelector('.btn-login');
             
-            // Show loading state
+            // Show loading state but don't prevent form submission
             button.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Signing In...';
             button.disabled = true;
             
-            fetch('/auth/login', {
-                method: 'POST',
-                body: formData,
-                credentials: 'include',
-                redirect: 'manual'  // Handle redirect manually
-            })
-            .then(response => {
-                if (response.status === 302 || response.type === 'opaqueredirect') {
-                    // Login successful, redirect to main page
-                    window.location.replace('/');
-                } else if (response.ok) {
-                    // Check if we can access the main page (might already be logged in)
-                    return fetch('/', { credentials: 'include' });
-                } else {
-                    // Login failed, reload page to show errors
-                    window.location.reload();
-                }
-            })
-            .then(response => {
-                if (response && response.ok) {
-                    // Already logged in, go to main page
-                    window.location.replace('/');
-                } else if (response) {
-                    // Reload to show login errors
-                    window.location.reload();
-                }
-            })
-            .catch(error => {
-                console.log('Login error:', error);
-                // Reset button and reload
-                button.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>Sign In';
-                button.disabled = false;
-                window.location.reload();
-            });
+            // Let the form submit naturally - Flask will handle the redirect
+            // This works better across all browsers including Chrome
         });
     </script>
 </body>
