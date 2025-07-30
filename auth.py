@@ -54,9 +54,68 @@ def login():
                     next_page = request.args.get('next')
                     target_url = next_page if next_page else '/'
                     
-                    # Always use server-side redirect for better browser compatibility
-                    logging.info(f"Login successful - performing server redirect to {target_url}")
-                    return redirect(target_url)
+                    # For Chrome compatibility, use meta refresh instead of redirect
+                    logging.info(f"Login successful - performing meta refresh redirect to {target_url}")
+                    
+                    # Create a success page with meta refresh for Chrome compatibility
+                    success_html = f'''
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="refresh" content="0;url={target_url}">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Successful - Redirecting...</title>
+    <style>
+        body {{
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
+            color: white;
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+        }}
+        .success-container {{
+            text-align: center;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            padding: 2rem;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }}
+        .spinner {{
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }}
+        @keyframes spin {{
+            0% {{ transform: rotate(0deg); }}
+            100% {{ transform: rotate(360deg); }}
+        }}
+    </style>
+</head>
+<body>
+    <div class="success-container">
+        <div class="spinner"></div>
+        <h2>Login Successful!</h2>
+        <p>Redirecting to FLAPS...</p>
+        <p><small>If you are not redirected automatically, <a href="{target_url}" style="color: #60a5fa;">click here</a>.</small></p>
+    </div>
+    <script>
+        // Fallback redirect for extra compatibility
+        setTimeout(function() {{
+            window.location.href = '{target_url}';
+        }}, 1000);
+    </script>
+</body>
+</html>'''
+                    return success_html
                 else:
                     flash('Your account has been deactivated. Please contact your administrator.', 'error')
                     logging.warning(f"User {username} account is deactivated")
