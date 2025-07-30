@@ -67,8 +67,8 @@ def login():
             flash('Invalid username or password.', 'error')
             logging.warning(f"User not found: {username}")
     
-    # Always use clean login template for better compatibility
-    return render_template('auth/login_clean.html')
+    # Use the direct redirect template for better compatibility
+    return render_template('auth/login_direct_redirect.html')
 
 @auth_bp.route('/logout')
 @login_required
