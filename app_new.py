@@ -23,15 +23,37 @@ login_manager = LoginManager()
 app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "flaps-dev-secret-key")
 
-# Configure session cookie settings for better browser compatibility
-app.config['SESSION_COOKIE_SECURE'] = False  # Set to True in production with HTTPS
-app.config['SESSION_COOKIE_HTTPONLY'] = True
-app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
-app.config['SESSION_COOKIE_DOMAIN'] = None  # Allow localhost
-app.config['REMEMBER_COOKIE_SECURE'] = False  # Set to True in production with HTTPS
-app.config['REMEMBER_COOKIE_HTTPONLY'] = True
+# Detect if running in production (Replit deployment)
+is_production = os.environ.get('REPLIT_DEPLOYMENT') == '1' or os.environ.get('REPL_SLUG') is not None
+
+# Configure session cookie settings with environment detection
+if is_production:
+    # Production HTTPS configuration for Replit
+    app.config['SESSION_COOKIE_SECURE'] = True  # HTTPS required
+    app.config['SESSION_COOKIE_HTTPONLY'] = True
+    app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'  # Allow cross-site requests
+    app.config['SESSION_COOKIE_DOMAIN'] = None  # Auto-detect domain
+    app.config['REMEMBER_COOKIE_SECURE'] = True  # HTTPS required
+    app.config['REMEMBER_COOKIE_HTTPONLY'] = True
+    app.config['REMEMBER_COOKIE_SAMESITE'] = 'Lax'
+    logging.info("Production cookie configuration applied (HTTPS/Secure)")
+else:
+    # Development configuration for localhost
+    app.config['SESSION_COOKIE_SECURE'] = False  # HTTP allowed
+    app.config['SESSION_COOKIE_HTTPONLY'] = True
+    app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+    app.config['SESSION_COOKIE_DOMAIN'] = None  # Allow localhost
+    app.config['REMEMBER_COOKIE_SECURE'] = False  # HTTP allowed
+    app.config['REMEMBER_COOKIE_HTTPONLY'] = True
+    app.config['REMEMBER_COOKIE_SAMESITE'] = 'Lax'
+    logging.info("Development cookie configuration applied (HTTP/Non-secure)")
+
+# Common cookie settings
 app.config['REMEMBER_COOKIE_DURATION'] = timedelta(days=365)
 app.config['REMEMBER_COOKIE_REFRESH_EACH_REQUEST'] = False
+app.config['SESSION_COOKIE_NAME'] = 'flaps_session'
+app.config['REMEMBER_COOKIE_NAME'] = 'flaps_remember'
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
 # Enable CORS for API endpoints with credentials support

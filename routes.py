@@ -221,6 +221,30 @@ def serve_professional_gantt_js():
     return send_from_directory('static', 'professional_gantt.js', mimetype='application/javascript')
 
 
+@app.route('/debug-session')
+def debug_session():
+    """Debug endpoint to check session data"""
+    from flask import request
+    
+    debug_info = {
+        'current_user_authenticated': current_user.is_authenticated if hasattr(current_user, 'is_authenticated') else False,
+        'current_user_id': getattr(current_user, 'id', None),
+        'current_user_username': getattr(current_user, 'username', None),
+        'session_data': dict(session),
+        'cookies': dict(request.cookies),
+        'headers': dict(request.headers),
+        'is_production': os.environ.get('REPLIT_DEPLOYMENT') == '1',
+        'app_config': {
+            'SESSION_COOKIE_SECURE': app.config.get('SESSION_COOKIE_SECURE'),
+            'SESSION_COOKIE_HTTPONLY': app.config.get('SESSION_COOKIE_HTTPONLY'),
+            'SESSION_COOKIE_SAMESITE': app.config.get('SESSION_COOKIE_SAMESITE'),
+            'SESSION_COOKIE_DOMAIN': app.config.get('SESSION_COOKIE_DOMAIN'),
+            'REMEMBER_COOKIE_SECURE': app.config.get('REMEMBER_COOKIE_SECURE'),
+        }
+    }
+    
+    return jsonify(debug_info)
+
 @app.route('/timeline-gantt')
 @login_required
 def timeline_gantt():
