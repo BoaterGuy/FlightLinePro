@@ -1031,12 +1031,15 @@ def get_fullcalendar_data():
             users = User.query.filter_by(is_active=True).all()
             logging.info(f"Admin user accessing all {len(users)} active users")
         elif current_user.role == 'commander':
-            # Commander can see their team members (assigned to this commander)
+            # Commander can see their team members AND themselves
             users = User.query.filter(
-                User.commander_id == current_user.id,
+                db.or_(
+                    User.commander_id == current_user.id,
+                    User.id == current_user.id
+                ),
                 User.is_active == True
             ).all()
-            logging.info(f"Commander {current_user.username} accessing their team of {len(users)} crew members")
+            logging.info(f"Commander {current_user.username} accessing their team of {len(users)} crew members (including self)")
         elif current_user.role in ['crew_scheduler', 'scheduler']:
             # Schedulers can see all users
             users = User.query.filter_by(is_active=True).all()
@@ -1093,9 +1096,23 @@ def get_fullcalendar_data():
 # Professional Gantt API Endpoints
 @app.route('/api/gantt-schedule')
 def get_gantt_schedule():
-    """Get comprehensive schedule data for professional Gantt chart"""
+    """Get comprehensive schedule data for professional Gantt chart with role-based filtering"""
     try:
-        # Query all schedule blocks with pilot information
+        # Role-based filtering for schedule blocks
+        if current_user.role == 'admin':
+            # Admin sees all schedule blocks
+            user_filter = User.is_active == True
+        elif current_user.role == 'commander':
+            # Commander sees their team's schedule blocks AND their own
+            user_filter = db.or_(
+                User.commander_id == current_user.id,
+                User.id == current_user.id
+            )
+        else:
+            # Other roles see only their own schedule blocks
+            user_filter = User.id == current_user.id
+        
+        # Query schedule blocks with pilot information and role-based filtering
         schedule_blocks = db.session.query(
             ScheduleBlock.id.label('blockId'),
             ScheduleBlock.start_date.label('startDate'),
@@ -1110,7 +1127,7 @@ def get_gantt_schedule():
             User.first_name,
             User.last_name,
             User.username
-        ).join(User, User.id == ScheduleBlock.user_id).all()
+        ).join(User, User.id == ScheduleBlock.user_id).filter(user_filter).all()
         
         # Transform to JSON format
         result = []
@@ -1273,12 +1290,15 @@ def get_all_pilots():
             pilots = User.query.filter_by(is_active=True).all()
             logging.info(f"Admin user accessing all {len(pilots)} active users")
         elif current_user.role == 'commander':
-            # Commander sees only their assigned crew members
+            # Commander sees their assigned crew members AND themselves
             pilots = User.query.filter(
-                User.commander_id == current_user.id,
+                db.or_(
+                    User.commander_id == current_user.id,
+                    User.id == current_user.id
+                ),
                 User.is_active == True
             ).all()
-            logging.info(f"Commander {current_user.username} accessing their team of {len(pilots)} crew members")
+            logging.info(f"Commander {current_user.username} accessing their team of {len(pilots)} crew members (including self)")
         else:
             # Regular users see only themselves
             pilots = [current_user]
