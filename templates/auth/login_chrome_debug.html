@@ -248,27 +248,36 @@
                 updateStatus('XHR State: ' + xhr.readyState + ', Status: ' + xhr.status);
                 
                 if (xhr.readyState === 4) {
+                    updateStatus('Response text length: ' + xhr.responseText.length);
+                    console.log('Full response:', xhr.responseText);
+                    
                     if (xhr.status === 200) {
-                        updateStatus('Login response received - parsing JSON');
+                        updateStatus('Login response received - checking content');
                         try {
                             const response = JSON.parse(xhr.responseText);
+                            updateStatus('Parsed JSON: success=' + response.success + ', redirect=' + response.redirect);
                             if (response.success && response.redirect) {
                                 updateStatus('Login successful - navigating to: ' + response.redirect);
-                                window.location.href = response.redirect;
+                                setTimeout(() => {
+                                    window.location.href = response.redirect;
+                                }, 1000);
                             } else {
-                                updateStatus('Login failed - reloading page');
-                                window.location.reload();
+                                updateStatus('Login failed - invalid response format');
+                                button.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>Sign In';
+                                button.disabled = false;
                             }
                         } catch (e) {
-                            updateStatus('Non-JSON response - login failed');
-                            window.location.reload();
+                            updateStatus('JSON parse error: ' + e.message);
+                            updateStatus('Raw response: ' + xhr.responseText.substring(0, 100));
+                            console.error('Parse error:', e);
+                            console.log('Response text:', xhr.responseText);
+                            button.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>Sign In';
+                            button.disabled = false;
                         }
-                    } else if (xhr.status === 302) {
-                        updateStatus('Got redirect - navigating to homepage');
-                        window.location.href = '/';
                     } else {
-                        updateStatus('Unexpected status: ' + xhr.status);
-                        window.location.reload();
+                        updateStatus('HTTP error: ' + xhr.status + ' ' + xhr.statusText);
+                        button.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>Sign In';
+                        button.disabled = false;
                     }
                 }
             };
