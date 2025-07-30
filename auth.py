@@ -54,14 +54,9 @@ def login():
                     next_page = request.args.get('next')
                     target_url = next_page if next_page else '/'
                     
-                    # For AJAX requests (Chrome debug), return success response
-                    if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or 'Chrome' in request.headers.get('User-Agent', ''):
-                        logging.info(f"AJAX login success - returning JSON response for redirect to {target_url}")
-                        from flask import jsonify
-                        return jsonify({'success': True, 'redirect': target_url}), 200
-                    else:
-                        logging.info(f"Standard login - redirecting to {target_url}")
-                        return redirect(target_url)
+                    # Always use server-side redirect for better browser compatibility
+                    logging.info(f"Login successful - performing server redirect to {target_url}")
+                    return redirect(target_url)
                 else:
                     flash('Your account has been deactivated. Please contact your administrator.', 'error')
                     logging.warning(f"User {username} account is deactivated")
@@ -72,11 +67,8 @@ def login():
             flash('Invalid username or password.', 'error')
             logging.warning(f"User not found: {username}")
     
-    # Serve debug version for Chrome testing
-    if 'Chrome' in request.headers.get('User-Agent', ''):
-        return render_template('auth/login_chrome_debug.html')
-    else:
-        return render_template('auth/login_clean.html')
+    # Always use clean login template for better compatibility
+    return render_template('auth/login_clean.html')
 
 @auth_bp.route('/logout')
 @login_required
