@@ -52,11 +52,21 @@ login_manager.login_view = 'auth.login'
 login_manager.login_message = 'Please log in to access FLAPS.'
 login_manager.login_message_category = 'info'
 
-# Add user_loader function
+# Add user_loader function with enhanced debugging
 @login_manager.user_loader
 def load_user(user_id):
     from models import User
-    return User.query.get(int(user_id))
+    logging.debug(f"Loading user with ID: {user_id}")
+    try:
+        user = User.query.get(int(user_id))
+        if user:
+            logging.debug(f"User loaded successfully: {user.username}")
+        else:
+            logging.debug(f"User not found with ID: {user_id}")
+        return user
+    except Exception as e:
+        logging.error(f"Error loading user {user_id}: {e}")
+        return None
 
 # Create tables and seed initial data
 with app.app_context():
