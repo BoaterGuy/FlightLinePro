@@ -275,13 +275,13 @@
         
         function testLogin() {
             updateStatus('Manual test login triggered');
+            console.log('Test login function called');
             document.getElementById('username').value = 'commander';
             document.getElementById('password').value = 'password123';
             
-            // Trigger the form submission manually
-            const form = document.getElementById('loginForm');
-            const submitEvent = new Event('submit', { bubbles: true, cancelable: true });
-            form.dispatchEvent(submitEvent);
+            // Get the button and trigger AJAX directly
+            const button = document.querySelector('.btn-login');
+            performAjaxLogin('commander', 'password123', button);
         }
         
         // Password visibility toggle
@@ -418,15 +418,18 @@
                     updateStatus('Button clicked directly');
                     console.log('Login button clicked');
                     e.preventDefault();
+                    e.stopPropagation();
                     
                     // Get form data
                     const username = document.getElementById('username').value;
                     const password = document.getElementById('password').value;
                     
                     if (!username || !password) {
-                        updateStatus('Missing credentials');
+                        updateStatus('Missing credentials - please enter username and password');
                         return;
                     }
+                    
+                    updateStatus('Got credentials: ' + username + ' / ' + (password ? 'password provided' : 'no password'));
                     
                     // Trigger AJAX login directly
                     performAjaxLogin(username, password, button);
