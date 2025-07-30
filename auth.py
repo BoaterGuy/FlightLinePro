@@ -52,7 +52,7 @@ def login():
                     
                     # Handle redirect based on request type
                     next_page = request.args.get('next')
-                    target_url = next_page if next_page else '/'
+                    target_url = next_page if next_page else '/timeline-gantt'
                     
                     # For Chrome compatibility, use meta refresh instead of redirect
                     logging.info(f"Login successful - performing meta refresh redirect to {target_url}")
@@ -63,7 +63,7 @@ def login():
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="refresh" content="0;url={target_url}">
+    <meta http-equiv="refresh" content="1;url={target_url}">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login Successful - Redirecting...</title>
     <style>
