@@ -253,7 +253,7 @@ def debug_session():
     return jsonify(debug_info)
 
 @app.route('/timeline-gantt')
-@login_required
+# @login_required  # Temporarily disabled - using manual auth check below
 def timeline_gantt():
     """Serve the timeline Gantt chart page with team-based access control"""
     logging.info(f"🎯 TIMELINE ACCESS: current_user.is_authenticated = {current_user.is_authenticated}")
