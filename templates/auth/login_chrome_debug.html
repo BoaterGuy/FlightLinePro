@@ -227,17 +227,60 @@
             updateStatus('Password visibility toggled');
         });
         
-        // Form submission with detailed debugging
+        // Form submission with Chrome-specific handling
         document.getElementById('loginForm').addEventListener('submit', function(e) {
-            updateStatus('Form submitted');
+            e.preventDefault(); // Prevent default to handle manually
+            updateStatus('Form submitted - handling manually');
             document.getElementById('formStatus').textContent = 'Submitting...';
             
             const button = this.querySelector('.btn-login');
             button.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Signing In...';
             button.disabled = true;
             
-            // NO preventDefault() - let it submit naturally
-            updateStatus('Form submitting naturally');
+            const formData = new FormData(this);
+            
+            // Use XMLHttpRequest for better Chrome compatibility
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '/auth/login', true);
+            xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+            
+            xhr.onreadystatechange = function() {
+                updateStatus('XHR State: ' + xhr.readyState + ', Status: ' + xhr.status);
+                
+                if (xhr.readyState === 4) {
+                    if (xhr.status === 200) {
+                        updateStatus('Login response received - parsing JSON');
+                        try {
+                            const response = JSON.parse(xhr.responseText);
+                            if (response.success && response.redirect) {
+                                updateStatus('Login successful - navigating to: ' + response.redirect);
+                                window.location.href = response.redirect;
+                            } else {
+                                updateStatus('Login failed - reloading page');
+                                window.location.reload();
+                            }
+                        } catch (e) {
+                            updateStatus('Non-JSON response - login failed');
+                            window.location.reload();
+                        }
+                    } else if (xhr.status === 302) {
+                        updateStatus('Got redirect - navigating to homepage');
+                        window.location.href = '/';
+                    } else {
+                        updateStatus('Unexpected status: ' + xhr.status);
+                        window.location.reload();
+                    }
+                }
+            };
+            
+            xhr.onerror = function() {
+                updateStatus('XHR Error occurred');
+                button.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>Sign In';
+                button.disabled = false;
+            };
+            
+            updateStatus('Sending XHR request');
+            xhr.send(formData);
         });
         
         // Monitor for any JavaScript errors

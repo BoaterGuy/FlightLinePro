@@ -50,14 +50,18 @@ def login():
                     logging.info(f"✓ User {user.username} ({user.role}) logged in successfully")
                     logging.info(f"Session data: role={session.get('user_role')}, permissions={session.get('user_permissions')}")
                     
-                    # Redirect to main FLAPS interface (always the scheduling chart)
+                    # Handle redirect based on request type
                     next_page = request.args.get('next')
-                    if next_page:
-                        logging.info(f"Redirecting to next page: {next_page}")
-                        return redirect(next_page)
+                    target_url = next_page if next_page else '/'
+                    
+                    # For AJAX requests (Chrome debug), return success response
+                    if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or 'Chrome' in request.headers.get('User-Agent', ''):
+                        logging.info(f"AJAX login success - returning JSON response for redirect to {target_url}")
+                        from flask import jsonify
+                        return jsonify({'success': True, 'redirect': target_url}), 200
                     else:
-                        logging.info("Redirecting to main homepage")
-                        return redirect('/')
+                        logging.info(f"Standard login - redirecting to {target_url}")
+                        return redirect(target_url)
                 else:
                     flash('Your account has been deactivated. Please contact your administrator.', 'error')
                     logging.warning(f"User {username} account is deactivated")
