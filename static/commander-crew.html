@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FLAPS - Commander Crew Management</title>
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: white;
+        }
+        
+        .container-fluid {
+            padding: 2rem;
+        }
+        
+        .header-section {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+        
+        .crew-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .crew-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+        }
+        
+        .search-section {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .btn-flaps {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 0.5rem 1.5rem;
+            font-weight: 600;
+            color: white;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-flaps:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+            color: white;
+        }
+        
+        .btn-success-flaps {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        
+        .btn-danger-flaps {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+        
+        .form-control {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            color: white;
+            padding: 0.75rem;
+        }
+        
+        .form-control:focus {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.5);
+            box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        .form-control::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+        
+        .badge {
+            font-size: 0.8rem;
+            padding: 0.4rem 0.8rem;
+        }
+        
+        .status-active { background: #10b981; }
+        .status-inactive { background: #6b7280; }
+        
+        .loading-spinner {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: rgba(255, 255, 255, 0.7);
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <!-- Header Section -->
+        <div class="header-section">
+            <h1><i class="fas fa-users me-3"></i>Commander Crew Management</h1>
+            <p class="mb-0">Manage your assigned crew members, search for available crew, and add new team members</p>
+        </div>
+        
+        <!-- Search and Add Section -->
+        <div class="search-section">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5><i class="fas fa-search me-2"></i>Search Available Crew</h5>
+                    <div class="input-group mb-3">
+                        <input type="text" class="form-control" id="searchInput" placeholder="Search by name, email, or employee ID...">
+                        <button class="btn btn-flaps" type="button" onclick="searchCrew()">
+                            <i class="fas fa-search"></i> Search
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <h5><i class="fas fa-user-plus me-2"></i>Add New Crew Member</h5>
+                    <button class="btn btn-success-flaps" onclick="showCreateCrewModal()">
+                        <i class="fas fa-plus me-2"></i>Create New Crew Member
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Search Results -->
+            <div id="searchResults" style="display: none;">
+                <h6 class="mt-4"><i class="fas fa-list me-2"></i>Available Crew Members</h6>
+                <div id="searchResultsContainer"></div>
+            </div>
+        </div>
+        
+        <!-- Current Team Section -->
+        <div class="row">
+            <div class="col-12">
+                <h3><i class="fas fa-users me-2"></i>Your Current Team</h3>
+                <div id="currentTeamContainer">
+                    <div class="loading-spinner">
+                        <i class="fas fa-spinner fa-spin fa-2x"></i>
+                        <p class="mt-2">Loading your team members...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Create Crew Member Modal -->
+    <div class="modal fade" id="createCrewModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content" style="background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.2);">
+                <div class="modal-header" style="border-bottom: 1px solid rgba(255, 255, 255, 0.2);">
+                    <h5 class="modal-title text-white"><i class="fas fa-user-plus me-2"></i>Create New Crew Member</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="createCrewForm">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label class="form-label text-white">First Name *</label>
+                                <input type="text" class="form-control" name="first_name" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-white">Last Name *</label>
+                                <input type="text" class="form-control" name="last_name" required>
+                            </div>
+                        </div>
+                        <div class="row mt-3">
+                            <div class="col-md-6">
+                                <label class="form-label text-white">Username *</label>
+                                <input type="text" class="form-control" name="username" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-white">Email *</label>
+                                <input type="email" class="form-control" name="email" required>
+                            </div>
+                        </div>
+                        <div class="row mt-3">
+                            <div class="col-md-6">
+                                <label class="form-label text-white">Role *</label>
+                                <select class="form-control" name="role" required>
+                                    <option value="">Select Role</option>
+                                    <option value="pilot">Pilot</option>
+                                    <option value="cabin_server">Cabin Server</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-white">Pilot Position</label>
+                                <select class="form-control" name="pilot_position">
+                                    <option value="">Select Position</option>
+                                    <option value="Captain">Captain</option>
+                                    <option value="First Officer">First Officer</option>
+                                    <option value="SIC">SIC</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row mt-3">
+                            <div class="col-md-6">
+                                <label class="form-label text-white">Employee ID</label>
+                                <input type="text" class="form-control" name="employee_id">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-white">Work Phone</label>
+                                <input type="tel" class="form-control" name="work_phone">
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer" style="border-top: 1px solid rgba(255, 255, 255, 0.2);">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-success-flaps" onclick="createCrewMember()">
+                        <i class="fas fa-save me-2"></i>Create Crew Member
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentTeam = [];
+        let searchResults = [];
+        
+        // Load current team on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadCurrentTeam();
+        });
+        
+        // Load commander's current team
+        async function loadCurrentTeam() {
+            try {
+                const response = await fetch('/api/pilots');
+                if (response.ok) {
+                    currentTeam = await response.json();
+                    displayCurrentTeam();
+                } else {
+                    showError('Failed to load current team');
+                }
+            } catch (error) {
+                console.error('Error loading team:', error);
+                showError('Error loading team data');
+            }
+        }
+        
+        // Display current team members
+        function displayCurrentTeam() {
+            const container = document.getElementById('currentTeamContainer');
+            
+            if (currentTeam.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-users-slash fa-3x mb-3"></i>
+                        <h5>No Team Members Assigned</h5>
+                        <p>Search for available crew members or create new ones to build your team.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '';
+            currentTeam.forEach(member => {
+                const fullName = `${member.first_name || ''} ${member.last_name || ''}`.trim() || member.username;
+                const statusBadge = member.is_active ? 
+                    '<span class="badge status-active">Active</span>' : 
+                    '<span class="badge status-inactive">Inactive</span>';
+                
+                html += `
+                    <div class="crew-card">
+                        <div class="row align-items-center">
+                            <div class="col-md-3">
+                                <h6 class="mb-1">${fullName}</h6>
+                                <small class="text-muted">${member.username}</small>
+                            </div>
+                            <div class="col-md-2">
+                                <span class="badge bg-primary">${member.role || 'No Role'}</span>
+                            </div>
+                            <div class="col-md-2">
+                                ${member.pilot_position ? `<span class="badge bg-info">${member.pilot_position}</span>` : ''}
+                            </div>
+                            <div class="col-md-2">
+                                ${statusBadge}
+                            </div>
+                            <div class="col-md-3 text-end">
+                                <button class="btn btn-sm btn-flaps me-2" onclick="viewCrewMember(${member.id})">
+                                    <i class="fas fa-eye"></i> View
+                                </button>
+                                <button class="btn btn-sm btn-danger-flaps" onclick="removeFromTeam(${member.id})">
+                                    <i class="fas fa-user-times"></i> Remove
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        // Search for available crew members
+        async function searchCrew() {
+            const searchTerm = document.getElementById('searchInput').value.trim();
+            if (!searchTerm) {
+                alert('Please enter a search term');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/search-crew?q=${encodeURIComponent(searchTerm)}`);
+                if (response.ok) {
+                    searchResults = await response.json();
+                    displaySearchResults();
+                } else {
+                    showError('Failed to search crew members');
+                }
+            } catch (error) {
+                console.error('Error searching crew:', error);
+                showError('Error searching crew members');
+            }
+        }
+        
+        // Display search results
+        function displaySearchResults() {
+            const container = document.getElementById('searchResultsContainer');
+            const resultsSection = document.getElementById('searchResults');
+            
+            if (searchResults.length === 0) {
+                container.innerHTML = '<p class="text-muted">No available crew members found matching your search.</p>';
+                resultsSection.style.display = 'block';
+                return;
+            }
+            
+            let html = '';
+            searchResults.forEach(member => {
+                const fullName = `${member.first_name || ''} ${member.last_name || ''}`.trim() || member.username;
+                const isAlreadyOnTeam = currentTeam.some(tm => tm.id === member.id);
+                
+                html += `
+                    <div class="crew-card">
+                        <div class="row align-items-center">
+                            <div class="col-md-4">
+                                <h6 class="mb-1">${fullName}</h6>
+                                <small class="text-muted">${member.email || member.username}</small>
+                            </div>
+                            <div class="col-md-2">
+                                <span class="badge bg-primary">${member.role || 'No Role'}</span>
+                            </div>
+                            <div class="col-md-2">
+                                ${member.pilot_position ? `<span class="badge bg-info">${member.pilot_position}</span>` : ''}
+                            </div>
+                            <div class="col-md-2">
+                                ${member.is_active ? '<span class="badge status-active">Available</span>' : '<span class="badge status-inactive">Inactive</span>'}
+                            </div>
+                            <div class="col-md-2 text-end">
+                                ${isAlreadyOnTeam ? 
+                                    '<span class="badge bg-success">On Your Team</span>' :
+                                    `<button class="btn btn-sm btn-success-flaps" onclick="addToTeam(${member.id})">
+                                        <i class="fas fa-user-plus"></i> Add
+                                    </button>`
+                                }
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+            resultsSection.style.display = 'block';
+        }
+        
+        // Add crew member to team
+        async function addToTeam(memberId) {
+            try {
+                const response = await fetch(`/api/add-to-team/${memberId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                
+                if (response.ok) {
+                    showSuccess('Crew member added to your team successfully');
+                    loadCurrentTeam();
+                    // Refresh search results to update status
+                    if (document.getElementById('searchInput').value.trim()) {
+                        searchCrew();
+                    }
+                } else {
+                    const data = await response.json();
+                    showError(data.error || 'Failed to add crew member to team');
+                }
+            } catch (error) {
+                console.error('Error adding to team:', error);
+                showError('Error adding crew member to team');
+            }
+        }
+        
+        // Remove crew member from team
+        async function removeFromTeam(memberId) {
+            if (!confirm('Are you sure you want to remove this crew member from your team?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/remove-from-team/${memberId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                
+                if (response.ok) {
+                    showSuccess('Crew member removed from your team');
+                    loadCurrentTeam();
+                } else {
+                    const data = await response.json();
+                    showError(data.error || 'Failed to remove crew member from team');
+                }
+            } catch (error) {
+                console.error('Error removing from team:', error);
+                showError('Error removing crew member from team');
+            }
+        }
+        
+        // Show create crew modal
+        function showCreateCrewModal() {
+            new bootstrap.Modal(document.getElementById('createCrewModal')).show();
+        }
+        
+        // Create new crew member
+        async function createCrewMember() {
+            const form = document.getElementById('createCrewForm');
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+            
+            try {
+                const response = await fetch('/api/create-crew-member-commander', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                if (response.ok) {
+                    showSuccess('New crew member created and added to your team');
+                    bootstrap.Modal.getInstance(document.getElementById('createCrewModal')).hide();
+                    form.reset();
+                    loadCurrentTeam();
+                } else {
+                    const error = await response.json();
+                    showError(error.error || 'Failed to create crew member');
+                }
+            } catch (error) {
+                console.error('Error creating crew member:', error);
+                showError('Error creating crew member');
+            }
+        }
+        
+        // View crew member details (placeholder)
+        function viewCrewMember(memberId) {
+            // This could open a detailed view modal or redirect to settings page
+            window.location.href = '/settings#crew-member-' + memberId;
+        }
+        
+        // Utility functions
+        function showSuccess(message) {
+            // Simple alert for now - could be replaced with toast notifications
+            alert('Success: ' + message);
+        }
+        
+        function showError(message) {
+            alert('Error: ' + message);
+        }
+    </script>
+</body>
+</html>

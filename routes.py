@@ -5,6 +5,7 @@ from flask import jsonify, make_response, send_from_directory, request, redirect
 from flask_login import login_required, current_user
 from app_new import app, db
 from models import User, PilotSchedule, ScheduleBlock, DutyType, TailNumber, CrewTransfer
+from werkzeug.security import generate_password_hash
 from auth import auth_bp, require_permission
 
 
@@ -411,6 +412,180 @@ def get_pilots_old():
         pilots_data.append(pilot_data)
     
     return jsonify(pilots_data)
+
+
+@app.route('/commander-crew')
+@login_required
+def commander_crew():
+    """Commander crew management interface"""
+    if current_user.role != 'commander':
+        flash('Access denied. Commander role required.', 'error')
+        return redirect('/')
+    
+    return send_from_directory('static', 'commander-crew.html')
+
+
+@app.route('/api/search-crew')
+@login_required
+def search_crew():
+    """Search for available crew members (admin/commander only)"""
+    if current_user.role not in ['admin', 'commander']:
+        return jsonify({'error': 'Access denied'}), 403
+    
+    search_term = request.args.get('q', '').strip()
+    if not search_term:
+        return jsonify([])
+    
+    try:
+        # Search users who are not already assigned to a commander (available for assignment)
+        query = User.query.filter(
+            User.is_active == True,
+            User.role.in_(['pilot', 'cabin_server']),
+            db.or_(
+                User.commander_id == None,
+                User.commander_id != current_user.id if current_user.role == 'commander' else False
+            ),
+            db.or_(
+                User.first_name.ilike(f'%{search_term}%'),
+                User.last_name.ilike(f'%{search_term}%'),
+                User.username.ilike(f'%{search_term}%'),
+                User.email.ilike(f'%{search_term}%'),
+                User.employee_id.ilike(f'%{search_term}%')
+            )
+        )
+        
+        available_crew = query.all()
+        
+        result = []
+        for member in available_crew:
+            result.append({
+                'id': member.id,
+                'username': member.username,
+                'first_name': member.first_name,
+                'last_name': member.last_name,
+                'email': member.email,
+                'role': member.role,
+                'pilot_position': member.pilot_position,
+                'employee_id': member.employee_id,
+                'is_active': member.is_active
+            })
+        
+        logging.info(f"Search for '{search_term}' returned {len(result)} available crew members")
+        return jsonify(result)
+        
+    except Exception as e:
+        logging.error(f"Error searching crew: {e}")
+        return jsonify({'error': 'Search failed'}), 500
+
+
+@app.route('/api/add-to-team/<int:member_id>', methods=['POST'])
+@login_required
+def add_to_team(member_id):
+    """Add crew member to commander's team"""
+    if current_user.role != 'commander':
+        return jsonify({'error': 'Access denied. Commander role required.'}), 403
+    
+    try:
+        member = User.query.get_or_404(member_id)
+        
+        # Check if member is available (not assigned to another commander)
+        if member.commander_id and member.commander_id != current_user.id:
+            return jsonify({'error': 'This crew member is already assigned to another commander'}), 400
+        
+        # Assign to current commander
+        member.commander_id = current_user.id
+        db.session.commit()
+        
+        logging.info(f"Commander {current_user.username} added {member.username} to their team")
+        return jsonify({'success': True, 'message': 'Crew member added to team successfully'})
+        
+    except Exception as e:
+        logging.error(f"Error adding member to team: {e}")
+        db.session.rollback()
+        return jsonify({'error': 'Failed to add crew member to team'}), 500
+
+
+@app.route('/api/remove-from-team/<int:member_id>', methods=['POST'])
+@login_required
+def remove_from_team(member_id):
+    """Remove crew member from commander's team"""
+    if current_user.role != 'commander':
+        return jsonify({'error': 'Access denied. Commander role required.'}), 403
+    
+    try:
+        member = User.query.get_or_404(member_id)
+        
+        # Check if member is on current commander's team
+        if member.commander_id != current_user.id:
+            return jsonify({'error': 'This crew member is not on your team'}), 400
+        
+        # Remove from team
+        member.commander_id = None
+        db.session.commit()
+        
+        logging.info(f"Commander {current_user.username} removed {member.username} from their team")
+        return jsonify({'success': True, 'message': 'Crew member removed from team successfully'})
+        
+    except Exception as e:
+        logging.error(f"Error removing member from team: {e}")
+        db.session.rollback()
+        return jsonify({'error': 'Failed to remove crew member from team'}), 500
+
+
+@app.route('/api/create-crew-member-commander', methods=['POST'])
+@login_required
+def create_crew_member_commander():
+    """Create new crew member and assign to commander"""
+    if current_user.role != 'commander':
+        return jsonify({'error': 'Access denied. Commander role required.'}), 403
+    
+    try:
+        data = request.json
+        if not data:
+            return jsonify({'error': 'No data provided'}), 400
+        
+        # Validate required fields
+        required_fields = ['first_name', 'last_name', 'username', 'email', 'role']
+        for field in required_fields:
+            if not data.get(field):
+                return jsonify({'error': f'{field.replace("_", " ").title()} is required'}), 400
+        
+        # Check if username or email already exists
+        if User.query.filter_by(username=data['username']).first():
+            return jsonify({'error': 'Username already exists'}), 400
+        if User.query.filter_by(email=data['email']).first():
+            return jsonify({'error': 'Email already exists'}), 400
+        
+        # Create new user
+        new_user = User(
+            username=data['username'],
+            email=data['email'],
+            first_name=data['first_name'],
+            last_name=data['last_name'],
+            role=data['role'],
+            pilot_position=data.get('pilot_position'),
+            employee_id=data.get('employee_id'),
+            work_phone=data.get('work_phone'),
+            commander_id=current_user.id,  # Assign to current commander
+            is_active=True,
+            password_hash=generate_password_hash('temp123')  # Temporary password
+        )
+        
+        db.session.add(new_user)
+        db.session.commit()
+        
+        logging.info(f"Commander {current_user.username} created new crew member: {new_user.username}")
+        return jsonify({
+            'success': True, 
+            'message': 'Crew member created successfully',
+            'user_id': new_user.id,
+            'temp_password': 'temp123'
+        })
+        
+    except Exception as e:
+        logging.error(f"Error creating crew member: {e}")
+        db.session.rollback()
+        return jsonify({'error': 'Failed to create crew member'}), 500
 
 
 @app.route('/api/pilots', methods=['POST'])
@@ -856,12 +1031,12 @@ def get_fullcalendar_data():
             users = User.query.filter_by(is_active=True).all()
             logging.info(f"Admin user accessing all {len(users)} active users")
         elif current_user.role == 'commander':
-            # Commander can see their team members
+            # Commander can see their team members (assigned to this commander)
             users = User.query.filter(
-                User.assigned_tail == current_user.assigned_tail,
+                User.commander_id == current_user.id,
                 User.is_active == True
             ).all()
-            logging.info(f"Commander user accessing {len(users)} team members for tail {current_user.assigned_tail}")
+            logging.info(f"Commander {current_user.username} accessing their team of {len(users)} crew members")
         elif current_user.role in ['crew_scheduler', 'scheduler']:
             # Schedulers can see all users
             users = User.query.filter_by(is_active=True).all()
@@ -1090,10 +1265,24 @@ def get_schedule_statistics():
 
 @app.route('/api/pilots', methods=['GET'])
 def get_all_pilots():
-    """Enhanced API endpoint to get all pilots with full crew information"""
+    """Enhanced API endpoint to get pilots with role-based filtering"""
     try:
-        # Get all pilots with their information
-        pilots = User.query.all()
+        # Role-based access control for pilot data
+        if current_user.role == 'admin':
+            # Admin sees all active users
+            pilots = User.query.filter_by(is_active=True).all()
+            logging.info(f"Admin user accessing all {len(pilots)} active users")
+        elif current_user.role == 'commander':
+            # Commander sees only their assigned crew members
+            pilots = User.query.filter(
+                User.commander_id == current_user.id,
+                User.is_active == True
+            ).all()
+            logging.info(f"Commander {current_user.username} accessing their team of {len(pilots)} crew members")
+        else:
+            # Regular users see only themselves
+            pilots = [current_user]
+            logging.info(f"User {current_user.username} accessing own data only")
         
         result = []
         for pilot in pilots:
