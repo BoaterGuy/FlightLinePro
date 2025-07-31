@@ -286,6 +286,11 @@ def direct_timeline():
     
     return render_template_string(template_content)
 
+@app.route('/login-direct')
+def login_direct():
+    """Direct login page that handles authentication flow in one place"""
+    return send_from_directory('static', 'login-direct.html')
+
 
 @app.route('/timeline_gantt.js')
 def serve_timeline_gantt_js():
