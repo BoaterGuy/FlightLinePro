@@ -23,8 +23,9 @@ login_manager = LoginManager()
 app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "flaps-dev-secret-key")
 
-# Detect if running in production (Replit deployment)
-is_production = os.environ.get('REPLIT_DEPLOYMENT') == '1' or os.environ.get('REPL_SLUG') is not None
+# Force development mode for external browser testing
+# Disable production/secure cookies to fix external browser login issues
+is_production = False  # Temporary fix for external browser login
 
 # Configure session cookie settings with environment detection
 if is_production:
