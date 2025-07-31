@@ -275,16 +275,13 @@ def timeline_gantt():
     return send_from_directory('static', 'timeline_gantt.html')
 
 @app.route('/direct-timeline')
-@login_required
+@login_required  
 def direct_timeline():
-    """Direct access timeline that bypasses browser cookie issues"""
+    """Full-featured timeline with server-side rendering to bypass cookie issues"""
     logging.info(f"Direct timeline access: User {current_user.username}, Role: {current_user.role}")
     
-    from flask import render_template_string
-    with open('templates/direct_timeline.html', 'r') as f:
-        template_content = f.read()
-    
-    return render_template_string(template_content)
+    # Serve the full timeline_gantt.html with all features
+    return send_from_directory('static', 'timeline_gantt.html')
 
 @app.route('/login-direct')
 def login_direct():

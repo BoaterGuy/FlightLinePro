@@ -39,15 +39,15 @@ if is_production:
     app.config['REMEMBER_COOKIE_SAMESITE'] = 'Lax'
     logging.info("Production cookie configuration applied (HTTPS/Secure)")
 else:
-    # Development configuration for localhost
+    # Development configuration for external browser access
     app.config['SESSION_COOKIE_SECURE'] = False  # HTTP allowed
-    app.config['SESSION_COOKIE_HTTPONLY'] = True
-    app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+    app.config['SESSION_COOKIE_HTTPONLY'] = False  # Allow JavaScript access
+    app.config['SESSION_COOKIE_SAMESITE'] = None  # Allow cross-site requests
     app.config['SESSION_COOKIE_DOMAIN'] = None  # Allow localhost
     app.config['REMEMBER_COOKIE_SECURE'] = False  # HTTP allowed
-    app.config['REMEMBER_COOKIE_HTTPONLY'] = True
-    app.config['REMEMBER_COOKIE_SAMESITE'] = 'Lax'
-    logging.info("Development cookie configuration applied (HTTP/Non-secure)")
+    app.config['REMEMBER_COOKIE_HTTPONLY'] = False  # Allow JavaScript access
+    app.config['REMEMBER_COOKIE_SAMESITE'] = None  # Allow cross-site requests
+    logging.info("Development cookie configuration applied (HTTP/Non-secure, External Browser Compatible)")
 
 # Common cookie settings
 app.config['REMEMBER_COOKIE_DURATION'] = timedelta(days=365)
