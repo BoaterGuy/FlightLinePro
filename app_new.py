@@ -118,6 +118,17 @@ with app.app_context():
         from flask import send_file
         return send_file('cache_buster.html')
     
+    # Redirect old auth routes to new simple auth system
+    @app.route('/auth/login')
+    def redirect_to_simple_login():
+        from flask import redirect, url_for
+        return redirect(url_for('simple_auth.simple_login'))
+    
+    @app.route('/')
+    def redirect_root_to_simple():
+        from flask import redirect, url_for
+        return redirect(url_for('simple_auth.simple_login'))
+    
     # Seed initial duty types if they don't exist
     if models.DutyType.query.count() == 0:
         duty_types = [
