@@ -68,7 +68,7 @@ def simple_login():
             logging.info(f"Simple login success: {user.username}")
             
             # Redirect to timeline
-            next_page = request.args.get('next', '/simple-timeline')
+            next_page = request.args.get('next', '/simple-auth/simple-timeline')
             return redirect(next_page)
         else:
             flash('Invalid username or password.', 'error')
