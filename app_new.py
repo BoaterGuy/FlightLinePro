@@ -103,6 +103,10 @@ with app.app_context():
     db.create_all()
     logging.info("Database tables created successfully")
     
+    # Register simple authentication blueprint
+    from simple_auth import simple_auth_bp
+    app.register_blueprint(simple_auth_bp, url_prefix='/simple-auth')
+    
     # Seed initial duty types if they don't exist
     if models.DutyType.query.count() == 0:
         duty_types = [
