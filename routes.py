@@ -253,36 +253,38 @@ def debug_session():
     return jsonify(debug_info)
 
 @app.route('/timeline-gantt')
-# @login_required  # Temporarily disabled - using manual auth check below
+@login_required
 def timeline_gantt():
     """Serve the timeline Gantt chart page with team-based access control"""
-    logging.info(f"🎯 TIMELINE ACCESS: current_user.is_authenticated = {current_user.is_authenticated}")
-    logging.info(f"🎯 TIMELINE ACCESS: current_user object = {current_user}")
-    logging.info(f"🎯 TIMELINE ACCESS: Session contents = {dict(session)}")
-    logging.info(f"🎯 TIMELINE ACCESS: Flask-Login user_id = {session.get('_user_id', 'NOT FOUND')}")
+    logging.info(f"✅ TIMELINE GRANTED: User {current_user.username}, Role: {current_user.role}, Tail: {current_user.assigned_tail}")
     
-    if current_user.is_authenticated:
-        logging.info(f"✅ TIMELINE GRANTED: User {current_user.username}, Role: {current_user.role}, Tail: {current_user.assigned_tail}")
-        
-        # Check base permissions
-        if current_user.role == 'admin':
-            has_permission = True
-        elif current_user.role == 'commander':
-            has_permission = current_user.has_permission('view_team', current_user.assigned_tail)
-        elif current_user.role in ['pilot', 'cabin_server']:
-            has_permission = current_user.has_permission('view_team_readonly', current_user.assigned_tail)
-        else:
-            has_permission = False
-        
-        if not has_permission:
-            logging.warning(f"User {current_user.username} denied timeline access - no tail assignment or insufficient permissions")
-            return redirect(url_for('auth.login'))
-        
-        logging.info(f"Timeline access granted to user {current_user.username}")
-        return send_from_directory('static', 'timeline_gantt.html')
+    # Check base permissions
+    if current_user.role == 'admin':
+        has_permission = True
+    elif current_user.role == 'commander':
+        has_permission = current_user.has_permission('view_team', current_user.assigned_tail)
+    elif current_user.role in ['pilot', 'cabin_server']:
+        has_permission = current_user.has_permission('view_team_readonly', current_user.assigned_tail)
     else:
-        logging.error("❌ TIMELINE DENIED: User not authenticated - @login_required failed!")
+        has_permission = False
+    
+    if not has_permission:
+        logging.warning(f"User {current_user.username} denied timeline access - insufficient permissions")
         return redirect(url_for('auth.login'))
+    
+    return send_from_directory('static', 'timeline_gantt.html')
+
+@app.route('/direct-timeline')
+@login_required
+def direct_timeline():
+    """Direct access timeline that bypasses browser cookie issues"""
+    logging.info(f"Direct timeline access: User {current_user.username}, Role: {current_user.role}")
+    
+    from flask import render_template_string
+    with open('templates/direct_timeline.html', 'r') as f:
+        template_content = f.read()
+    
+    return render_template_string(template_content)
 
 
 @app.route('/timeline_gantt.js')

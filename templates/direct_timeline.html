@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FLAPS - Direct Access Timeline</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- vis-timeline CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis-timeline-graph2d.min.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            --glass-bg: rgba(30, 41, 59, 0.8);
+            --glass-border: rgba(100, 116, 139, 0.2);
+            --primary-blue: #3b82f6;
+            --accent-orange: #f97316;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            min-height: 100vh;
+            color: #e2e8f0;
+        }
+
+        .navbar {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .user-info {
+            color: #e2e8f0;
+            font-size: 0.9rem;
+            background: rgba(59, 130, 246, 0.1);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        .timeline-container {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+
+        /* Timeline Styling */
+        .vis-timeline {
+            background-color: transparent !important;
+        }
+
+        .vis-panel {
+            background-color: rgba(30, 41, 59, 0.9) !important;
+            border-color: rgba(100, 116, 139, 0.3) !important;
+        }
+
+        .vis-labelset .vis-label {
+            background-color: rgba(30, 41, 59, 0.8) !important;
+            color: #e2e8f0 !important;
+            border-color: rgba(100, 116, 139, 0.3) !important;
+        }
+
+        .vis-time-axis .vis-text {
+            color: #e2e8f0 !important;
+        }
+
+        /* Assignment styling */
+        .assignment-P { background: #1e40af !important; color: white !important; }
+        .assignment-S { background: #3b82f6 !important; color: white !important; }
+        .assignment-H { background: #ea580c !important; color: white !important; }
+        .assignment-V { background: #eab308 !important; color: black !important; }
+        .assignment-T { background: #7c3aed !important; color: white !important; }
+        .assignment-R { background: #7c2d12 !important; color: white !important; }
+        .assignment-I { background: #059669 !important; color: white !important; }
+        .assignment-X { background: #dc2626 !important; color: white !important; }
+
+        .success-message {
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            color: #22c55e;
+            padding: 1rem;
+            border-radius: 12px;
+            margin: 1rem 0;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg">
+        <div class="container-fluid">
+            <span class="navbar-brand text-light">
+                <i class="fas fa-plane me-2"></i>FLAPS - Direct Access
+            </span>
+            
+            <div class="user-info">
+                <i class="fas fa-user me-2"></i>{{ current_user.username }}
+                <small class="text-muted ms-2">({{ current_user.role }})</small>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container-fluid">
+        <div class="success-message">
+            <h4><i class="fas fa-check-circle me-2"></i>Authentication Successful!</h4>
+            <p>Welcome {{ current_user.first_name or current_user.username }}! Your session is working perfectly.</p>
+        </div>
+        
+        <div class="timeline-container">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5><i class="fas fa-calendar-alt me-2"></i>Flight Schedule Timeline</h5>
+                <div class="btn-group" role="group">
+                    <button class="btn btn-sm btn-outline-light" onclick="timeline.fit()">
+                        <i class="fas fa-expand-arrows-alt me-1"></i>Fit All
+                    </button>
+                    <button class="btn btn-sm btn-outline-light" onclick="refreshData()">
+                        <i class="fas fa-sync me-1"></i>Refresh
+                    </button>
+                </div>
+            </div>
+            
+            <div id="timeline" style="height: 500px;"></div>
+        </div>
+        
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="card bg-dark border-secondary">
+                    <div class="card-header">
+                        <h6><i class="fas fa-info-circle me-2"></i>Legend</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3"><span class="badge assignment-P">P</span> PIC (Pilot in Command)</div>
+                            <div class="col-md-3"><span class="badge assignment-S">S</span> SIC (Second in Command)</div>
+                            <div class="col-md-3"><span class="badge assignment-H">H</span> Cabin Server</div>
+                            <div class="col-md-3"><span class="badge assignment-V">V</span> Vacation</div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-md-3"><span class="badge assignment-T">T</span> Training</div>
+                            <div class="col-md-3"><span class="badge assignment-R">R</span> Recurrent</div>
+                            <div class="col-md-3"><span class="badge assignment-I">I</span> Incentive</div>
+                            <div class="col-md-3"><span class="badge assignment-X">X</span> Requested Off</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- vis-timeline JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis-timeline-graph2d.min.js"></script>
+    
+    <script>
+        let timeline;
+        
+        // Initialize timeline on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeTimeline();
+        });
+        
+        function initializeTimeline() {
+            const container = document.getElementById('timeline');
+            
+            // Timeline options
+            const options = {
+                groupOrder: 'id',
+                editable: true,
+                stack: false,
+                showMajorLabels: true,
+                showMinorLabels: true,
+                timeAxis: {scale: 'day', step: 1},
+                format: {
+                    minorLabels: {
+                        day: 'D',
+                        month: 'MMM'
+                    },
+                    majorLabels: {
+                        day: 'MMMM YYYY',
+                        month: 'YYYY'
+                    }
+                },
+                margin: {
+                    item: 10,
+                    axis: 20
+                },
+                orientation: 'top'
+            };
+            
+            // Sample data (will be replaced with real data)
+            const groups = [
+                {id: 1, content: 'Commander'},
+                {id: 2, content: 'Pilot 2'},
+                {id: 3, content: 'Pilot 3'}
+            ];
+            
+            const items = [
+                {id: 1, group: 1, content: 'P', start: new Date(), end: new Date(Date.now() + 3*24*60*60*1000), className: 'assignment-P'},
+                {id: 2, group: 2, content: 'S', start: new Date(Date.now() + 24*60*60*1000), end: new Date(Date.now() + 4*24*60*60*1000), className: 'assignment-S'},
+                {id: 3, group: 3, content: 'V', start: new Date(Date.now() + 7*24*60*60*1000), end: new Date(Date.now() + 14*24*60*60*1000), className: 'assignment-V'}
+            ];
+            
+            // Create timeline
+            timeline = new vis.Timeline(container, items, groups, options);
+            
+            // Load real data
+            loadTimelineData();
+        }
+        
+        function loadTimelineData() {
+            fetch('/api/gantt-schedule')
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Timeline data loaded:', data);
+                    
+                    if (data && data.length > 0) {
+                        const groups = [];
+                        const items = [];
+                        
+                        data.forEach(pilot => {
+                            // Add pilot as group
+                            groups.push({
+                                id: pilot.pilot_id,
+                                content: pilot.pilot_name
+                            });
+                            
+                            // Add assignments as items
+                            if (pilot.assignments && pilot.assignments.length > 0) {
+                                pilot.assignments.forEach((assignment, index) => {
+                                    items.push({
+                                        id: `${pilot.pilot_id}_${index}`,
+                                        group: pilot.pilot_id,
+                                        content: assignment.duty_code,
+                                        start: new Date(assignment.start_date),
+                                        end: new Date(assignment.end_date),
+                                        className: `assignment-${assignment.duty_code}`,
+                                        title: `${pilot.pilot_name}: ${assignment.duty_code} (${assignment.start_date} to ${assignment.end_date})`
+                                    });
+                                });
+                            }
+                        });
+                        
+                        timeline.setGroups(groups);
+                        timeline.setItems(items);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading timeline data:', error);
+                });
+        }
+        
+        function refreshData() {
+            loadTimelineData();
+        }
+    </script>
+    
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
