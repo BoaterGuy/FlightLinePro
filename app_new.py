@@ -107,6 +107,17 @@ with app.app_context():
     from simple_auth import simple_auth_bp
     app.register_blueprint(simple_auth_bp, url_prefix='/simple-auth')
     
+    # Add cache-busting routes for testing
+    @app.route('/cache-test')
+    def cache_test():
+        import time
+        return f"Cache test - Current time: {time.time()}"
+    
+    @app.route('/cache-buster')
+    def cache_buster():
+        from flask import send_file
+        return send_file('cache_buster.html')
+    
     # Seed initial duty types if they don't exist
     if models.DutyType.query.count() == 0:
         duty_types = [
