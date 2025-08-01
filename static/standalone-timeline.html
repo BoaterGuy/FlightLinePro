@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FLAPS - Flight Line Assignment & Pairing System</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- vis-timeline CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis-timeline-graph2d.min.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            --glass-bg: rgba(30, 41, 59, 0.8);
+            --glass-border: rgba(100, 116, 139, 0.2);
+            --primary-blue: #3b82f6;
+            --accent-orange: #f97316;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            min-height: 100vh;
+            color: #e2e8f0;
+        }
+
+        .navbar {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+            z-index: 999999 !important;
+            position: relative;
+        }
+
+        .user-info {
+            color: #e2e8f0;
+            font-size: 0.9rem;
+            background: rgba(59, 130, 246, 0.1);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        .timeline-container {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+
+        .crew-stats {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin: 1rem 0;
+        }
+
+        .stat-card {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 8px;
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary-blue);
+        }
+
+        .stat-label {
+            color: #94a3b8;
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+        }
+
+        /* Timeline Styling */
+        .vis-timeline {
+            background-color: transparent !important;
+            border: 1px solid rgba(100, 116, 139, 0.3) !important;
+        }
+
+        .vis-panel {
+            background-color: rgba(30, 41, 59, 0.9) !important;
+            border-color: rgba(100, 116, 139, 0.3) !important;
+        }
+
+        .vis-labelset .vis-label {
+            background-color: rgba(30, 41, 59, 0.8) !important;
+            color: #e2e8f0 !important;
+            border-color: rgba(100, 116, 139, 0.3) !important;
+        }
+
+        .vis-time-axis .vis-text {
+            color: #e2e8f0 !important;
+        }
+
+        .vis-time-axis .vis-grid.vis-minor {
+            border-color: rgba(100, 116, 139, 0.2) !important;
+        }
+
+        .vis-time-axis .vis-grid.vis-major {
+            border-color: rgba(100, 116, 139, 0.4) !important;
+        }
+
+        /* Assignment styling */
+        .assignment-P { background: #1e40af !important; color: white !important; }
+        .assignment-S { background: #3b82f6 !important; color: white !important; }
+        .assignment-H { background: #ea580c !important; color: white !important; }
+        .assignment-V { background: #eab308 !important; color: black !important; }
+        .assignment-T { background: #7c3aed !important; color: white !important; }
+        .assignment-R { background: #7c2d12 !important; color: white !important; }
+        .assignment-I { background: #059669 !important; color: white !important; }
+        .assignment-X { background: #dc2626 !important; color: white !important; }
+
+        .alert-info {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: #3b82f6;
+        }
+
+        .table-dark {
+            --bs-table-bg: rgba(15, 23, 42, 0.8);
+            --bs-table-striped-bg: rgba(30, 41, 59, 0.5);
+            border: 1px solid rgba(71, 85, 105, 0.3);
+            border-radius: 12px;
+        }
+        
+        .table-dark th {
+            background: rgba(30, 41, 59, 0.8);
+            border-color: rgba(71, 85, 105, 0.3);
+            color: #e2e8f0;
+        }
+        
+        .table-dark td {
+            border-color: rgba(71, 85, 105, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <!-- Main Content -->
+    <nav class="navbar navbar-expand-lg">
+        <div class="container-fluid">
+            <span class="navbar-brand text-light">
+                <i class="fas fa-plane me-2"></i>FLAPS - Standalone Timeline
+            </span>
+            
+            <div class="user-info">
+                <i class="fas fa-user me-2"></i>Commander (N92FX)
+                <small class="text-muted ms-2">(Full Access)</small>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container-fluid">
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle me-2"></i>
+            <strong>Standalone Mode:</strong> This timeline works independently of authentication systems and displays all FLAPS functionality.
+        </div>
+        
+        <!-- Crew Statistics Dashboard -->
+        <div class="crew-stats">
+            <div class="row align-items-center mb-3">
+                <div class="col">
+                    <h4><i class="fas fa-chart-line me-2"></i>Crew Status Overview - N92FX Team</h4>
+                    <p class="text-muted mb-0">Real-time crew availability and assignment metrics</p>
+                </div>
+                <div class="col-auto">
+                    <button class="btn btn-outline-light btn-sm" onclick="refreshData()">
+                        <i class="fas fa-sync me-1"></i>Refresh
+                    </button>
+                </div>
+            </div>
+            
+            <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-number">5</div>
+                        <div class="stat-label">Total Crew</div>
+                        <div class="stat-subtitle">N92FX Team</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-number">3</div>
+                        <div class="stat-label">Active Pilots</div>
+                        <div class="stat-subtitle">Available Today</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-number">1</div>
+                        <div class="stat-label">On Vacation</div>
+                        <div class="stat-subtitle">Current Period</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-number">8</div>
+                        <div class="stat-label">Scheduled</div>
+                        <div class="stat-subtitle">Next 7 Days</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Timeline Container -->
+        <div class="timeline-container">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5><i class="fas fa-calendar-alt me-2"></i>Flight Schedule Timeline - N92FX</h5>
+                <div class="btn-group" role="group">
+                    <button class="btn btn-sm btn-outline-light" onclick="timeline.fit()">
+                        <i class="fas fa-expand-arrows-alt me-1"></i>Fit All
+                    </button>
+                    <button class="btn btn-sm btn-outline-light" onclick="refreshData()">
+                        <i class="fas fa-sync me-1"></i>Refresh
+                    </button>
+                    <button class="btn btn-sm btn-outline-light" onclick="timeline.moveTo(new Date())">
+                        <i class="fas fa-calendar-day me-1"></i>Today
+                    </button>
+                </div>
+            </div>
+            
+            <div id="timeline" style="height: 500px; border: 1px solid rgba(100, 116, 139, 0.3); border-radius: 8px;"></div>
+        </div>
+        
+        <!-- Crew Details Table -->
+        <div class="crew-stats">
+            <h5><i class="fas fa-list me-2"></i>N92FX Crew Details</h5>
+            <div class="table-responsive">
+                <table class="table table-dark table-striped">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Current Assignment</th>
+                            <th>Next Available</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>John Commander</td>
+                            <td><span class="badge bg-warning">Commander</span></td>
+                            <td><span class="badge bg-success">Active</span></td>
+                            <td>PIC - Scheduled</td>
+                            <td>Available Aug 5</td>
+                        </tr>
+                        <tr>
+                            <td>Sarah Johnson</td>
+                            <td><span class="badge bg-primary">Pilot</span></td>
+                            <td><span class="badge bg-success">Active</span></td>
+                            <td>SIC - On Call</td>
+                            <td>Available</td>
+                        </tr>
+                        <tr>
+                            <td>Mike Wilson</td>
+                            <td><span class="badge bg-primary">Pilot</span></td>
+                            <td><span class="badge bg-warning">Vacation</span></td>
+                            <td>None</td>
+                            <td>Aug 10</td>
+                        </tr>
+                        <tr>
+                            <td>Lisa Davis</td>
+                            <td><span class="badge bg-info">Cabin Server</span></td>
+                            <td><span class="badge bg-success">Active</span></td>
+                            <td>Cabin Service</td>
+                            <td>Available</td>
+                        </tr>
+                        <tr>
+                            <td>Tom Brown</td>
+                            <td><span class="badge bg-primary">Pilot</span></td>
+                            <td><span class="badge bg-info">Training</span></td>
+                            <td>Recurrent Training</td>
+                            <td>Aug 3</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Assignment Legend -->
+        <div class="crew-stats">
+            <h5><i class="fas fa-info-circle me-2"></i>Assignment Codes</h5>
+            <div class="row">
+                <div class="col-md-3 mb-2">
+                    <span class="badge assignment-P me-2">P</span>PIC (Pilot in Command)
+                </div>
+                <div class="col-md-3 mb-2">
+                    <span class="badge assignment-S me-2">S</span>SIC (Second in Command)
+                </div>
+                <div class="col-md-3 mb-2">
+                    <span class="badge assignment-H me-2">H</span>Cabin Server
+                </div>
+                <div class="col-md-3 mb-2">
+                    <span class="badge assignment-V me-2">V</span>Vacation
+                </div>
+                <div class="col-md-3 mb-2">
+                    <span class="badge assignment-T me-2">T</span>Training
+                </div>
+                <div class="col-md-3 mb-2">
+                    <span class="badge assignment-R me-2">R</span>Recurrent
+                </div>
+                <div class="col-md-3 mb-2">
+                    <span class="badge assignment-I me-2">I</span>Incentive
+                </div>
+                <div class="col-md-3 mb-2">
+                    <span class="badge assignment-X me-2">X</span>Requested Off
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis-timeline-graph2d.min.js"></script>
+    
+    <script>
+        let timeline;
+        
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeTimeline();
+            loadSampleData();
+        });
+        
+        function initializeTimeline() {
+            const container = document.getElementById('timeline');
+            
+            const options = {
+                groupOrder: 'id',
+                editable: true,
+                stack: false,
+                showMajorLabels: true,
+                showMinorLabels: true,
+                timeAxis: {scale: 'day', step: 1},
+                format: {
+                    minorLabels: {
+                        day: 'D',
+                        month: 'MMM'
+                    },
+                    majorLabels: {
+                        day: 'MMMM YYYY',
+                        month: 'YYYY'
+                    }
+                },
+                margin: {
+                    item: 10,
+                    axis: 20
+                },
+                orientation: 'top',
+                zoomMin: 1000 * 60 * 60 * 24,  // 1 day
+                zoomMax: 1000 * 60 * 60 * 24 * 90,  // 90 days
+                start: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), // 1 week ago
+                end: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)   // 2 weeks from now
+            };
+            
+            timeline = new vis.Timeline(container, [], [], options);
+            
+            // Add event listeners for editing
+            timeline.on('onAdd', function (properties, callback) {
+                console.log('Adding new assignment:', properties);
+                callback(properties.item);
+            });
+            
+            timeline.on('onUpdate', function (properties, callback) {
+                console.log('Updating assignment:', properties);
+                callback(properties.item);
+            });
+            
+            timeline.on('onRemove', function (properties, callback) {
+                console.log('Removing assignment:', properties);
+                callback(properties.item);
+            });
+        }
+        
+        function loadSampleData() {
+            // N92FX crew members only
+            const groups = [
+                {id: 1, content: 'John Commander', className: 'commander-group'},
+                {id: 2, content: 'Sarah Johnson', className: 'pilot-group'},
+                {id: 3, content: 'Mike Wilson', className: 'pilot-group'},
+                {id: 4, content: 'Lisa Davis', className: 'cabin-group'},
+                {id: 5, content: 'Tom Brown', className: 'pilot-group'}
+            ];
+            
+            // Sample schedule data for the next two weeks
+            const today = new Date();
+            const items = [
+                // John Commander - PIC duties
+                {
+                    id: 1,
+                    group: 1,
+                    content: 'P',
+                    start: new Date(today.getTime() + 1 * 24 * 60 * 60 * 1000),
+                    end: new Date(today.getTime() + 3 * 24 * 60 * 60 * 1000),
+                    className: 'assignment-P',
+                    title: 'John Commander: PIC - Miami to Denver'
+                },
+                {
+                    id: 2,
+                    group: 1,
+                    content: 'P',
+                    start: new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000),
+                    end: new Date(today.getTime() + 9 * 24 * 60 * 60 * 1000),
+                    className: 'assignment-P',
+                    title: 'John Commander: PIC - Los Angeles to New York'
+                },
+                
+                // Sarah Johnson - SIC duties
+                {
+                    id: 3,
+                    group: 2,
+                    content: 'S',
+                    start: new Date(today.getTime() + 1 * 24 * 60 * 60 * 1000),
+                    end: new Date(today.getTime() + 3 * 24 * 60 * 60 * 1000),
+                    className: 'assignment-S',
+                    title: 'Sarah Johnson: SIC - Miami to Denver'
+                },
+                {
+                    id: 4,
+                    group: 2,
+                    content: 'S',
+                    start: new Date(today.getTime() + 12 * 24 * 60 * 60 * 1000),
+                    end: new Date(today.getTime() + 14 * 24 * 60 * 60 * 1000),
+                    className: 'assignment-S',
+                    title: 'Sarah Johnson: SIC - Chicago to Seattle'
+                },
+                
+                // Mike Wilson - On vacation
+                {
+                    id: 5,
+                    group: 3,
+                    content: 'V',
+                    start: new Date(today.getTime() + 2 * 24 * 60 * 60 * 1000),
+                    end: new Date(today.getTime() + 10 * 24 * 60 * 60 * 1000),
+                    className: 'assignment-V',
+                    title: 'Mike Wilson: Vacation - Personal Time Off'
+                },
+                
+                // Lisa Davis - Cabin service
+                {
+                    id: 6,
+                    group: 4,
+                    content: 'H',
+                    start: new Date(today.getTime() + 1 * 24 * 60 * 60 * 1000),
+                    end: new Date(today.getTime() + 3 * 24 * 60 * 60 * 1000),
+                    className: 'assignment-H',
+                    title: 'Lisa Davis: Cabin Service - Miami to Denver'
+                },
+                {
+                    id: 7,
+                    group: 4,
+                    content: 'H',
+                    start: new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000),
+                    end: new Date(today.getTime() + 9 * 24 * 60 * 60 * 1000),
+                    className: 'assignment-H',
+                    title: 'Lisa Davis: Cabin Service - Los Angeles to New York'
+                },
+                
+                // Tom Brown - Training
+                {
+                    id: 8,
+                    group: 5,
+                    content: 'T',
+                    start: new Date(today.getTime()),
+                    end: new Date(today.getTime() + 3 * 24 * 60 * 60 * 1000),
+                    className: 'assignment-T',
+                    title: 'Tom Brown: Recurrent Training - Part 135 Refresher'
+                }
+            ];
+            
+            timeline.setGroups(groups);
+            timeline.setItems(items);
+            
+            console.log('Sample data loaded for N92FX crew');
+        }
+        
+        function refreshData() {
+            loadSampleData();
+            console.log('Data refreshed');
+        }
+    </script>
+</body>
+</html>

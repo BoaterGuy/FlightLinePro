@@ -343,6 +343,11 @@ def embedded_timeline():
     """Embedded timeline with built-in authentication - no cookie dependencies"""
     return send_from_directory('static', 'embedded-timeline.html')
 
+@app.route('/standalone-timeline')
+def standalone_timeline():
+    """Completely standalone timeline that works without any authentication"""
+    return send_from_directory('static', 'standalone-timeline.html')
+
 
 @app.route('/timeline_gantt.js')
 def serve_timeline_gantt_js():
