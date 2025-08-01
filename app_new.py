@@ -23,31 +23,30 @@ login_manager = LoginManager()
 app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "flaps-dev-secret-key")
 
-# Force development mode for external browser testing
-# Disable production/secure cookies to fix external browser login issues
-is_production = False  # Temporary fix for external browser login
+# Auto-detect production environment for Replit HTTPS deployment
+is_production = os.environ.get('REPL_DEPLOYMENT') == 'true' or 'repl.co' in os.environ.get('REPLIT_DOMAINS', '')
 
 # Configure session cookie settings with environment detection
 if is_production:
-    # Production HTTPS configuration for Replit
+    # Production HTTPS configuration for Replit deployment
     app.config['SESSION_COOKIE_SECURE'] = True  # HTTPS required
-    app.config['SESSION_COOKIE_HTTPONLY'] = True
-    app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'  # Allow cross-site requests
+    app.config['SESSION_COOKIE_HTTPONLY'] = True  # Secure cookies
+    app.config['SESSION_COOKIE_SAMESITE'] = 'None'  # Required for external HTTPS access
     app.config['SESSION_COOKIE_DOMAIN'] = None  # Auto-detect domain
     app.config['REMEMBER_COOKIE_SECURE'] = True  # HTTPS required
-    app.config['REMEMBER_COOKIE_HTTPONLY'] = True
-    app.config['REMEMBER_COOKIE_SAMESITE'] = 'Lax'
-    logging.info("Production cookie configuration applied (HTTPS/Secure)")
+    app.config['REMEMBER_COOKIE_HTTPONLY'] = True  # Secure cookies
+    app.config['REMEMBER_COOKIE_SAMESITE'] = 'None'  # Required for external HTTPS access
+    logging.info("Production HTTPS cookie configuration applied (Secure/SameSite=None)")
 else:
-    # Development configuration for external browser access
-    app.config['SESSION_COOKIE_SECURE'] = False  # HTTP allowed
-    app.config['SESSION_COOKIE_HTTPONLY'] = False  # Allow JavaScript access
-    app.config['SESSION_COOKIE_SAMESITE'] = None  # Allow cross-site requests
+    # Development configuration for localhost testing
+    app.config['SESSION_COOKIE_SECURE'] = False  # HTTP allowed for localhost
+    app.config['SESSION_COOKIE_HTTPONLY'] = True  # Standard security
+    app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'  # Standard for localhost
     app.config['SESSION_COOKIE_DOMAIN'] = None  # Allow localhost
-    app.config['REMEMBER_COOKIE_SECURE'] = False  # HTTP allowed
-    app.config['REMEMBER_COOKIE_HTTPONLY'] = False  # Allow JavaScript access
-    app.config['REMEMBER_COOKIE_SAMESITE'] = None  # Allow cross-site requests
-    logging.info("Development cookie configuration applied (HTTP/Non-secure, External Browser Compatible)")
+    app.config['REMEMBER_COOKIE_SECURE'] = False  # HTTP allowed for localhost
+    app.config['REMEMBER_COOKIE_HTTPONLY'] = True  # Standard security
+    app.config['REMEMBER_COOKIE_SAMESITE'] = 'Lax'  # Standard for localhost
+    logging.info("Development HTTP cookie configuration applied (Localhost)")
 
 # Common cookie settings
 app.config['REMEMBER_COOKIE_DURATION'] = timedelta(days=365)
@@ -71,10 +70,10 @@ app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
 # Initialize the app with extensions
 db.init_app(app)
 login_manager.init_app(app)
-# TEMPORARY: Disable automatic login redirects to fix browser cookie issue
-# login_manager.login_view = 'auth.login'
-# login_manager.login_message = 'Please log in to access FLAPS.'
-# login_manager.login_message_category = 'info'
+# Configure Flask-Login
+login_manager.login_view = 'auth.login'
+login_manager.login_message = 'Please log in to access FLAPS.'
+login_manager.login_message_category = 'info'
 
 # Add user_loader function with enhanced debugging
 @login_manager.user_loader
