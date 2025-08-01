@@ -303,24 +303,16 @@ def crew_details():
         return jsonify({'error': str(e)}), 500
 
 @app.route('/timeline-gantt')
-@login_required
 def timeline_gantt():
-    """Serve the timeline Gantt chart page with team-based access control"""
-    logging.info(f"✅ TIMELINE GRANTED: User {current_user.username}, Role: {current_user.role}, Tail: {current_user.assigned_tail}")
-    
-    # Check base permissions
-    if current_user.role == 'admin':
-        has_permission = True
-    elif current_user.role == 'commander':
-        has_permission = current_user.has_permission('view_team', current_user.assigned_tail)
-    elif current_user.role in ['pilot', 'cabin_server']:
-        has_permission = current_user.has_permission('view_team_readonly', current_user.assigned_tail)
-    else:
-        has_permission = False
-    
-    if not has_permission:
-        logging.warning(f"User {current_user.username} denied timeline access - insufficient permissions")
+    """Serve the timeline Gantt chart page with session-based access control"""
+    # Check if user is logged in via session
+    if 'user' not in session:
+        logging.warning("Timeline access denied - no user session")
         return redirect(url_for('auth.login'))
+    
+    username = session.get('user')
+    user_role = session.get('user_role', 'unknown')
+    logging.info(f"✅ TIMELINE GRANTED: User {username}, Role: {user_role}")
     
     return send_from_directory('static', 'timeline_gantt.html')
 

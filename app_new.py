@@ -23,37 +23,17 @@ login_manager = LoginManager()
 app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "flaps-dev-secret-key")
 
-# Auto-detect production environment for Replit HTTPS deployment
-is_production = os.environ.get('REPL_DEPLOYMENT') == 'true' or 'repl.co' in os.environ.get('REPLIT_DOMAINS', '')
+# Configure Flask session settings for external browser compatibility
+app.config.update(
+    SESSION_COOKIE_SECURE=False,        # Required for HTTP, not HTTPS
+    SESSION_COOKIE_HTTPONLY=True,       # Security setting
+    SESSION_COOKIE_SAMESITE='Lax',      # Allows cross-page redirects to work
+    PERMANENT_SESSION_LIFETIME=timedelta(days=7)  # Session duration
+)
+logging.info("Flask session configuration applied for external browser compatibility")
 
-# Configure session cookie settings with environment detection
-if is_production:
-    # Production HTTPS configuration for Replit deployment
-    app.config['SESSION_COOKIE_SECURE'] = True  # HTTPS required
-    app.config['SESSION_COOKIE_HTTPONLY'] = True  # Secure cookies
-    app.config['SESSION_COOKIE_SAMESITE'] = 'None'  # Required for external HTTPS access
-    app.config['SESSION_COOKIE_DOMAIN'] = None  # Auto-detect domain
-    app.config['REMEMBER_COOKIE_SECURE'] = True  # HTTPS required
-    app.config['REMEMBER_COOKIE_HTTPONLY'] = True  # Secure cookies
-    app.config['REMEMBER_COOKIE_SAMESITE'] = 'None'  # Required for external HTTPS access
-    logging.info("Production HTTPS cookie configuration applied (Secure/SameSite=None)")
-else:
-    # Development configuration for localhost testing
-    app.config['SESSION_COOKIE_SECURE'] = False  # HTTP allowed for localhost
-    app.config['SESSION_COOKIE_HTTPONLY'] = True  # Standard security
-    app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'  # Standard for localhost
-    app.config['SESSION_COOKIE_DOMAIN'] = None  # Allow localhost
-    app.config['REMEMBER_COOKIE_SECURE'] = False  # HTTP allowed for localhost
-    app.config['REMEMBER_COOKIE_HTTPONLY'] = True  # Standard security
-    app.config['REMEMBER_COOKIE_SAMESITE'] = 'Lax'  # Standard for localhost
-    logging.info("Development HTTP cookie configuration applied (Localhost)")
-
-# Common cookie settings
-app.config['REMEMBER_COOKIE_DURATION'] = timedelta(days=365)
-app.config['REMEMBER_COOKIE_REFRESH_EACH_REQUEST'] = False
+# Additional Flask settings
 app.config['SESSION_COOKIE_NAME'] = 'flaps_session'
-app.config['REMEMBER_COOKIE_NAME'] = 'flaps_remember'
-app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
 # Enable CORS for API endpoints with credentials support

@@ -43,35 +43,18 @@ def login():
             
             if password_valid:
                 if user.is_active:
-                    # CRITICAL DEBUG: Show what we're about to store
-                    logging.info(f"🔑 LOGIN: About to store session for user ID: {user.id}, username: {user.username}")
-                    
-                    # Set session data BEFORE login_user
+                    # Simple session-based authentication
+                    session.permanent = True
+                    session['user'] = username
+                    session['user_id'] = user.id
                     session['user_role'] = user.role
                     session['user_permissions'] = get_user_permissions(user.role)
-                    session.permanent = True  # Make session permanent
                     
-                    # Now login the user with remember=True
-                    login_user(user, remember=True, force=True)
-                    
-                    # Force session save
-                    session.modified = True
-                    
-                    # CRITICAL DEBUG: Show what was actually stored
                     logging.info(f"✅ LOGIN SUCCESS: User {user.username} (ID: {user.id}, role: {user.role})")
                     logging.info(f"📦 SESSION STORED: {dict(session)}")
-                    logging.info(f"🍪 FLASK-LOGIN USER_ID: {session.get('_user_id', 'NOT SET')}")
-                    logging.info(f"🔐 USER AUTHENTICATED: {user.is_authenticated if hasattr(user, 'is_authenticated') else 'Unknown'}")
                     
-                    # Handle redirect based on request type
-                    next_page = request.args.get('next')
-                    target_url = next_page if next_page else '/timeline-gantt'
-                    
-                    # Test: Try direct Flask redirect - Chrome session handling may work now
-                    logging.info(f"Login successful - testing direct Flask redirect to {target_url}")
-                    
-                    # Try direct redirect instead of meta refresh
-                    return redirect(target_url)
+                    # Direct redirect to timeline
+                    return redirect(url_for('timeline_gantt'))
 
                 else:
                     flash('Your account has been deactivated. Please contact your administrator.', 'error')
@@ -87,11 +70,9 @@ def login():
     return render_template('auth/login_direct_redirect.html')
 
 @auth_bp.route('/logout')
-@login_required
 def logout():
     """Logout current user"""
-    username = current_user.username
-    logout_user()
+    username = session.get('user', 'unknown')
     session.clear()
     flash(f'You have been logged out successfully.', 'success')
     logging.info(f"User {username} logged out")
