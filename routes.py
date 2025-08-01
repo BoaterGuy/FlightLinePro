@@ -252,6 +252,56 @@ def debug_session():
     
     return jsonify(debug_info)
 
+@app.route('/api/crew-stats')
+@login_required
+def crew_stats():
+    """Get crew statistics for dashboard"""
+    from models import User
+    from datetime import datetime
+    
+    try:
+        # Get crew counts
+        total_crew = User.query.filter(User.role.in_(['pilot', 'cabin_server', 'commander'])).count()
+        active_pilots = User.query.filter_by(role='pilot').count()
+        
+        # Mock vacation and flight data (would come from schedule blocks)
+        on_vacation = 1
+        scheduled_flights = 3
+        
+        return jsonify({
+            'total_crew': total_crew,
+            'active_pilots': active_pilots, 
+            'on_vacation': on_vacation,
+            'scheduled_flights': scheduled_flights
+        })
+    except Exception as e:
+        logging.error(f"Error getting crew stats: {e}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/crew-details')
+@login_required 
+def crew_details():
+    """Get detailed crew information"""
+    from models import User
+    
+    try:
+        crew_members = User.query.filter(User.role.in_(['pilot', 'cabin_server', 'commander'])).all()
+        
+        crew_data = []
+        for member in crew_members:
+            crew_data.append({
+                'name': f"{member.first_name or ''} {member.last_name or ''}".strip() or member.username,
+                'role': member.role.title(),
+                'status': 'Active',
+                'current_assignment': None,
+                'next_available': 'Available'
+            })
+        
+        return jsonify(crew_data)
+    except Exception as e:
+        logging.error(f"Error getting crew details: {e}")
+        return jsonify({'error': str(e)}), 500
+
 @app.route('/timeline-gantt')
 @login_required
 def timeline_gantt():
@@ -287,6 +337,11 @@ def direct_timeline():
 def login_direct():
     """Direct login page that handles authentication flow in one place"""
     return send_from_directory('static', 'login-direct.html')
+
+@app.route('/embedded-timeline')
+def embedded_timeline():
+    """Embedded timeline with built-in authentication - no cookie dependencies"""
+    return send_from_directory('static', 'embedded-timeline.html')
 
 
 @app.route('/timeline_gantt.js')

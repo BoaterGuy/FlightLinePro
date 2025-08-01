@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FLAPS - Flight Line Assignment & Pairing System</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- vis-timeline CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis-timeline-graph2d.min.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            --glass-bg: rgba(30, 41, 59, 0.8);
+            --glass-border: rgba(100, 116, 139, 0.2);
+            --primary-blue: #3b82f6;
+            --accent-orange: #f97316;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            min-height: 100vh;
+            color: #e2e8f0;
+        }
+
+        .navbar {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+            z-index: 999999 !important;
+            position: relative;
+        }
+
+        .navbar .dropdown {
+            z-index: 999999 !important;
+            position: relative;
+        }
+
+        .navbar-toggler {
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 0.5rem 0.7rem;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            z-index: 99999 !important;
+            position: relative;
+        }
+
+        .navbar-toggler:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .navbar-toggler .fas {
+            color: #e2e8f0;
+            font-size: 1.1rem;
+        }
+
+        .user-info {
+            color: #e2e8f0;
+            font-size: 0.9rem;
+            background: rgba(59, 130, 246, 0.1);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        .dropdown-menu {
+            background: var(--glass-bg) !important;
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border) !important;
+            z-index: 999999 !important;
+            position: absolute !important;
+        }
+
+        .dropdown-menu.show {
+            z-index: 999999 !important;
+            position: absolute !important;
+        }
+
+        .dropdown-item {
+            color: #e2e8f0;
+            font-size: 0.8rem;
+        }
+
+        .dropdown-item:hover {
+            background: var(--primary-blue);
+            color: white;
+        }
+
+        .dropdown-item.active {
+            background: var(--primary-blue);
+            color: white;
+        }
+
+        .stat-card {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 8px;
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary-blue);
+        }
+
+        .stat-label {
+            color: #94a3b8;
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+        }
+
+        .stat-subtitle {
+            color: #64748b;
+            font-size: 0.75rem;
+            margin-top: 0.25rem;
+            font-weight: 500;
+        }
+
+        /* Timeline Styling */
+        .vis-timeline {
+            background-color: transparent !important;
+        }
+
+        .vis-panel {
+            background-color: rgba(30, 41, 59, 0.9) !important;
+            border-color: rgba(100, 116, 139, 0.3) !important;
+            border-width: 1px !important;
+        }
+
+        .vis-labelset .vis-label {
+            background-color: rgba(30, 41, 59, 0.8) !important;
+            color: #e2e8f0 !important;
+            border-color: rgba(100, 116, 139, 0.3) !important;
+            border-width: 1px !important;
+            border-style: solid !important;
+        }
+
+        .vis-itemset {
+            background-color: transparent !important;
+            border-color: rgba(100, 116, 139, 0.3) !important;
+            border-width: 1px !important;
+        }
+
+        .vis-time-axis {
+            border-color: rgba(100, 116, 139, 0.3) !important;
+            border-width: 1px !important;
+        }
+
+        .vis-time-axis .vis-text {
+            color: #e2e8f0 !important;
+        }
+
+        .vis-time-axis .vis-grid.vis-minor {
+            border-color: rgba(100, 116, 139, 0.2) !important;
+        }
+
+        .vis-time-axis .vis-grid.vis-major {
+            border-color: rgba(100, 116, 139, 0.4) !important;
+        }
+
+        .vis-panel.vis-center {
+            border: 1px solid rgba(100, 116, 139, 0.3) !important;
+            background: rgba(15, 23, 42, 0.4) !important;
+        }
+
+        .vis-panel.vis-left {
+            border-right: 2px solid rgba(100, 116, 139, 0.4) !important;
+            background: rgba(30, 41, 59, 0.8) !important;
+        }
+
+        /* Assignment styling */
+        .assignment-P { background: #1e40af !important; color: white !important; }
+        .assignment-S { background: #3b82f6 !important; color: white !important; }
+        .assignment-H { background: #ea580c !important; color: white !important; }
+        .assignment-V { background: #eab308 !important; color: black !important; }
+        .assignment-T { background: #7c3aed !important; color: white !important; }
+        .assignment-R { background: #7c2d12 !important; color: white !important; }
+        .assignment-I { background: #059669 !important; color: white !important; }
+        .assignment-X { background: #dc2626 !important; color: white !important; }
+
+        .login-modal {
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            z-index: 9999;
+        }
+
+        .login-card {
+            background: rgba(30, 41, 59, 0.95);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            backdrop-filter: blur(20px);
+        }
+
+        .timeline-container {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+
+        .crew-stats {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin: 1rem 0;
+        }
+
+        .table-dark {
+            --bs-table-bg: rgba(15, 23, 42, 0.8);
+            --bs-table-striped-bg: rgba(30, 41, 59, 0.5);
+            --bs-table-hover-bg: rgba(51, 65, 85, 0.3);
+            border: 1px solid rgba(71, 85, 105, 0.3);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        .table-dark th {
+            background: rgba(30, 41, 59, 0.8);
+            border-color: rgba(71, 85, 105, 0.3);
+            color: #e2e8f0;
+            font-weight: 600;
+            padding: 1rem 0.75rem;
+        }
+        
+        .table-dark td {
+            border-color: rgba(71, 85, 105, 0.2);
+            padding: 0.75rem;
+            vertical-align: middle;
+        }
+        
+        .table-responsive {
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(71, 85, 105, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Modal -->
+    <div id="loginModal" class="modal fade login-modal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content login-card">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title text-light">
+                        <i class="fas fa-plane me-2"></i>FLAPS Login
+                    </h5>
+                </div>
+                <div class="modal-body">
+                    <form id="embeddedLoginForm">
+                        <div class="mb-3">
+                            <label for="loginUsername" class="form-label text-light">
+                                <i class="fas fa-user me-2"></i>Username
+                            </label>
+                            <input type="text" class="form-control" id="loginUsername" 
+                                   value="commander" required>
+                        </div>
+                        <div class="mb-4">
+                            <label for="loginPassword" class="form-label text-light">
+                                <i class="fas fa-lock me-2"></i>Password
+                            </label>
+                            <input type="password" class="form-control" id="loginPassword" 
+                                   value="password123" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-sign-in-alt me-2"></i>Login
+                        </button>
+                    </form>
+                    <div id="loginStatus" class="mt-3"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <nav class="navbar navbar-expand-lg">
+        <div class="container-fluid">
+            <span class="navbar-brand text-light">
+                <i class="fas fa-plane me-2"></i>FLAPS
+            </span>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <i class="fas fa-bars"></i>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link text-light" href="/"><i class="fas fa-home me-1"></i>Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-light active" href="/timeline-gantt"><i class="fas fa-calendar-alt me-1"></i>Timeline</a>
+                    </li>
+                    <li class="nav-item dropdown" id="crewManagementItem" style="display: none;">
+                        <a class="nav-link dropdown-toggle text-light" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-users me-1"></i>Crew Management
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="/commander-crew"><i class="fas fa-user-tie me-2"></i>Crew Overview</a></li>
+                            <li><a class="dropdown-item" href="/settings"><i class="fas fa-cog me-2"></i>Settings</a></li>
+                        </ul>
+                    </li>
+                </ul>
+                
+                <div id="userInfo" class="user-info" style="display: none;">
+                    <i class="fas fa-user me-2"></i><span id="username">Guest</span>
+                    <small class="text-muted ms-2">(<span id="userRole">guest</span>)</small>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container-fluid">
+        <!-- Crew Statistics Dashboard -->
+        <div class="crew-stats">
+            <div class="row align-items-center mb-3">
+                <div class="col">
+                    <h4><i class="fas fa-chart-line me-2"></i>Crew Status Overview</h4>
+                    <p class="text-muted mb-0">Real-time crew availability and assignment metrics</p>
+                </div>
+                <div class="col-auto">
+                    <button class="btn btn-outline-light btn-sm" onclick="refreshCrewData()">
+                        <i class="fas fa-sync me-1"></i>Refresh
+                    </button>
+                </div>
+            </div>
+            
+            <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalCrew">0</div>
+                        <div class="stat-label">Total Crew</div>
+                        <div class="stat-subtitle">Active Members</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-number" id="activePilots">0</div>
+                        <div class="stat-label">Active Pilots</div>
+                        <div class="stat-subtitle">Available Today</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-number" id="onVacation">0</div>
+                        <div class="stat-label">On Vacation</div>
+                        <div class="stat-subtitle">Current Period</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-number" id="scheduledFlights">0</div>
+                        <div class="stat-label">Scheduled</div>
+                        <div class="stat-subtitle">Next 7 Days</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Timeline Container -->
+        <div class="timeline-container">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5><i class="fas fa-calendar-alt me-2"></i>Flight Schedule Timeline</h5>
+                <div class="btn-group" role="group">
+                    <button class="btn btn-sm btn-outline-light" onclick="timeline.fit()">
+                        <i class="fas fa-expand-arrows-alt me-1"></i>Fit All
+                    </button>
+                    <button class="btn btn-sm btn-outline-light" onclick="refreshTimelineData()">
+                        <i class="fas fa-sync me-1"></i>Refresh
+                    </button>
+                    <button class="btn btn-sm btn-outline-light" onclick="timeline.moveTo(new Date())">
+                        <i class="fas fa-calendar-day me-1"></i>Today
+                    </button>
+                </div>
+            </div>
+            
+            <div id="timeline" style="height: 500px;"></div>
+        </div>
+        
+        <!-- Crew Details Table -->
+        <div class="crew-stats">
+            <h5><i class="fas fa-list me-2"></i>Crew Details</h5>
+            <div class="table-responsive">
+                <table class="table table-dark table-striped table-hover" id="crewTable">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Current Assignment</th>
+                            <th>Next Available</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="5" class="text-center text-muted">Loading crew data...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis-timeline-graph2d.min.js"></script>
+    
+    <script>
+        let timeline;
+        let currentUser = null;
+        
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAuthAndInitialize();
+        });
+        
+        async function checkAuthAndInitialize() {
+            try {
+                // Check if we're already authenticated
+                const response = await fetch('/api/auth/status');
+                const data = await response.json();
+                
+                if (data.authenticated) {
+                    currentUser = data.user;
+                    initializeAuthenticatedApp();
+                } else {
+                    showLoginModal();
+                }
+            } catch (error) {
+                console.error('Auth check failed:', error);
+                showLoginModal();
+            }
+        }
+        
+        function showLoginModal() {
+            const loginModal = new bootstrap.Modal(document.getElementById('loginModal'), {
+                backdrop: 'static',
+                keyboard: false
+            });
+            loginModal.show();
+            
+            // Setup login form
+            document.getElementById('embeddedLoginForm').addEventListener('submit', handleLogin);
+        }
+        
+        async function handleLogin(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            const statusDiv = document.getElementById('loginStatus');
+            
+            try {
+                const response = await fetch('/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: `username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`,
+                    credentials: 'same-origin'
+                });
+                
+                if (response.ok) {
+                    statusDiv.innerHTML = '<div class="alert alert-success">Login successful!</div>';
+                    
+                    // Check auth status again
+                    const authResponse = await fetch('/api/auth/status');
+                    const authData = await authResponse.json();
+                    
+                    if (authData.authenticated) {
+                        currentUser = authData.user;
+                        bootstrap.Modal.getInstance(document.getElementById('loginModal')).hide();
+                        initializeAuthenticatedApp();
+                    } else {
+                        throw new Error('Authentication failed');
+                    }
+                } else {
+                    throw new Error('Login failed');
+                }
+                
+            } catch (error) {
+                console.error('Login error:', error);
+                statusDiv.innerHTML = '<div class="alert alert-danger">Login failed. Please try again.</div>';
+            }
+        }
+        
+        function initializeAuthenticatedApp() {
+            // Update UI with user info
+            updateUserInterface();
+            
+            // Initialize timeline
+            initializeTimeline();
+            
+            // Load data
+            loadAllData();
+        }
+        
+        function updateUserInterface() {
+            if (!currentUser) return;
+            
+            // Show user info
+            document.getElementById('userInfo').style.display = 'block';
+            document.getElementById('username').textContent = currentUser.username;
+            document.getElementById('userRole').textContent = currentUser.role;
+            
+            // Show crew management for appropriate roles
+            if (['admin', 'commander', 'crew_scheduler', 'scheduler'].includes(currentUser.role)) {
+                document.getElementById('crewManagementItem').style.display = 'block';
+            }
+        }
+        
+        function initializeTimeline() {
+            const container = document.getElementById('timeline');
+            
+            const options = {
+                groupOrder: 'id',
+                editable: true,
+                stack: false,
+                showMajorLabels: true,
+                showMinorLabels: true,
+                timeAxis: {scale: 'day', step: 1},
+                format: {
+                    minorLabels: {
+                        day: 'D',
+                        month: 'MMM'
+                    },
+                    majorLabels: {
+                        day: 'MMMM YYYY',
+                        month: 'YYYY'
+                    }
+                },
+                margin: {
+                    item: 10,
+                    axis: 20
+                },
+                orientation: 'top',
+                zoomMin: 1000 * 60 * 60 * 24,  // 1 day
+                zoomMax: 1000 * 60 * 60 * 24 * 90  // 90 days
+            };
+            
+            timeline = new vis.Timeline(container, [], [], options);
+            
+            // Add event listeners
+            timeline.on('onAdd', function (properties, callback) {
+                // Handle adding new items
+                callback(properties.item);
+            });
+            
+            timeline.on('onUpdate', function (properties, callback) {
+                // Handle updating items
+                callback(properties.item);
+            });
+        }
+        
+        async function loadAllData() {
+            await Promise.all([
+                loadTimelineData(),
+                loadCrewStats(),
+                loadCrewDetails()
+            ]);
+        }
+        
+        async function loadTimelineData() {
+            try {
+                const response = await fetch('/api/gantt-schedule');
+                const data = await response.json();
+                
+                if (data && data.length > 0) {
+                    const groups = [];
+                    const items = [];
+                    
+                    data.forEach(pilot => {
+                        groups.push({
+                            id: pilot.pilot_id,
+                            content: pilot.pilot_name
+                        });
+                        
+                        if (pilot.assignments && pilot.assignments.length > 0) {
+                            pilot.assignments.forEach((assignment, index) => {
+                                items.push({
+                                    id: `${pilot.pilot_id}_${index}`,
+                                    group: pilot.pilot_id,
+                                    content: assignment.duty_code,
+                                    start: new Date(assignment.start_date),
+                                    end: new Date(assignment.end_date),
+                                    className: `assignment-${assignment.duty_code}`,
+                                    title: `${pilot.pilot_name}: ${assignment.duty_code} (${assignment.start_date} to ${assignment.end_date})`
+                                });
+                            });
+                        }
+                    });
+                    
+                    timeline.setGroups(groups);
+                    timeline.setItems(items);
+                }
+            } catch (error) {
+                console.error('Error loading timeline data:', error);
+            }
+        }
+        
+        async function loadCrewStats() {
+            try {
+                const response = await fetch('/api/crew-stats');
+                const data = await response.json();
+                
+                document.getElementById('totalCrew').textContent = data.total_crew || 0;
+                document.getElementById('activePilots').textContent = data.active_pilots || 0;
+                document.getElementById('onVacation').textContent = data.on_vacation || 0;
+                document.getElementById('scheduledFlights').textContent = data.scheduled_flights || 0;
+            } catch (error) {
+                console.error('Error loading crew stats:', error);
+            }
+        }
+        
+        async function loadCrewDetails() {
+            try {
+                const response = await fetch('/api/crew-details');
+                const data = await response.json();
+                
+                const tbody = document.querySelector('#crewTable tbody');
+                if (data && data.length > 0) {
+                    tbody.innerHTML = data.map(crew => `
+                        <tr>
+                            <td>${crew.name}</td>
+                            <td><span class="badge bg-secondary">${crew.role}</span></td>
+                            <td><span class="badge ${getStatusBadgeClass(crew.status)}">${crew.status}</span></td>
+                            <td>${crew.current_assignment || 'None'}</td>
+                            <td>${crew.next_available || 'Available'}</td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">No crew data available</td></tr>';
+                }
+            } catch (error) {
+                console.error('Error loading crew details:', error);
+            }
+        }
+        
+        function getStatusBadgeClass(status) {
+            switch(status?.toLowerCase()) {
+                case 'active': return 'bg-success';
+                case 'vacation': return 'bg-warning';
+                case 'training': return 'bg-info';
+                case 'unavailable': return 'bg-danger';
+                default: return 'bg-secondary';
+            }
+        }
+        
+        function refreshTimelineData() {
+            loadTimelineData();
+        }
+        
+        function refreshCrewData() {
+            loadAllData();
+        }
+    </script>
+</body>
+</html>
