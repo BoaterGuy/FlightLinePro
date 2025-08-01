@@ -128,17 +128,64 @@ LOGIN_TEMPLATE = '''<!DOCTYPE html>
         {% if error %}
             <div class="alert alert-danger">{{ error }}</div>
         {% endif %}
-        <form method="POST">
+        <form method="POST" action="/login">
             <div class="mb-3">
                 <label for="username" class="form-label">Username</label>
-                <input type="text" class="form-control" id="username" name="username" required>
+                <input type="text" class="form-control" id="username" name="username" required 
+                       placeholder="Enter username" autocomplete="username">
             </div>
             <div class="mb-3">
                 <label for="password" class="form-label">Password</label>
-                <input type="password" class="form-control" id="password" name="password" required>
+                <input type="password" class="form-control" id="password" name="password" required 
+                       placeholder="Enter password" autocomplete="current-password">
             </div>
             <button type="submit" class="btn btn-primary w-100">Login</button>
         </form>
+        <script>
+            // Handle form submission with explicit redirect for external browsers
+            document.querySelector('form').addEventListener('submit', function(e) {
+                e.preventDefault(); // Prevent default form submission
+                
+                const username = document.getElementById('username').value.trim();
+                const password = document.getElementById('password').value.trim();
+                
+                if (!username || !password) {
+                    alert('Please enter both username and password');
+                    return false;
+                }
+                
+                console.log('Submitting login for:', username);
+                
+                // Create form data
+                const formData = new FormData();
+                formData.append('username', username);
+                formData.append('password', password);
+                
+                // Submit via fetch with explicit redirect handling
+                fetch('/login', {
+                    method: 'POST',
+                    body: formData,
+                    credentials: 'include', // Important for session cookies
+                    redirect: 'manual' // Handle redirects manually
+                })
+                .then(response => {
+                    console.log('Login response status:', response.status);
+                    if (response.status === 302 || response.status === 200) {
+                        // Login successful - redirect to timeline
+                        console.log('Login successful, redirecting to timeline');
+                        window.location.href = '/timeline';
+                    } else {
+                        // Login failed - reload page to show error
+                        console.log('Login failed, reloading page');
+                        window.location.reload();
+                    }
+                })
+                .catch(error => {
+                    console.error('Login error:', error);
+                    alert('Login failed. Please try again.');
+                });
+            });
+        </script>
         <div class="mt-3 text-center">
             <small class="text-muted">Credentials: commander / password123</small>
         </div>
@@ -172,6 +219,12 @@ def login():
                 session['user_role'] = user.role
                 session['assigned_tail'] = user.assigned_tail
                 logging.info(f"Login success: {username}")
+                
+                # For AJAX requests, return JSON success
+                if request.headers.get('Content-Type') == 'application/x-www-form-urlencoded' and \
+                   request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                    return jsonify({'success': True, 'redirect': '/timeline'})
+                
                 return redirect('/timeline')
             else:
                 error = 'Invalid username or password.'
