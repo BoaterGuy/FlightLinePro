@@ -18,10 +18,10 @@ Preferred communication style: Simple, everyday language.
 
 ### Backend Architecture
 - **Framework**: Flask (Python web framework) with Flask-Login for authentication.
-- **Architecture Pattern**: MVC with role-based access control and authenticated route handlers.
-- **API Design**: RESTful endpoints with permission-based access control.
-- **Authentication**: Flask-Login session management with secure password hashing, supporting a five-role system (Commander, Crew Scheduler, Scheduler, Pilot, Cabin Server).
-- **Security**: Role-based permissions, protected routes, secure session handling.
+- **Architecture Pattern**: Single-file Flask application with session-based authentication and role-based access control.
+- **API Design**: RESTful endpoints with session-based access control.
+- **Authentication**: Pure Flask session management with simplified password checking, supporting a five-role system (Commander, Crew Scheduler, Scheduler, Pilot, Cabin Server).
+- **Security**: Session-based authentication, protected routes, external browser compatible cookie settings.
 - **Logging**: Python's built-in logging module.
 
 ### Data Storage
@@ -46,7 +46,8 @@ Preferred communication style: Simple, everyday language.
 - **vis-timeline**: A license-free JavaScript library used for interactive timeline/Gantt chart visualization. (Previously, Syncfusion Gantt Chart and FullCalendar were explored/used but replaced due to licensing or functionality limitations).
 
 ### Backend Dependencies
-- **Flask**: Python web framework.
-- **Flask-Login**: User session management for Flask.
+- **Flask**: Python web framework with built-in session management.
+- **Flask-SQLAlchemy**: Database ORM for PostgreSQL integration.
 - **PostgreSQL**: Relational database system.
 - **Python Standard Library**: For JSON processing, file operations, and logging.
+- **Werkzeug**: WSGI utilities and middleware for proper proxy handling.
